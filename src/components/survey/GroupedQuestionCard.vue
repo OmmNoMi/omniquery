@@ -6,10 +6,11 @@
     tabindex="-1"
     role="region"
     :aria-label="group.title"
+    :style="{ '--card-header-height': `${cardHeaderHeight}px` }"
     @focusin="onFocusIn"
     @focusout="onFocusOut"
     :class="[
-      'p-4 sm:p-5 rounded-2xl border transition-all duration-150 focus:outline-none cursor-default scroll-mt-28',
+      'p-4 sm:p-5 rounded-2xl border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 cursor-default',
       hasGroupError
         ? 'bg-rose-50/30 dark:bg-rose-950/20 border-rose-300 dark:border-rose-700 border-l-4 border-l-rose-500 shadow-xs ring-1 ring-rose-500/20'
         : isFocused
@@ -20,7 +21,7 @@
     ]"
   >
     <!-- Group Header (Pinned / Sticky during scroll so user always knows the main question) -->
-    <div class="sticky top-[52px] sm:top-[56px] z-20 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 mb-3 p-4 sm:p-5 rounded-t-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-2 flex-wrap shadow-xs">
+    <div ref="cardHeader" data-card-header class="sticky top-[var(--app-header-height)] z-20 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 mb-3 p-4 sm:p-5 rounded-t-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-2 flex-wrap shadow-xs">
       <div class="flex items-start gap-2.5 min-w-0 flex-1">
         <!-- Question Number / Group Badge -->
         <span
@@ -35,7 +36,7 @@
             {{ parsedGroupMeta.text }}
           </h3>
           <p v-if="group.description" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {{ group.description }}
+            {{ __(group.description) }}
           </p>
         </div>
       </div>
@@ -53,7 +54,7 @@
         :key="q.question_code"
         :id="'qc_' + q.question_code"
         :data-subquestion-code="q.question_code"
-        class="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition border-l-4 scroll-mt-28"
+        class="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition border-l-4"
         :class="[
           focusedQuestionCode === q.question_code
             ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-l-emerald-600 shadow-2xs'
@@ -74,13 +75,16 @@
             >
               {{ getSubLetter(q) }}
             </span>
-            <label class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 leading-snug">
+            <label
+              :id="'sub_label_' + q.question_code"
+              class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 leading-snug"
+            >
               {{ getCleanSubLabel(q) }}
-              <span v-if="q.is_mandatory" class="text-rose-500 font-bold">*</span>
+              <span v-if="q.is_mandatory" class="text-rose-500 font-bold" aria-hidden="true">*</span>
             </label>
           </div>
-          <p v-if="validationErrors[q.question_code]" class="text-[11px] text-rose-600 font-semibold mt-1">
-            {{ validationErrors[q.question_code] }}
+          <p v-if="validationErrors[q.question_code]" :id="'sub_err_' + q.question_code" class="text-[11px] text-rose-600 font-semibold mt-1">
+            {{ subError(q) }}
           </p>
         </div>
 
@@ -90,28 +94,28 @@
           <div
             v-if="isChoiceQuestion(q)"
             role="radiogroup"
-            :aria-label="getCleanSubLabel(q)"
+            :aria-labelledby="'sub_label_' + q.question_code"
+            v-bind="choiceGroupState({ required: q.is_mandatory, errorId: validationErrors[q.question_code] ? 'sub_err_' + q.question_code : undefined })"
             class="flex flex-wrap items-center gap-1.5 py-1"
           >
-            <button
+            <Button
               v-for="(opt, optIdx) in getQuestionOptions(q)"
               :key="opt.value"
               :ref="(el) => setOptionRef(q.question_code, optIdx, el)"
-              type="button"
               role="radio"
               :aria-checked="responses[q.question_code] === opt.value"
               :tabindex="getChoiceTabindex(q, opt.value, optIdx)"
               @keydown="onChoiceKeydown($event, q, optIdx, getQuestionOptions(q))"
               @click="onUpdateValue(q.question_code, opt.value)"
               :class="[
-                'px-2.5 py-1.5 rounded-lg text-xs font-bold transition border cursor-pointer active:scale-95 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-slate-900',
+                'px-2.5 py-1.5 rounded-lg text-xs font-bold transition border cursor-pointer active:scale-95',
                 responses[q.question_code] === opt.value
                   ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm hover:bg-emerald-700 hover:border-emerald-700 focus:bg-emerald-700'
                   : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-600 hover:bg-slate-100 hover:border-slate-300 dark:hover:bg-slate-600 focus:border-emerald-500'
               ]"
             >
-              {{ opt.label }}
-            </button>
+              {{ getOptionLabel(opt) }}
+            </Button>
           </div>
 
           <!-- Numeric Stepper / Input -->
@@ -119,39 +123,41 @@
             v-else-if="isNumericQuestion(q)"
             class="flex items-center gap-1.5 justify-end"
           >
-            <button
-              type="button"
+            <Button
               @click="stepNumber(q.question_code, -1)"
               class="w-8 h-8 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-200 font-bold flex items-center justify-center hover:bg-slate-100 active:scale-95 transition"
-              aria-label="Decrement"
+              :label="__('Decrease')"
             >
               -
-            </button>
-            <input
+            </Button>
+            <TextInput
               type="number"
-              :value="responses[q.question_code]"
-              @input="onUpdateValue(q.question_code, $event.target.value)"
+              :modelValue="responses[q.question_code]"
+              @update:modelValue="(val) => onUpdateValue(q.question_code, val)"
               :placeholder="__('0')"
-              class="w-20 sm:w-24 text-center rounded-lg border border-slate-300 dark:border-slate-600 py-1.5 px-2 text-sm font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-800 focus:border-emerald-500 focus:outline-none"
+              class="w-20 sm:w-24 text-center rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-800"
             />
-            <button
-              type="button"
+            <Button
               @click="stepNumber(q.question_code, 1)"
               class="w-8 h-8 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-200 font-bold flex items-center justify-center hover:bg-slate-100 active:scale-95 transition"
-              aria-label="Increment"
+              :label="__('Increase')"
             >
               +
-            </button>
+            </Button>
           </div>
 
-          <!-- Default Text Box -->
+          <!-- Default Text Box; a Phone question brings up the phone keypad (#22) -->
           <div v-else>
-            <input
-              type="text"
-              :value="responses[q.question_code]"
-              @input="onUpdateValue(q.question_code, $event.target.value)"
-              :placeholder="__('Enter value')"
-              class="w-full sm:w-44 rounded-lg border border-slate-300 dark:border-slate-600 py-1.5 px-3 text-xs sm:text-sm font-medium text-slate-900 dark:text-white bg-white dark:bg-slate-800 focus:border-emerald-500 focus:outline-none"
+            <TextInput
+              :type="isPhoneQuestion(q) ? 'tel' : 'text'"
+              :inputmode="isPhoneQuestion(q) ? 'tel' : undefined"
+              :aria-labelledby="'sub_label_' + q.question_code"
+              :aria-invalid="Boolean(validationErrors[q.question_code])"
+              :aria-errormessage="validationErrors[q.question_code] ? 'sub_err_' + q.question_code : undefined"
+              :modelValue="responses[q.question_code]"
+              @update:modelValue="(val) => onUpdateValue(q.question_code, val)"
+              :placeholder="isPhoneQuestion(q) ? __('Enter 10-digit mobile number') : __('Enter value')"
+              class="w-full sm:w-44 rounded-lg border border-slate-300 dark:border-slate-600 text-xs sm:text-sm font-medium text-slate-900 dark:text-white bg-white dark:bg-slate-800"
             />
           </div>
         </div>
@@ -172,14 +178,14 @@
           v-if="notApplicable"
           class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 px-2.5 py-0.5 rounded-full"
         >
-          <span>⊘</span>
+          <Ban class="w-3.5 h-3.5" />
           <span>{{ __('Not Applicable') }}</span>
         </span>
         <span
           v-else-if="isGroupCompleted && !isInputFocused"
           class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/50 px-2.5 py-0.5 rounded-full"
         >
-          <span>✓</span>
+          <Check class="w-3.5 h-3.5" />
           <span>{{ __('All items filled') }}</span>
         </span>
       </div>
@@ -188,8 +194,18 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, useTemplateRef } from "vue";
+import { useElementSize } from "@vueuse/core";
+import { Button, TextInput } from "frappe-ui";
+import { Check, Ban } from "lucide-vue-next";
 import { useTranslation } from "../../composables/useTranslation";
+import { useRevealInPage } from "../../composables/useRevealInPage";
+import { choiceOptions, hasOptions, parentAnswer } from "../../utils/cascadingOptions";
+import { choiceGroupState } from "../../utils/choiceGroup";
+import { isAnswered } from "../../utils/responsePayload";
+import { isPhoneQuestion } from "../../utils/phone";
+import { errorText } from "../../utils/requiredMessage";
+import { splitQuestionNumber } from "../../utils/questionLayout";
 
 const props = defineProps({
   group: {
@@ -211,44 +227,18 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update-response", "answered"]);
-const { __ } = useTranslation();
+const { __, getOptionLabel, getQuestionLabel } = useTranslation();
 
-const answeredCount = computed(() => {
-  return props.group.questions.filter((q) => {
-    const val = props.responses[q.question_code];
-    return val !== undefined && val !== null && String(val).trim() !== "";
-  }).length;
-});
+const answeredCount = computed(() => props.group.questions.filter((q) => isAnswered(props.responses[q.question_code])).length);
+const isGroupCompleted = computed(() => props.group.questions.every((q) => isAnswered(props.responses[q.question_code])));
 
-const isGroupCompleted = computed(() => {
-  return props.group.questions.every((q) => {
-    const val = props.responses[q.question_code];
-    return val !== undefined && val !== null && String(val).trim() !== "";
-  });
-});
-
+// the group's title, which layoutQuestions gives in the surveyor's language, and its number
 const parsedGroupMeta = computed(() => {
   const full = props.group.title || "";
-  const match = full.match(/^(Q\d+[a-z]?\.?|\d+\.?|[A-Za-z]\.)\s*(.*)$/i);
-  if (match) {
-    const rawNum = match[1].replace(/\.$/, "").trim();
-    const cleanText = match[2].replace(/^[\s.:-]+\s*/, "").trim();
-    return {
-      number: rawNum,
-      text: cleanText,
-    };
-  }
+  const own = splitQuestionNumber(full);
+  if (own.number) return own;
   const num = props.group.number;
-  if (num && !["TABLE", "GRID"].includes(String(num).toUpperCase())) {
-    return {
-      number: num,
-      text: full,
-    };
-  }
-  return {
-    number: null,
-    text: full,
-  };
+  return { number: num && String(num).toUpperCase() !== "TABLE" ? num : null, text: full };
 });
 
 const hasGroupError = computed(() => {
@@ -261,9 +251,15 @@ function getSubLetter(q) {
   return match ? match[2].toLowerCase() : null;
 }
 
+// a sub-question's error; an empty required one says what to do, as a single card does (#23)
+function subError(q) {
+  const action = isPhoneQuestion(q) ? "phone" : isChoiceQuestion(q) ? "choose" : "enter";
+  return errorText(__, props.validationErrors[q.question_code], action, getCleanSubLabel(q));
+}
+
+// a sub-question's label in the surveyor's language, without its letter, which the badge shows
 function getCleanSubLabel(q) {
-  const label = q.label_en || q.label || "";
-  return label.replace(/^(Q\d+[a-z]?\.?|\d+\.?|[A-Za-z]\.)\s*/i, "").replace(/^[\s.:-]+\s*/, "").trim();
+  return splitQuestionNumber(getQuestionLabel(q)).text;
 }
 
 function isNumericQuestion(q) {
@@ -273,18 +269,17 @@ function isNumericQuestion(q) {
 
 function isChoiceQuestion(q) {
   const type = (q.field_type || "").toLowerCase();
-  return (type.includes("choice") || type.includes("radio") || type.includes("select")) && Array.isArray(q.options) && q.options.length > 0;
+  return (type.includes("choice") || type.includes("radio") || type.includes("select")) && hasOptions(q.options);
 }
 
+// a dependent question (Block under District) offers only the parent answer's choices (#24)
 function getQuestionOptions(q) {
-  const raw = q.options_translated || q.options || [];
-  return raw.map((opt) => ({
-    value: typeof opt === "object" && opt ? opt.value : opt,
-    label: typeof opt === "object" && opt ? opt.label : String(opt),
-  }));
+  return choiceOptions(q, parentAnswer(q, props.responses));
 }
 
+// frappe-ui Buttons; each sets its rootRef, the button element, only after the ref callback runs, so read it at use
 const optionRefsMap = ref({});
+const optionButton = (qCode, idx) => optionRefsMap.value[qCode]?.[idx]?.rootRef;
 
 function setOptionRef(qCode, optIdx, el) {
   if (!optionRefsMap.value[qCode]) {
@@ -311,14 +306,14 @@ function onChoiceKeydown(e, q, optIdx, options) {
     e.stopPropagation();
     const nextIdx = (optIdx + 1) % options.length;
     const nextOpt = options[nextIdx];
-    optionRefsMap.value[q.question_code]?.[nextIdx]?.focus({ preventScroll: true });
+    optionButton(q.question_code, nextIdx)?.focus({ preventScroll: true });
     onUpdateValue(q.question_code, nextOpt.value);
   } else if (e.key === "ArrowLeft") {
     e.preventDefault();
     e.stopPropagation();
     const prevIdx = (optIdx - 1 + options.length) % options.length;
     const prevOpt = options[prevIdx];
-    optionRefsMap.value[q.question_code]?.[prevIdx]?.focus({ preventScroll: true });
+    optionButton(q.question_code, prevIdx)?.focus({ preventScroll: true });
     onUpdateValue(q.question_code, prevOpt.value);
   } else if (["ArrowDown", "ArrowUp"].includes(e.key)) {
     const qList = props.group.questions || [];
@@ -334,10 +329,10 @@ function onChoiceKeydown(e, q, optIdx, options) {
         const targetOpts = getQuestionOptions(nextQ);
         const selIdx = targetOpts.findIndex((o) => o.value === props.responses[nextQ.question_code]);
         const focusIdx = selIdx >= 0 ? selIdx : 0;
-        const targetBtn = optionRefsMap.value[nextQ.question_code]?.[focusIdx];
+        const targetBtn = optionButton(nextQ.question_code, focusIdx);
         if (targetBtn) {
           targetBtn.focus({ preventScroll: true });
-          ensureVisibleAboveFooter(targetBtn);
+          revealInPage(targetBtn);
         }
       }
     }
@@ -364,21 +359,9 @@ const isFocused = ref(false);
 const focusedQuestionCode = ref(null);
 const isInputFocused = ref(false);
 
-function ensureVisibleAboveFooter(targetEl) {
-  if (!targetEl || typeof targetEl.getBoundingClientRect !== "function") return;
-  const rect = targetEl.getBoundingClientRect();
-  const vh = window.innerHeight || document.documentElement.clientHeight;
-  const footerClearance = 80;
-  const headerClearance = 96;
-
-  if (rect.bottom > vh - footerClearance) {
-    const diff = rect.bottom - (vh - footerClearance) + 16;
-    window.scrollBy({ top: diff, behavior: "smooth" });
-  } else if (rect.top < headerClearance) {
-    const diff = rect.top - headerClearance - 16;
-    window.scrollBy({ top: diff, behavior: "smooth" });
-  }
-}
+// The sticky header's height, as the rows' scroll margin (main.css), so a row scrolled to lands below it
+const { height: cardHeaderHeight } = useElementSize(useTemplateRef("cardHeader"), undefined, { box: "border-box" });
+const revealInPage = useRevealInPage();
 
 function onFocusIn(e) {
   const fromOutside = !cardRef.value?.contains(e.relatedTarget);
@@ -395,7 +378,7 @@ function onFocusIn(e) {
   if (fromOutside) {
     cardRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
   } else {
-    ensureVisibleAboveFooter(e.target);
+    revealInPage(e.target);
   }
 }
 

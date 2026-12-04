@@ -1,27 +1,57 @@
 import hashlib
 import json
-import uuid
 
 import frappe
 from frappe import _
 from frappe.utils import (
 	cint,
 	flt,
-	get_datetime_str,
+	get_datetime,
 	now_datetime,
 )
+from frappe.utils.data import convert_utc_to_system_timezone
+
+from omniquery.omniquery.doctype.omniquery_surveyor.omniquery_surveyor import ensure_surveyor_for_user
+from omniquery.services.idempotency import canonical_key, invalid_key_message, new_key
+from omniquery.services.location import apply_location, located
 
 from .survey import resolve_template_name, user_has_template_permission
 
 
 def parse_local_datetime(val):
-	"""Converts ISO-8601 string or date object into Frappe standard datetime string."""
+	"""Return `val` as a system-timezone "YYYY-MM-DD HH:MM:SS" string.
+
+	The field app sends `new Date().toISOString()` (UTC, ending in "Z"), so values
+	with an offset are converted to the site's timezone. A missing value means
+	"captured now". A value that cannot be read returns None: the caller still
+	saves the answers, leaves captured_at_local empty and logs the raw value,
+	instead of inventing a time or rejecting the whole response.
+	"""
+	if isinstance(val, str):
+		val = val.strip()
 	if not val:
-		return now_datetime()
+		return now_datetime().strftime("%Y-%m-%d %H:%M:%S")
 	try:
-		return get_datetime_str(val)
-	except Exception:
-		return now_datetime()
+		dt = get_datetime(val)
+	except (ValueError, OverflowError, TypeError):
+		dt = None
+	if dt and dt.tzinfo:
+		dt = convert_utc_to_system_timezone(dt)
+	return dt.strftime("%Y-%m-%d %H:%M:%S") if dt else None
+
+
+def log_invalid_captured_at(idempotency_key, raw_value):
+	"""Record an unreadable captured_at_local against the response it belongs to.
+
+	Safe inside the batch_push savepoint: Frappe stores Error Log as MyISAM, so a
+	rollback of the response never removes this entry.
+	"""
+	frappe.log_error(
+		title="OmniQuery: invalid captured_at_local",
+		message=f"Saved the answers with captured_at_local empty. Received: {raw_value!r}",
+		reference_doctype="OmniQuery Response",
+		reference_name=idempotency_key,
+	)
 
 
 def log_raw_ingestion_dump(endpoint, raw_payload, client_ip=None, surveyor=None):
@@ -49,28 +79,17 @@ def log_raw_ingestion_dump(endpoint, raw_payload, client_ip=None, surveyor=None)
 		pass
 
 
-def resolve_surveyor(user_or_name=None):
-	"""Resolves linked OmniQuery Surveyor or defaults to SURV-Administrator."""
-	user = str(user_or_name or frappe.session.user or "Administrator").strip()
-	if frappe.db.exists("OmniQuery Surveyor", user):
-		return user
-	s = (
-		frappe.db.get_value("OmniQuery Surveyor", {"user": user}, "name")
-		or frappe.db.get_value("OmniQuery Surveyor", {"surveyor_name": user}, "name")
-		or frappe.db.get_value("OmniQuery Surveyor", {"status": "Active"}, "name")
-	)
-	if s:
-		return s
+def resolve_surveyor(user=None):
+	"""The Surveyor linked to `user`, by default the session user (#35).
+
+	Callers pass nothing: who did a survey comes from the session, never from a name in the
+	payload, so a client can neither pick another person's Surveyor nor mint new ones.
+	"""
+	user = user or frappe.session.user
 	try:
-		doc = frappe.get_doc({
-			"doctype": "OmniQuery Surveyor",
-			"surveyor_name": user.split("@")[0] if "@" in user else user,
-			"user": user if frappe.db.exists("User", user) else "Administrator",
-			"status": "Active",
-		})
-		doc.insert(ignore_permissions=True)
-		return doc.name
+		return ensure_surveyor_for_user(user)
 	except Exception:
+		frappe.log_error(f"Could not resolve a Surveyor for {user}", frappe.get_traceback())
 		return "SURV-Administrator"
 
 
@@ -85,6 +104,15 @@ def resolve_respondent(val):
 	if matched:
 		return matched
 	return None
+
+
+def sanitize_value_text(val_raw):
+	if val_raw is None or isinstance(val_raw, (dict, list)):
+		return None
+	import re
+	cleaned = re.sub(r"<script.*?>.*?</script>", "", str(val_raw), flags=re.IGNORECASE | re.DOTALL)
+	cleaned = re.sub(r"<style.*?>.*?</style>", "", cleaned, flags=re.IGNORECASE | re.DOTALL)
+	return frappe.utils.strip_html(cleaned)
 
 
 def set_field_value(doc, q, val):
@@ -106,27 +134,130 @@ def set_field_value(doc, q, val):
 		doc.set(q, ", ".join(str(v) for v in val) if isinstance(val, list) else str(val))
 
 
-def map_to_native_survey(sub):
-	tmpl = sub.get("survey_template") or ""
-	if "SHG" not in tmpl and "Women Entrepreneur" not in tmpl:
-		return None
+def calculate_haversine_distance(lat1, lon1, lat2, lon2):
+	"""Calculates distance between two GPS coordinates in meters using Haversine formula."""
+	import math
 	try:
-		doc = frappe.new_doc("SHG Women Entrepreneur Survey")
-		for item in sub.get("items", []):
-			set_field_value(doc, item.get("question_code"), item.get("value"))
-		doc.insert(ignore_permissions=True)
-		return doc.name
-	except Exception as e:
-		frappe.log_error("Native survey sync map error", str(e))
+		lat1, lon1, lat2, lon2 = map(float, [lat1, lon1, lat2, lon2])
+		R = 6371000  # Radius of Earth in meters
+		phi1, phi2 = math.radians(lat1), math.radians(lat2)
+		delta_phi = math.radians(lat2 - lat1)
+		delta_lambda = math.radians(lon2 - lon1)
+
+		a = (
+			math.sin(delta_phi / 2.0) ** 2
+			+ math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2.0) ** 2
+		)
+		c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
+		return round(R * c, 1)
+	except Exception:
 		return None
+
+
+AUDIT_THRESHOLD_DEFAULTS = {
+	"speed_threshold_sec_per_question": 3,
+	"min_questions_for_speed_check": 5,
+	"gps_distance_threshold_m": 5000.0,
+}
+
+
+def process_automated_audit(resp_doc, raw_sub):
+	"""Records the speedrun and GPS-variance quality signals on the Response. It never creates a
+	Supervisor Audit: an audit is a human sign-off, made only by a supervisor reviewing the response."""
+	try:
+		if not resp_doc or not resp_doc.name:
+			return
+		signals = quality_signals(resp_doc, raw_sub)
+		frappe.db.set_value("OmniQuery Response", resp_doc.name, signals)
+		frappe.db.commit()
+		resp_doc.update(signals)
+	except Exception:
+		frappe.log_error("Process automated audit error", frappe.get_traceback())
+
+
+def quality_signals(resp_doc, raw_sub):
+	"""Frappe number columns cannot be empty, so an unmeasured time or distance is stored as 0;
+	neither can really be 0 (time needs at least 5 seconds), and the form hides them when 0."""
+	thresholds = audit_thresholds()
+	time_spent, gps_variance = telemetry_time_spent(resp_doc, raw_sub), telemetry_gps_variance(resp_doc)
+	checks = (speedrun_reason(len(resp_doc.items or []), time_spent, thresholds), gps_reason(gps_variance, thresholds))
+	reasons = [reason for reason in checks if reason]
+	signals = {"time_spent_seconds": cint(time_spent), "gps_distance_variance_meters": flt(gps_variance),
+		"is_outlier_flagged": 1 if reasons else 0, "outlier_reasons": "; ".join(reasons) or None}
+	if reasons and resp_doc.survey_status != "Approved":
+		signals["survey_status"] = "Audit Flagged"
+	return signals
+
+
+def audit_thresholds():
+	"""Settings values, with the defaults only for a value that was never saved, so 0 is honoured."""
+	saved = frappe.db.get_singles_dict("OmniQuery Settings", cast=True)
+	return {key: default if saved.get(key) is None else saved[key] for key, default in AUDIT_THRESHOLD_DEFAULTS.items()}
+
+
+def telemetry_time_spent(resp_doc, raw_sub):
+	"""The client's own timing, else the gap between capture and sync when it looks like one sitting."""
+	if raw_sub.get("time_spent_seconds"):
+		return cint(raw_sub["time_spent_seconds"])
+	if not resp_doc.captured_at_local:
+		return None
+	gap = abs((get_datetime(resp_doc.synced_at or now_datetime()) - get_datetime(resp_doc.captured_at_local)).total_seconds())
+	return int(gap) if 5 <= gap <= 14400 else None
+
+
+def telemetry_gps_variance(resp_doc):
+	"""Metres between where the response was captured and where its respondent is recorded."""
+	if not (located(resp_doc) and resp_doc.respondent):
+		return None
+	home = frappe.db.get_value(
+		"OmniQuery Respondent", resp_doc.respondent, ["gps_status", "gps_latitude", "gps_longitude"], as_dict=True
+	)
+	if not located(home):
+		return None
+	return calculate_haversine_distance(resp_doc.gps_latitude, resp_doc.gps_longitude, home.gps_latitude, home.gps_longitude)
+
+
+def speedrun_reason(items_count, time_spent, thresholds):
+	min_expected = items_count * thresholds["speed_threshold_sec_per_question"]
+	if items_count < thresholds["min_questions_for_speed_check"] or time_spent is None or time_spent >= min_expected:
+		return None
+	return f"Speedrun detected: {time_spent}s for {items_count} questions (min threshold: {min_expected}s)"
+
+
+def gps_reason(gps_variance, thresholds):
+	limit = thresholds["gps_distance_threshold_m"]
+	if gps_variance is None or gps_variance <= limit:
+		return None
+	return f"GPS variance high: {gps_variance}m from respondent centroid (>{limit}m)"
+
+
+def refuse_ended_session():
+	"""Raise SessionExpired (401) for a request whose session has ended, as Frappe does on a method that
+	needs a sign-in (frappe.is_whitelisted). Such a request runs as Guest: on a public template its
+	interview would be filed under the Guest Surveyor and owned by Guest, so the surveyor's own retry is
+	refused as an overwrite; on any other it would be REJECTED, which the device quarantines (#127).
+
+	Frappe marks the flag only for the first request after the session ends, whose response resets the
+	cookie to Guest; the device checks that cookie itself before each sync (syncCall in useWAL.js). The
+	Guest test is Frappe's own, kept so the two read alike."""
+	if frappe.session.user == "Guest" and frappe.response.get("session_expired"):
+		raise frappe.SessionExpired
+
+
+def refuse_guest():
+	"""Refuse a Guest with Frappe's own PermissionError (403) and message for a method that needs a
+	sign-in (frappe.is_whitelisted), so a surveyor's device keeps its queue and asks for a sign-in (#127)."""
+	if frappe.session.user == "Guest":
+		frappe.throw(_("You are not permitted to access this resource. Login to access"), frappe.PermissionError)
 
 
 @frappe.whitelist(allow_guest=True)
 def sync_draft(data=None):
 	"""
 	Lightweight in-flight live draft save handler.
-	Upserts OmniQuery Response in 'Draft' status with ID OQS-{surveyID}-{randomstring}.
+	Upserts OmniQuery Response in 'Draft' status, named by the device's idempotency key.
 	"""
+	refuse_ended_session()
 	raw_data = None
 	if data is None:
 		if hasattr(frappe.local, "request") and frappe.local.request:
@@ -145,17 +276,16 @@ def sync_draft(data=None):
 		return {"status": "REJECTED", "error": "Invalid draft payload"}
 
 	template_name = resolve_template_name(sub.get("survey_template"))
-	idempotency_key = sub.get("idempotency_key")
+	idempotency_key = canonical_key(sub["idempotency_key"]) if sub.get("idempotency_key") else new_key()
 	if not idempotency_key:
-		clean_tmpl = (template_name or "SURVEY").replace("OQS-", "")
-		idempotency_key = f"OQS-{clean_tmpl}-{uuid.uuid4().hex[:6]}"
+		return {"status": "REJECTED", "error": invalid_key_message()}
 
 	current_user = frappe.session.user
 
 	# Security: Strict template RBAC validation
 	if not user_has_template_permission(template_name, user=current_user):
-		err_msg = "Guest access not permitted for private survey template" if current_user == "Guest" else f"Permission denied for template {template_name}"
-		return {"status": "REJECTED", "error": err_msg}
+		refuse_guest()
+		return {"status": "REJECTED", "error": f"Permission denied for template {template_name}"}
 
 	doc_name = (
 		frappe.db.get_value("OmniQuery Response", {"idempotency_key": idempotency_key}, "name")
@@ -175,17 +305,14 @@ def sync_draft(data=None):
 			return {"status": "ALREADY_SUBMITTED", "doc_name": resp_doc.name}
 	else:
 		resp_doc = frappe.new_doc("OmniQuery Response")
-		resp_doc.name = idempotency_key
 		resp_doc.idempotency_key = idempotency_key
 		resp_doc.survey_template = template_name
 		resp_doc.survey_status = "Draft"
-		resp_doc.surveyor = resolve_surveyor(sub.get("surveyor") or current_user)
+		resp_doc.surveyor = resolve_surveyor()
 
 	resp_doc.template_version = sub.get("template_version") or 1
 	resp_doc.respondent = resolve_respondent(sub.get("respondent"))
-	resp_doc.gps_latitude = sub.get("gps_latitude")
-	resp_doc.gps_longitude = sub.get("gps_longitude")
-	resp_doc.gps_accuracy = sub.get("gps_accuracy")
+	apply_location(resp_doc, sub)
 	resp_doc.captured_at_local = parse_local_datetime(sub.get("captured_at_local"))
 	resp_doc.synced_at = now_datetime()
 	resp_doc.response_payload = frappe.as_json(sub)
@@ -194,8 +321,8 @@ def sync_draft(data=None):
 	for item in sub.get("items", []):
 		val_raw = item.get("value")
 		val_num = flt(val_raw) if isinstance(val_raw, (int, float)) else None
-		# Security: Strip HTML to eliminate stored XSS in Desk reports and print views
-		val_text = frappe.utils.strip_html(str(val_raw)) if val_raw is not None and not isinstance(val_raw, (dict, list)) else None
+		# Security: Strip HTML and script tags to eliminate stored XSS in Desk reports and print views
+		val_text = sanitize_value_text(val_raw)
 		val_json = frappe.as_json(val_raw) if isinstance(val_raw, (dict, list)) else None
 		resp_doc.append(
 			"items",
@@ -218,11 +345,78 @@ def sync_draft(data=None):
 	return {"status": "SUCCESS", "doc_name": resp_doc.name, "survey_status": "Draft"}
 
 
+def normalize_submission_payload(sub):
+	"""Map a legacy offline WAL entry {template_name, responses, saved_at, gps_coordinates} onto the
+	canonical batch_push fields. A canonical field the client already sent always wins. A non-dict gives {}."""
+	if not isinstance(sub, dict):
+		return {}
+	gps = sub["gps_coordinates"] if isinstance(sub.get("gps_coordinates"), dict) else {}
+	legacy = {
+		"survey_template": sub.get("template_name"),
+		"items": legacy_items(sub.get("responses")),
+		"captured_at_local": sub.get("saved_at"),
+		"gps_latitude": first_present(gps, "latitude", "lat"),
+		"gps_longitude": first_present(gps, "longitude", "lng", "lon"),
+		"gps_accuracy": gps.get("accuracy"),
+	}
+	return {**sub, **{k: v for k, v in legacy.items() if v is not None and sub.get(k) in (None, "", [])}}
+
+
+def legacy_items(responses):
+	"""Legacy WAL entries stored answers as {question_code: value}; a list is already item-shaped."""
+	if isinstance(responses, dict):
+		return [{"question_code": str(k), "value": v} for k, v in responses.items()]
+	return responses if isinstance(responses, list) else None
+
+
+def first_present(values, *keys):
+	"""The first of keys that is set, so a 0 coordinate is kept rather than skipped as falsy."""
+	return next((values[k] for k in keys if values.get(k) is not None), None)
+
+
+def resolve_idempotency_key(sub, template_name, payload_hash):
+	"""The client's key in canonical form, or None when it is not a UUIDv4 (see services/idempotency).
+	Without one, a valid submission gets a new key, and an invalid one gets a key derived from its
+	payload, so its retries share one audit log and error row."""
+	if sub.get("idempotency_key"):
+		return canonical_key(sub["idempotency_key"])
+	if template_name:
+		return new_key()
+	return f"OQS-INVALID-{payload_hash[:12]}"
+
+
+def upsert_audit_log(idempotency_key, fields):
+	"""Create or update the Sync Audit Log for a key and commit it. Returns its name; a failed
+	write is logged, never raised, so one bad audit write does not stop the rest of the batch."""
+	try:
+		name = frappe.db.get_value("OmniQuery Sync Audit Log", {"idempotency_key": idempotency_key}, "name")
+		audit = frappe.get_doc("OmniQuery Sync Audit Log", name) if name else frappe.new_doc("OmniQuery Sync Audit Log")
+		audit.update({"idempotency_key": idempotency_key, "processed_at": now_datetime(), **fields})
+		(audit.save if name else audit.insert)(ignore_permissions=True)
+		frappe.db.commit()
+		return audit.name
+	except Exception:
+		frappe.log_error(f"Sync Audit Log write failed for {idempotency_key}", frappe.get_traceback())
+
+
+def log_field_error(idempotency_key, error_message, raw_payload_str, fields):
+	"""Insert one Field Error Log per (idempotency key, error), so client retries do not add duplicates."""
+	row = {"question_code": idempotency_key, "error_message": str(error_message)[:1000]}
+	try:
+		if frappe.db.exists("OmniQuery Field Error Log", row):
+			return
+		frappe.get_doc({"doctype": "OmniQuery Field Error Log", **row, **fields, "logged_at": now_datetime(),
+			"device_info": raw_payload_str[:4000]}).insert(ignore_permissions=True)
+		frappe.db.commit()
+	except Exception:
+		frappe.log_error(f"Field Error Log write failed for {idempotency_key}", frappe.get_traceback())
+
+
 @frappe.whitelist(allow_guest=True)
 def batch_push(submissions=None):
 	"""
 	Lightweight Zero-Loss Sync Handler.
-	Sets document name directly to OQS-{surveyID}-{randomstring}.
+	Files each submission as a Response named by its idempotency key.
 	"""
 	raw_data = None
 	if submissions is None:
@@ -240,66 +434,71 @@ def batch_push(submissions=None):
 			submissions = payload
 		elif not submissions and "idempotency_key" in payload:
 			submissions = [payload]
+	return push_submissions(submissions, raw_data=raw_data)
 
+
+def push_submissions(submissions, surveyor=None, raw_data=None):
+	"""File each submission as a Response, credited to `surveyor`.
+
+	Only server code passes `surveyor`: a replayed audit log credits the Surveyor it recorded at the
+	first attempt. batch_push, the client endpoint, never does, so a client's work is always credited
+	to the session user's Surveyor (#35)."""
 	client_ip = getattr(frappe.local, "request_ip", "127.0.0.1")
 	current_user = frappe.session.user
+	refuse_ended_session()
 
 	# Security: Guests are strictly limited to single-form submission (no batch processing)
-	if current_user == "Guest" and len(submissions) > 1:
-		return {
-			"results": [
-				{
-					"idempotency_key": sub.get("idempotency_key", "UNKNOWN"),
-					"status": "REJECTED",
-					"error": "Batch push not permitted for Guest users",
-				}
-				for sub in submissions
-			]
-		}
+	if len(submissions) > 1:
+		refuse_guest()
 
 	# Durable file-system dump: guaranteed never to fail even under DB lockouts
-	log_raw_ingestion_dump("batch_push", raw_data if "raw_data" in locals() and raw_data else submissions, client_ip=client_ip, surveyor=current_user)
+	log_raw_ingestion_dump("batch_push", raw_data or submissions, client_ip=client_ip, surveyor=current_user)
 
+	surveyor = surveyor or resolve_surveyor()
 	results = []
 
-	for sub in submissions:
-		template_name = resolve_template_name(sub.get("survey_template"))
-		idempotency_key = sub.get("idempotency_key")
-		if not idempotency_key:
-			clean_tmpl = (template_name or "SURVEY").replace("OQS-", "")
-			idempotency_key = f"OQS-{clean_tmpl}-{uuid.uuid4().hex[:6]}"
-
-		raw_payload_str = frappe.as_json(sub)
+	for raw_sub in submissions:
+		sub = normalize_submission_payload(raw_sub)
+		raw_payload_str = frappe.as_json(raw_sub)
 		payload_hash = hashlib.sha256(raw_payload_str.encode("utf-8")).hexdigest()
+		template_name = resolve_template_name(sub["survey_template"]) if sub.get("survey_template") else None
+		idempotency_key = resolve_idempotency_key(sub, template_name, payload_hash)
+		# the device matches each result to its queue entry by the key it sent, spelled as it sent it
+		reply_key = sub.get("idempotency_key") or idempotency_key
+
+		# Terminal: a key that is not a UUIDv4 would file the interview under a name another device can pick
+		if not idempotency_key:
+			idempotency_key = str(reply_key)[:140]
+			err_msg = invalid_key_message()
+			upsert_audit_log(idempotency_key, {
+				"surveyor": surveyor, "sync_status": "REJECTED", "client_ip": client_ip,
+				"payload_hash_sha256": payload_hash, "raw_payload": raw_payload_str, "error_message": err_msg,
+			})
+			log_field_error(idempotency_key, err_msg, raw_payload_str, {"surveyor": str(current_user)})
+			results.append({"idempotency_key": reply_key, "status": "REJECTED", "error": err_msg})
+			continue
+
+		# Terminal: a payload with no template cannot become a Response, however often it is retried
+		if not template_name:
+			err_msg = "Unknown payload shape: missing survey_template"
+			upsert_audit_log(idempotency_key, {
+				"surveyor": surveyor, "sync_status": "FAILED", "client_ip": client_ip,
+				"payload_hash_sha256": payload_hash, "raw_payload": raw_payload_str, "error_message": err_msg,
+			})
+			log_field_error(idempotency_key, err_msg, raw_payload_str, {"surveyor": str(current_user)})
+			results.append({"idempotency_key": reply_key, "status": "INVALID_SHAPE", "error": err_msg})
+			continue
 
 		# Security: Strict template RBAC validation
 		if not user_has_template_permission(template_name, user=current_user):
-			err_msg = "Guest access not permitted for private survey template" if current_user == "Guest" else f"Permission denied for template {template_name}"
-			try:
-				existing_audit = frappe.db.get_value(
-					"OmniQuery Sync Audit Log", {"idempotency_key": idempotency_key}, "name"
-				)
-				if existing_audit:
-					audit = frappe.get_doc("OmniQuery Sync Audit Log", existing_audit)
-				else:
-					audit = frappe.new_doc("OmniQuery Sync Audit Log")
-					audit.idempotency_key = idempotency_key
-
-				audit.surveyor = resolve_surveyor(sub.get("surveyor") or current_user)
-				audit.sync_status = "REJECTED"
-				audit.client_ip = client_ip
-				audit.processed_at = now_datetime()
-				audit.raw_payload = raw_payload_str
-				audit.error_message = err_msg
-				if existing_audit:
-					audit.save(ignore_permissions=True)
-				else:
-					audit.insert(ignore_permissions=True)
-				frappe.db.commit()
-			except Exception:
-				pass
-
-			results.append({"idempotency_key": idempotency_key, "status": "REJECTED", "error": err_msg})
+			err_msg = f"Permission denied for template {template_name}"
+			upsert_audit_log(idempotency_key, {
+				"surveyor": surveyor, "sync_status": "REJECTED",
+				"client_ip": client_ip, "raw_payload": raw_payload_str, "error_message": err_msg,
+			})
+			# the audit log above is committed, so a manager still finds the refused Guest's interview
+			refuse_guest()
+			results.append({"idempotency_key": reply_key, "status": "REJECTED", "error": err_msg})
 			continue
 
 		# Check existing document
@@ -314,45 +513,24 @@ def batch_push(submissions=None):
 			is_admin_or_mgr = "System Manager" in user_roles or "Administrator" in user_roles or current_user == "Administrator"
 			if existing_owner and existing_owner != current_user and not is_admin_or_mgr:
 				err_msg = "Unauthorized attempt to overwrite existing response owned by another user"
-				results.append({"idempotency_key": idempotency_key, "status": "REJECTED", "error": err_msg})
+				results.append({"idempotency_key": reply_key, "status": "REJECTED", "error": err_msg})
 				continue
 
-			existing_status = frappe.db.get_value("OmniQuery Response", doc_name, "survey_status")
-			if existing_status in ["Submitted", "Supervisor Verified", "Audit Flagged", "Approved"]:
+			# a submitted response is final, Rejected included: a retried payload must not undo a review
+			if frappe.db.get_value("OmniQuery Response", doc_name, "docstatus") == 1:
 				results.append({
-					"idempotency_key": idempotency_key,
+					"idempotency_key": reply_key,
 					"status": "DUPLICATE_SKIPPED",
 					"doc_name": doc_name,
 				})
 				continue
 
 		# Phase 1: Pre-save in OmniQuery Sync Audit Log with PENDING status and full raw JSON dump
-		audit_doc_name = None
-		try:
-			existing_audit = frappe.db.get_value(
-				"OmniQuery Sync Audit Log", {"idempotency_key": idempotency_key}, "name"
-			)
-			if existing_audit:
-				audit = frappe.get_doc("OmniQuery Sync Audit Log", existing_audit)
-			else:
-				audit = frappe.new_doc("OmniQuery Sync Audit Log")
-				audit.idempotency_key = idempotency_key
-
-			audit.surveyor = resolve_surveyor(sub.get("surveyor") or current_user)
-			audit.sync_status = "PENDING"
-			audit.client_ip = client_ip
-			audit.payload_hash_sha256 = payload_hash
-			audit.processed_at = now_datetime()
-			audit.raw_payload = raw_payload_str
-			audit.error_message = None
-			if existing_audit:
-				audit.save(ignore_permissions=True)
-			else:
-				audit.insert(ignore_permissions=True)
-			audit_doc_name = audit.name
-			frappe.db.commit()
-		except Exception as audit_pre_err:
-			frappe.log_error("Audit Pre-Log write failed", frappe.get_traceback())
+		audit_doc_name = upsert_audit_log(idempotency_key, {
+			"surveyor": surveyor, "sync_status": "PENDING",
+			"client_ip": client_ip, "payload_hash_sha256": payload_hash, "raw_payload": raw_payload_str,
+			"error_message": None,
+		})
 
 		# Phase 2: Savepoint-protected Response Document Creation
 		savepoint = f"sp_sync_{idempotency_key.replace('-', '_')}"
@@ -363,27 +541,27 @@ def batch_push(submissions=None):
 				resp_doc = frappe.get_doc("OmniQuery Response", doc_name)
 			else:
 				resp_doc = frappe.new_doc("OmniQuery Response")
-				resp_doc.name = idempotency_key
 				resp_doc.idempotency_key = idempotency_key
 				resp_doc.survey_template = template_name
 
 			resp_doc.template_version = sub.get("template_version") or 1
 			resp_doc.survey_status = "Submitted"
-			resp_doc.surveyor = resolve_surveyor(sub.get("surveyor") or current_user)
+			resp_doc.surveyor = surveyor
 			resp_doc.respondent = resolve_respondent(sub.get("respondent"))
-			resp_doc.gps_latitude = sub.get("gps_latitude")
-			resp_doc.gps_longitude = sub.get("gps_longitude")
-			resp_doc.gps_accuracy = sub.get("gps_accuracy")
+			apply_location(resp_doc, sub)
 			resp_doc.captured_at_local = parse_local_datetime(sub.get("captured_at_local"))
+			if resp_doc.captured_at_local is None:
+				log_invalid_captured_at(idempotency_key, sub.get("captured_at_local"))
 			resp_doc.synced_at = now_datetime()
 			resp_doc.response_payload = raw_payload_str
+			resp_doc.docstatus = 1  # insert or save as a submit, in one write
 
 			resp_doc.set("items", [])
 			for item in sub.get("items", []):
 				val_raw = item.get("value")
 				val_num = flt(val_raw) if isinstance(val_raw, (int, float)) else None
-				# Security: Strip HTML to eliminate stored XSS in Desk reports and print views
-				val_text = frappe.utils.strip_html(str(val_raw)) if val_raw is not None and not isinstance(val_raw, (dict, list)) else None
+				# Security: Strip HTML and script tags to eliminate stored XSS in Desk reports and print views
+				val_text = sanitize_value_text(val_raw)
 				val_json = frappe.as_json(val_raw) if isinstance(val_raw, (dict, list)) else None
 				resp_doc.append(
 					"items",
@@ -402,7 +580,8 @@ def batch_push(submissions=None):
 			else:
 				resp_doc.insert(ignore_permissions=True)
 
-			map_to_native_survey(sub)
+			# Phase 3: Telemetry Analysis & Supervisor Audit Synthesis
+			process_automated_audit(resp_doc, sub)
 
 			# Phase 2b: Update Audit to SUCCESS
 			if audit_doc_name:
@@ -419,7 +598,7 @@ def batch_push(submissions=None):
 				frappe.db.commit()
 
 			results.append({
-				"idempotency_key": idempotency_key,
+				"idempotency_key": reply_key,
 				"status": "SUCCESS",
 				"doc_name": resp_doc.name,
 				"synced_at": str(resp_doc.synced_at),
@@ -444,23 +623,125 @@ def batch_push(submissions=None):
 				except Exception:
 					pass
 
-			# Record Field Error Log so administrators can inspect failed submissions in Desk
-			try:
-				field_err = frappe.new_doc("OmniQuery Field Error Log")
-				field_err.survey_template = template_name
-				field_err.template_version = sub.get("template_version") or 1
-				field_err.question_code = idempotency_key
-				field_err.surveyor = str(sub.get("surveyor") or current_user)
-				field_err.logged_at = now_datetime()
-				field_err.error_message = str(e)[:1000]
-				field_err.stack_trace = frappe.get_traceback()
-				field_err.device_info = raw_payload_str[:4000]
-				field_err.insert(ignore_permissions=True)
-				frappe.db.commit()
-			except Exception as field_err_ex:
-				frappe.log_error("Field error log write failed", frappe.get_traceback())
+			# Record Field Error Log so administrators can inspect failed submissions in Desk (Dedup on idempotency_key + error)
+			log_field_error(idempotency_key, e, raw_payload_str, {
+				"survey_template": template_name, "template_version": sub.get("template_version") or 1,
+				"surveyor": current_user, "stack_trace": frappe.get_traceback(),
+			})
 
-			results.append({"idempotency_key": idempotency_key, "status": "FAILED", "error": str(e)})
+			results.append({"idempotency_key": reply_key, "status": "FAILED", "error": str(e)})
 
 	frappe.db.commit()
 	return {"results": results}
+
+
+@frappe.whitelist(allow_guest=True)
+def upload_response_audio(response_name=None, idempotency_key=None, filename=None):
+	"""
+	Uploads an interview audio recording file and binds it to OmniQuery Response.
+	Accepts multipart file upload (frappe.request.files['file']) or base64 audio content.
+	"""
+	from frappe.utils.file_manager import save_file
+
+	target_name = response_name or idempotency_key
+	if not target_name and hasattr(frappe.local, "form_dict"):
+		target_name = frappe.local.form_dict.get("response_name") or frappe.local.form_dict.get("idempotency_key")
+
+	if not target_name:
+		frappe.throw(_("Missing response_name or idempotency_key"), frappe.ValidationError)
+
+	# Locate target OmniQuery Response document
+	if not frappe.db.exists("OmniQuery Response", target_name):
+		target_name = frappe.db.get_value("OmniQuery Response", {"idempotency_key": target_name}, "name")
+
+	if not target_name or not frappe.db.exists("OmniQuery Response", target_name):
+		frappe.throw(_("OmniQuery Response {0} not found").format(target_name), frappe.DoesNotExistError)
+
+	resp_doc = frappe.get_doc("OmniQuery Response", target_name)
+	current_user = frappe.session.user
+
+	# Security Gate 1: Authorization & IDOR protection
+	if current_user == "Guest":
+		is_public = frappe.db.get_value(
+			"OmniQuery Template",
+			resp_doc.survey_template,
+			["is_public_citizen_link", "is_public"],
+			as_dict=True,
+		)
+		if not is_public or not (is_public.is_public_citizen_link or is_public.is_public):
+			frappe.throw(_("Unauthorized audio upload on private survey"), frappe.PermissionError)
+	else:
+		roles = frappe.get_roles(current_user)
+		is_manager = "System Manager" in roles or current_user == "Administrator"
+		is_owner = resp_doc.owner == current_user
+		is_surveyor = resp_doc.surveyor and (
+			resp_doc.surveyor == current_user
+			or frappe.db.get_value("OmniQuery Surveyor", resp_doc.surveyor, "user") == current_user
+		)
+		if not (is_manager or is_owner or is_surveyor):
+			frappe.throw(_("You do not have permission to attach audio to this response"), frappe.PermissionError)
+
+	file_content = None
+	resolved_filename = filename or (hasattr(frappe.local, "form_dict") and frappe.local.form_dict.get("filename"))
+	file_name = resolved_filename or f"interview_{target_name}.webm"
+
+	# Security Gate 2: Audio extension whitelist
+	import os
+	valid_extensions = {".webm", ".mp4", ".ogg", ".opus", ".wav", ".aac", ".m4a"}
+	ext = os.path.splitext(file_name)[1].lower()
+	if ext not in valid_extensions:
+		frappe.throw(
+			_("Invalid file format. Only audio recordings (.webm, .mp4, .ogg, .opus, .wav, .aac, .m4a) are allowed."),
+			frappe.ValidationError,
+		)
+
+	# 1. Check multipart/form-data upload
+	if hasattr(frappe.local, "request") and frappe.local.request and hasattr(frappe.local.request, "files"):
+		uploaded_file = frappe.local.request.files.get("file") or frappe.local.request.files.get("audio")
+		if uploaded_file:
+			file_name = filename or getattr(uploaded_file, "filename", None) or file_name
+			file_content = uploaded_file.read()
+
+	# 2. Check form_dict base64 payload
+	if not file_content and hasattr(frappe.local, "form_dict"):
+		b64_data = frappe.local.form_dict.get("file_base64") or frappe.local.form_dict.get("data")
+		if b64_data:
+			import base64
+			if "," in b64_data:
+				b64_data = b64_data.split(",", 1)[1]
+			try:
+				file_content = base64.b64decode(b64_data)
+			except Exception as b64_err:
+				frappe.throw(_("Invalid base64 audio content: {0}").format(str(b64_err)))
+
+	if not file_content:
+		frappe.throw(_("No audio file content received"), frappe.ValidationError)
+
+	# Security Gate 3: File size constraint (50MB maximum)
+	MAX_AUDIO_SIZE = 50 * 1024 * 1024
+	if len(file_content) > MAX_AUDIO_SIZE:
+		frappe.throw(_("Audio recording exceeds the 50MB size limit"), frappe.ValidationError)
+
+	# Save file and link as attachment to OmniQuery Response
+	file_doc = save_file(
+		fname=file_name,
+		content=file_content,
+		dt="OmniQuery Response",
+		dn=target_name,
+		folder="Home",
+		decode=False,
+		is_private=1,
+		df="audio_recording",
+	)
+
+	# Update audio_recording field on the Response
+	frappe.db.set_value("OmniQuery Response", target_name, "audio_recording", file_doc.file_url)
+	frappe.db.commit()
+
+	return {
+		"status": "SUCCESS",
+		"doc_name": target_name,
+		"file_name": file_doc.file_name,
+		"file_url": file_doc.file_url,
+	}
+

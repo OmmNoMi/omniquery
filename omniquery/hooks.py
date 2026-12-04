@@ -18,6 +18,7 @@ add_to_apps_screen = [
 		"logo": "/assets/omniquery/icons/desktop_icons/solid/omniquery.svg?v=oq_v1",
 		"title": "OmniQuery",
 		"route": "/desk/omniquery",
+		"has_permission": "omniquery.permissions.can_open_desk_app",
 	}
 ]
 
@@ -90,6 +91,7 @@ after_migrate = "omniquery.install.after_migrate"
 
 website_route_rules = [
 	{"from_route": "/omniquery/<path:app_path>", "to_route": "omniquery"},
+	{"from_route": "/survey/<path:app_path>", "to_route": "omniquery"},
 ]
 
 # Fixtures

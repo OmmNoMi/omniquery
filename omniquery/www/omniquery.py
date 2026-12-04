@@ -23,33 +23,39 @@ def get_context(context):
 			)
 			ctx.title = f"{proj_name} · OmniQuery"
 	elif app_path:
-		ctx.initial_survey_id = app_path
+		from omniquery.api.survey import resolve_template_name
+		resolved_id = resolve_template_name(app_path)
+		ctx.initial_survey_id = resolved_id or app_path
 		if frappe.db.exists("OmniQuery Template", ctx.initial_survey_id):
 			t_title = frappe.db.get_value("OmniQuery Template", ctx.initial_survey_id, "title")
 			if t_title:
 				ctx.title = f"{t_title} · OmniQuery"
 
 
-	try:
-		from frappe.sessions import get_csrf_token
+	# as hrms and builder do: a GET is not committed, so persist a newly generated token for frappe-ui's POSTs
+	csrf_token = frappe.sessions.get_csrf_token()
+	frappe.db.commit()  # nosemgrep
+	ctx.csrf_token = csrf_token
 
-		ctx.csrf_token = get_csrf_token()
-	except Exception:
-		ctx.csrf_token = (
-			getattr(frappe.local.session.data, "csrf_token", "") if hasattr(frappe.local, "session") else ""
-		)
-
-	import json
-	user_lang = frappe.local.lang or "hi"
+	user_lang = getattr(frappe.local, "lang", None) or "en"
 	try:
 		from frappe.translate import get_all_translations
 		translations = get_all_translations(user_lang)
 	except Exception:
 		translations = {}
-	ctx.translations = json.dumps(translations)
-	ctx.current_lang = user_lang
+	ctx.translations = translations
+	ctx.lang = user_lang
 
 	ctx.current_user = frappe.session.user
-	ctx.bundle_version = "20260930_1950"
+	ctx.user_roles = frappe.get_roles(ctx.current_user)
+	# the PWA greets the surveyor by name (#51). Every value above and below goes into the page's
+	# script through |tojson, so the template, not this code, encodes it
+	ctx.current_user_fullname = frappe.utils.get_fullname(ctx.current_user) if ctx.current_user != "Guest" else ""
+	try:
+		import os
+		bundle_path = os.path.join(frappe.get_app_path("omniquery"), "public", "dist", "omniquery.bundle.js")
+		ctx.bundle_version = str(int(os.path.getmtime(bundle_path))) if os.path.exists(bundle_path) else "20261005_v33"
+	except Exception:
+		ctx.bundle_version = "20261005_v33"
 	return ctx
 
