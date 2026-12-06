@@ -877,7 +877,7 @@ const normalizedOptions = computed(() =>
 
 // a dependent question with nothing to offer says which question to answer first
 const choicesWait = computed(() =>
-  choicesWaitMessage({ __, getQuestionLabel }, props.question, props.parentValue, props.dependsOn)
+  choicesWaitMessage({ __, getQuestionLabel, getOptionLabel }, props.question, props.parentValue, props.dependsOn)
 );
 
 const displayedGridOptions = computed(() => {

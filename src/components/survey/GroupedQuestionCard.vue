@@ -289,7 +289,7 @@ function getQuestionOptions(q) {
 // what a dependent question with nothing to offer says in place of its choices, "" when it has some
 function choicesWait(q) {
   const parent = dependsOnQuestion(q, props.questionsByCode);
-  return choicesWaitMessage({ __, getQuestionLabel }, q, parentAnswer(q, props.responses), parent);
+  return choicesWaitMessage({ __, getQuestionLabel, getOptionLabel }, q, parentAnswer(q, props.responses), parent);
 }
 
 // frappe-ui Buttons; each sets its rootRef, the button element, only after the ref callback runs, so read it at use

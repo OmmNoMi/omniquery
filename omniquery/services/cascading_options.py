@@ -19,7 +19,7 @@ def options_for_parent(options, parent_value):
 	"""A question's choices for one parent answer; none until the parent is answered."""
 	if not is_grouped(options):
 		return options if isinstance(options, list) else []
-	if parent_value is None or parent_value == "":
+	if parent_value is None or parent_value == "" or parent_value == []:
 		return []
 	return options.get(str(parent_value)) or []
 

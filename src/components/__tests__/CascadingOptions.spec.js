@@ -81,6 +81,28 @@ describe("a dependent question's choices (#24)", () => {
     expect(card({}).find("[data-choices-wait]").text()).toBe("Answer the question these choices depend on first.");
   });
 
+  // PR #173 review: the district is named as the surveyor picked it, in their language
+  it("names a district with no blocks as the surveyor picked it, in every card", () => {
+    const hindiDistrict = { ...district, options_translated: ["बारां", "चूरू"] };
+    const onlyBaran = { ...block, options: { Baran: BLOCKS.Baran } };
+    expect(card({ question: onlyBaran, parentValue: "Churu", dependsOn: hindiDistrict }).find("[data-choices-wait]").text())
+      .toBe("चूरू के लिए कोई विकल्प नहीं है।");
+    const group = { group_code: "g", title: "Place", questions: [onlyBaran] };
+    const grouped = track(mount(GroupedQuestionCard, {
+      props: { group, responses: { district: "Churu" }, questionsByCode: new Map([["district", hindiDistrict]]) },
+    }));
+    expect(grouped.find("[data-choices-wait]").text()).toBe("चूरू के लिए कोई विकल्प नहीं है।");
+    useTranslation().setLanguage("en");
+    expect(card({ question: onlyBaran, parentValue: "Churu", dependsOn: hindiDistrict }).find("[data-choices-wait]").text())
+      .toBe("There are no choices for Churu.");
+  });
+
+  it("waits on a multiple-choice parent with every box cleared, not on a choice called \"\"", () => {
+    useTranslation().setLanguage("en");
+    const wrapper = card({ parentValue: [], dependsOn: { ...district, field_type: "Multiple Choice (Checkbox)" } });
+    expect(wrapper.find("[data-choices-wait]").text()).toBe("Answer “District” first. These choices depend on it.");
+  });
+
   it("shows no note once the district has blocks, or for a question that depends on nothing", () => {
     expect(card({ parentValue: "Baran", dependsOn: district }).find("[data-choices-wait]").exists()).toBe(false);
     const plain = card({ question: { ...district, control_variant: "Radio" } });

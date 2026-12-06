@@ -2822,3 +2822,15 @@ msgstr "प्रश्न {0} की तुलना {1} से होती �
 #: omniquery/services/answer_comparisons.py
 msgid "Question {0} is compared with {1}, so it needs a message to show the surveyor."
 msgstr "प्रश्न {0} की तुलना {1} से होती है, इसलिए इसे सर्वेक्षक को दिखाने के लिए एक संदेश चाहिए।"
+
+#: src/utils/cascadingOptions.js
+msgid "Answer {0} first. These choices depend on it."
+msgstr "पहले {0} का उत्तर दें। ये विकल्प उसी पर निर्भर हैं।"
+
+#: src/utils/cascadingOptions.js
+msgid "Answer the question these choices depend on first."
+msgstr "पहले वह प्रश्न भरें जिस पर ये विकल्प निर्भर हैं।"
+
+#: src/utils/cascadingOptions.js
+msgid "There are no choices for {0}."
+msgstr "{0} के लिए कोई विकल्प नहीं है।"

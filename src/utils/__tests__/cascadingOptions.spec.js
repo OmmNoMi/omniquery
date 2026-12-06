@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { byQuestionCode, choiceOptions, choicesWaitOn, dependsOnQuestion, hasOptions, optionsForParent, parentAnswer, staleDependentAnswers } from "../cascadingOptions";
+import { answerChoice, byQuestionCode, choiceOptions, choicesWaitMessage, choicesWaitOn, dependsOnQuestion, hasOptions, optionsForParent, parentAnswer, staleDependentAnswers } from "../cascadingOptions";
 
 // #24: Block offers only the chosen District's blocks. omniquery/services/cascading_options.py
 // checks the same rules on the server.
@@ -16,7 +16,8 @@ const village = {
 describe("cascading options (#24)", () => {
   it("offers a dependent question nothing until its parent is answered", () => {
     expect(optionsForParent(BLOCKS, "Churu")).toEqual(["Ratangarh", "Sujangarh"]);
-    for (const blank of [undefined, null, ""]) expect(optionsForParent(BLOCKS, blank)).toEqual([]);
+    for (const blank of [undefined, null, "", []]) expect(optionsForParent(BLOCKS, blank)).toEqual([]);
+    expect(optionsForParent({ "": ["x"] }, []), "every box cleared is no answer, not the answer \"\"").toEqual([]);
     expect(optionsForParent(BLOCKS, "Jaipur")).toEqual([]);
     expect(optionsForParent({ 1: ["a"] }, 1)).toEqual(["a"]);
     expect(optionsForParent(["x"], undefined)).toEqual(["x"]);
@@ -30,7 +31,7 @@ describe("cascading options (#24)", () => {
   });
 
   it("says what a dependent question's choices wait on", () => {
-    for (const blank of [undefined, null, ""]) expect(choicesWaitOn(block, blank)).toBe("parent");
+    for (const blank of [undefined, null, "", []]) expect(choicesWaitOn(block, blank)).toBe("parent");
     expect(choicesWaitOn(block, "Jaipur")).toBe("none");
     expect(choicesWaitOn(block, "Baran")).toBeNull();
     expect(choicesWaitOn(district, undefined), "a question that depends on nothing").toBeNull();
@@ -38,6 +39,31 @@ describe("cascading options (#24)", () => {
     expect(choicesWaitOn(null, undefined)).toBeNull();
     expect(choicesWaitOn(block, 0), "0 is an answer: there are no blocks for it").toBe("none");
     expect(choicesWaitOn({ ...block, depends_on_field: "" }, undefined), "grouped choices with no parent named").toBeNull();
+  });
+
+  // PR #173 review: the note names the parent's answer as the surveyor saw it picked
+  it("names the parent's answer by the choice it picked, from any group", () => {
+    const hindiDistrict = { ...district, options_translated: ["बारां", "चूरू"] };
+    expect(answerChoice(hindiDistrict, "Churu")).toEqual({ value: "Churu", label: "Churu", compiled: "चूरू" });
+    const hindiBlock = { ...block, options_translated: { Baran: ["बारां", "छीपाबड़ौद"], Churu: ["रतनगढ़", "सुजानगढ़"] } };
+    expect(answerChoice(hindiBlock, "Sujangarh"), "a grouped parent: Village under Block").toEqual(
+      { value: "Sujangarh", label: "Sujangarh", compiled: "सुजानगढ़" });
+    const labelled = { question_code: "d", options: [{ value: "BRN", label: "Baran" }] };
+    expect(answerChoice(labelled, "BRN")).toEqual({ value: "BRN", label: "Baran", compiled: "" });
+    expect(answerChoice(district, 0), "0 is not the first choice").toEqual({ value: 0, label: "0", compiled: "" });
+    expect(answerChoice(district, "Jaipur")).toEqual({ value: "Jaipur", label: "Jaipur", compiled: "" });
+    expect(answerChoice(null, "Jaipur")).toEqual({ value: "Jaipur", label: "Jaipur", compiled: "" });
+  });
+
+  it("says a parent's answer has no choices in the surveyor's words for it", () => {
+    const fmt = (text, args = []) => text.replace(/\{(\d)\}/g, (_, i) => args[i]);
+    const t = { __: fmt, getQuestionLabel: (q) => q.label_en, getOptionLabel: (c) => c.compiled || c.label };
+    const hindiDistrict = { ...district, label_en: "Q1. District", options_translated: ["बारां", "चूरू"] };
+    const onlyBaran = { ...block, options: { Baran: BLOCKS.Baran } };
+    expect(choicesWaitMessage(t, onlyBaran, "Churu", hindiDistrict)).toBe("There are no choices for चूरू.");
+    expect(choicesWaitMessage(t, onlyBaran, "Jaipur", hindiDistrict)).toBe("There are no choices for Jaipur.");
+    expect(choicesWaitMessage(t, onlyBaran, [], hindiDistrict)).toBe("Answer “District” (Q1) first. These choices depend on it.");
+    expect(choicesWaitMessage(t, onlyBaran, "Baran", hindiDistrict)).toBe("");
   });
 
   it("finds the question a dependent question waits on", () => {
