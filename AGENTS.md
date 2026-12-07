@@ -146,6 +146,11 @@ cost real time to learn. Add to it when you learn something new.
   label, so screen readers and voice control get the same name at every width
   (`SurveyModeMenu`'s `compact` prop, PR #172). A test should check the class builds, since a
   missing variant builds nothing.
+- A question with `depends_on_field` has choices grouped by its parent's answer. With the parent
+  blank there are none, and an empty combobox reads "No matching options found", which looks like
+  a failed search. Use `choicesWaitMessage` from `src/utils/cascadingOptions.js` in place of the
+  choices: it names the parent ("Answer “District” (Q1) first…") from `questionsByCode`, which
+  covers every section, since the parent is often in an earlier one.
 
 ## frappe-ui Dialog (reka-ui underneath)
 

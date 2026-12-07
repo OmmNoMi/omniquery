@@ -68,6 +68,7 @@ class TestCascadingOptions(FrappeTestCase):
 		self.assertEqual(options_for_parent(BLOCKS, "Churu"), ["Ratangarh", "Sujangarh"])
 		self.assertEqual(options_for_parent(BLOCKS, None), [], "nothing is offered before the parent is answered")
 		self.assertEqual(options_for_parent(BLOCKS, ""), [])
+		self.assertEqual(options_for_parent({"[]": ["x"]}, []), [], "every box cleared is no answer")
 		self.assertEqual(options_for_parent(BLOCKS, "Jaipur"), [])
 		self.assertEqual(options_for_parent({"1": ["a"]}, 1), ["a"], "a numeric parent answer finds its string key")
 		self.assertEqual(options_for_parent(["x", "y"], None), ["x", "y"], "a flat list ignores the parent")

@@ -2878,3 +2878,15 @@ msgstr "एक-एक करके प्रश्न कार्ड"
 #: src/components/survey/SurveyModeMenu.vue
 msgid "Full (auto)"
 msgstr "पूरा (अपने-आप)"
+
+#: src/utils/cascadingOptions.js
+msgid "Answer {0} first. These choices depend on it."
+msgstr "पहले {0} का उत्तर दें। ये विकल्प उसी पर निर्भर हैं।"
+
+#: src/utils/cascadingOptions.js
+msgid "Answer the question these choices depend on first."
+msgstr "पहले वह प्रश्न भरें जिस पर ये विकल्प निर्भर हैं।"
+
+#: src/utils/cascadingOptions.js
+msgid "There are no choices for {0}."
+msgstr "{0} के लिए कोई विकल्प नहीं है।"
