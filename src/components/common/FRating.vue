@@ -1,25 +1,41 @@
 <template>
   <div class="flex flex-col gap-2">
-    <div class="flex items-center gap-2">
-      <button
+    <div
+      role="radiogroup"
+      :aria-label="ariaLabel || __('Rating')"
+      :aria-required="ariaRequired"
+      class="flex items-center gap-2"
+    >
+      <Button
         v-for="star in maxStars"
         :key="star"
-        type="button"
+        :ref="(el) => setStarRef(star, el)"
+        role="radio"
+        :aria-checked="modelValue === star ? 'true' : 'false'"
+        :tabindex="modelValue === star || (modelValue === 0 && star === 1) ? 0 : -1"
         @click="selectStar(star)"
-        class="p-2 text-3xl transition-transform active:scale-125 focus:outline-none"
-        :aria-label="`${star} of ${maxStars}`"
+        @keydown="handleKeydown"
+        class="p-2 text-3xl transition-transform active:scale-125 rounded-lg cursor-pointer"
+        :label="__('{0} of {1}', [star, maxStars])"
       >
-        <span v-if="star <= (modelValue || 0)" class="text-amber-400">★</span>
-        <span v-else class="text-slate-300">☆</span>
-      </button>
-      <button
+        <Star
+          v-if="star <= (modelValue || 0)"
+          class="w-6 h-6 text-amber-400 fill-amber-400"
+          aria-hidden="true"
+        />
+        <Star
+          v-else
+          class="w-6 h-6 text-slate-300"
+          aria-hidden="true"
+        />
+      </Button>
+      <Button
         v-if="modelValue"
-        type="button"
         @click="clear"
         class="ml-2 text-xs font-medium text-slate-500 hover:text-slate-700 underline"
       >
         {{ __('Clear') }}
-      </button>
+      </Button>
     </div>
     <div v-if="modelValue" class="text-sm font-semibold text-amber-700">
       {{ verbalLabel }}
@@ -28,7 +44,9 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, ref, nextTick } from "vue";
+import { Button } from "frappe-ui";
+import { Star } from "lucide-vue-next";
 import { useTranslation } from "../../composables/useTranslation";
 
 const props = defineProps({
@@ -40,10 +58,27 @@ const props = defineProps({
     type: Number,
     default: 5,
   },
+  ariaLabel: {
+    type: String,
+    default: "",
+  },
+  ariaRequired: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(["update:modelValue"]);
 const { __ } = useTranslation();
+
+// frappe-ui Buttons; each sets its rootRef, the button element, only after the ref callback runs, so read it at use
+const starRefs = ref({});
+
+function setStarRef(star, el) {
+  if (el) {
+    starRefs.value[star] = el;
+  }
+}
 
 const verbalLabels = {
   1: "Poor",
@@ -60,9 +95,29 @@ const verbalLabel = computed(() => {
 
 function selectStar(star) {
   emit("update:modelValue", star);
+  nextTick(() => {
+    starRefs.value[star]?.rootRef?.focus();
+  });
 }
 
 function clear() {
   emit("update:modelValue", 0);
+}
+
+function handleKeydown(e) {
+  const current = Number(props.modelValue) || 1;
+  if (["ArrowRight", "ArrowUp"].includes(e.key) && current < props.maxStars) {
+    e.preventDefault();
+    selectStar(current + 1);
+  } else if (["ArrowLeft", "ArrowDown"].includes(e.key) && current > 1) {
+    e.preventDefault();
+    selectStar(current - 1);
+  } else if (e.key === "Home") {
+    e.preventDefault();
+    selectStar(1);
+  } else if (e.key === "End") {
+    e.preventDefault();
+    selectStar(props.maxStars);
+  }
 }
 </script>

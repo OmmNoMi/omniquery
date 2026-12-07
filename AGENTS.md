@@ -1,0 +1,423 @@
+# OmniQuery agent notes
+
+Read CONTRIBUTING.md and ARCHITECTURE.md first. This file holds Frappe framework behavior that
+cost real time to learn. Add to it when you learn something new.
+
+## Frappe 16 Desk sidebar and desktop icon
+
+- The app sidebar is a module-level `Sidebar` doc at `omniquery/omniquery/sidebar/omniquery/omniquery.json`.
+  Frappe ignores flat `workspace_sidebar/*.json` files. The `Workspace Sidebar` doctype is an
+  inert archive. It refuses writes outside migrate, so never write to it from install code.
+  `test/guards/one_module_sidebar.test.js` makes sure only one sidebar file exists.
+- `resolve_sidebar(shell, user)` shows each user only the items they can read, so the sidebar
+  needs no role list of its own. One upstream gap: a Section Break whose links were all filtered
+  out still shows as an empty header (upstream candidate).
+- Desktop icon visibility follows the icon's `roles` (Has Role) first. The Apps screen entry
+  needs `has_permission` in `add_to_apps_screen`. Both use `DESK_APP_ROLES` from `permissions.py`.
+- The Desktop Icon `link_to` is a Dynamic Link to the Workspace Sidebar archive. A fresh site has
+  no archive row, so save it with `flags.ignore_links`, as Frappe does for its own icons.
+
+## frappe-ui components and the browser
+
+- A ref on a frappe-ui component holds the component, not its element. `TextInput` exposes its
+  input element as `el` and `Button` its button as `rootRef`; neither has a `focus()` of its own.
+  `src/components/__tests__/FocusThroughFrappeUI.spec.js` covers every place we focus one.
+- `Button` renders a fragment, so its `$el` is the text node Vue anchors it with, not the button,
+  and `rootRef` is still unset when the parent's `:ref` callback runs. Store the component
+  (`refs[i] = el`) and read `refs[i]?.rootRef` where you focus, compare or scroll.
+  `test/guards/component_element_refs.test.js` bans `$el` and a `rootRef` read in a ref callback.
+- `TextInput` decides its prefix/suffix padding once from `useSlots()`, which is not reactive. A
+  `<template v-if #suffix>` that appears later gets no padding and the text runs under it. Always
+  pass the slot and put the `v-if` on its content (upstream frappe-ui candidate);
+  `test/guards/text_inputs.test.js` enforces it.
+- frappe-ui 0.1.x `Dialog` does not pass reka's `open-auto-focus` on, and reka focuses the first
+  tabbable (often the close button) once the content mounts, unless focus is already inside. To
+  focus something else when a dialog opens, watch the ref of the element or component you want
+  (keyed, if it changes) and focus it there, once; never on a timer, which takes focus back from a
+  user who has moved it (#120). frappe-ui 1.0 honours `[autofocus]` instead.
+- A timer that will move focus later (focus mode's 450 ms auto-advance) must be dropped when the
+  user moves focus out of the area it belongs to: a `focusout` whose `relatedTarget` is outside
+  it. Keep it on a `focusout` with no `relatedTarget`, which is a click on nothing or Chrome
+  blurring a removed element (#120). Test "nothing takes focus back" on fake timers with
+  `shouldAdvanceTime` and a long `advanceTimersByTimeAsync`, not a short real wait that a longer
+  delay outlasts. Write component timers as VueUse `useTimeoutFn` (`{ immediate: false }`), which
+  stops on unmount, not as a bare `setTimeout`. A component that stays mounted while hidden
+  (focus mode in Survey.vue) must stop them when it hides too. Watch what actually shows it
+  (focus mode's `dialogOpen`, not only `isOpen`), and stop a lock timer as well as the action's (#152).
+  A frappe-ui `Dialog`'s leave transition still renders its body after `modelValue` turns false,
+  so guard anything in it that reads state that may be gone by then. A test that only waits after
+  an action misses a timer that starts on its own (`immediate: true`); also check that mounting
+  alone moves nothing (#153).
+- An index into a computed list (`focusQuestionIndex` into `activeQuestions`) goes stale when the
+  list changes under it (Full Form, an answer showing or hiding questions). Follow the item by its
+  code in a watcher, and give the UI's own state (`isFocusMode`) the empty-list case, so it never
+  says a view is open that shows nothing (#154). A spec that mounts `useSurveyApp` waits for
+  `isLoading` to go false first; its start can overwrite the survey the test set up.
+- `saveDraftLocally` reads `activeSectionIndex` as it starts, so save after a section move, never
+  before it, or the draft reopens on the section the surveyor left. A test of that must first wait
+  for the answers' own 300 ms debounced save, which otherwise lands after the move and hides the
+  bug. That debounce also outlives an unmounted test wrapper, so give each test its own draft id,
+  or the last test's late save writes into this one's draft (#155).
+- "Where must the surveyor go?" has one rule, `isRequiredAndMissing` in useSurvey (required, shown
+  by the answers, unanswered) plus any validation error. Validation and the go-to-question lookups
+  share it; a lookup with its own copy sends Full Form to a hidden question that needs no answer.
+  Cross-field rules are checked for the section's own questions only, as Next and Submit check the
+  section, not the survey (#155). A rule lives in the row's `validation_rules` beside min/max
+  (`compare_to`, `operator`, `message`, `message_hi`); `src/utils/answerComparison.js` is the one
+  place the device reads it, and `omniquery/services/answer_comparisons.py` refuses on submit what
+  the device could not check. Keep the two in step on what counts as a number: QuestionCard's
+  `NUMBER_TYPES` and control variants against `NUMBER_FIELD_TYPES` / `NUMBER_CONTROL_VARIANTS` (#159).
+- The compiled schema is built once, at template submit, so every `frappe._()` in
+  `schema_compiler.py` (`label_translated`, `message_translated` and the rest) is in the
+  submitter's language, not the surveyor's. `localise` in useTranslation is the one rule: the
+  explicit `*_hi` field, then `__()` on the device (the surveyor's own `window.__messages`, keyed on
+  the whole authored label, "Q4. Herd" not "Herd"), and the compiled text only in Hindi when `__()`
+  has nothing, so a Translation fixed later shows at once. Rule messages go through it too. Every
+  template text a card shows (labels, section and group titles, a grid's rows, columns and cell
+  choices) goes through useTranslation, never `.label_en` / `.section_title` / `.group_title`
+  directly; `test/guards/compiled_translations_one_place.test.js` counts those reads per file.
+  `splitQuestionNumber` in `src/utils/questionLayout.js` is the one splitter of "Q4." from a label;
+  it does not strip a Devanagari letter prefix ("ख."). A published template cannot be edited, so a
+  new submit-time check needs a patch that reports the templates it never saw (#159, #165, #168).
+- A child table's rows come back in their row order (`idx`), not by any order field of ours.
+  Template sections, template questions and Option Set options have an Order (`display_order`),
+  so saving the template or Option Set puts the rows in Order and renumbers `idx`
+  (`put_rows_in_display_order`). Desk, the compiler and the survey then agree. The device also
+  puts every schema it opens through `inDisplayOrder`, since a template compiled before the fix
+  keeps its saved order. One rule in `in_display_order` (Python) and `inDisplayOrder` (JS): Order
+  first, row order breaking ties. A row with no Order, or a repeated Order 1 (Frappe's Int default
+  on every new row), stays after the row above it. Change both together. Never read a stored
+  `schema.questions` or `schema.sections` order as the asking order; the guard counts those reads.
+  A draft finds its section again by `active_section_code`, not by position (#169, #171).
+- That holds for `description_translated` too: show it through `getDescription` in useTranslation,
+  which takes it only in Hindi and only when it differs from the English, else `__()`. Every card's
+  description goes through it (#140).
+- A question sits under a grid only when its `group_code` names a matrix question of its section:
+  `parentGrid(question, sectionGrids)`, with `sectionGrids` from `gridsByCode` over every question
+  of the section, hidden ones included. Never decide it from a label's shape ("a.", "b."), and never
+  write it onto the template's questions inside a computed: the objects are shared, so the field
+  goes stale everywhere else. A card's DOM id is `qc_<code>`, so a group whose `group_code` names a
+  question of the section takes its own code instead (`layoutQuestions`). The grid card is
+  `ParentGridCard`, sticky only in focus mode (#140; `test/guards/grid_parent_by_group_code.test.js`).
+- Look an operator or any other user-supplied key up with `Object.hasOwn`, never `key in obj` or
+  `obj[key]` alone: `constructor` and `toString` are on every object (#159).
+- `scripts/run_mutation_tests.cjs` fails a mutant whose replacement equals its anchor. When a
+  script edits mutant entries, check the diff of the entries it did not mean to touch too: a
+  replace that hits more than one entry can silently turn an older mutant into a no-op (#151).
+- Chrome blurs a focused element when it is removed from the DOM (a `focusout` with no
+  `relatedTarget`); jsdom does not. Move focus somewhere that stays before filtering out the
+  element that holds it, and assert that order in the test, since jsdom will not catch it.
+- frappe-ui `Tabs` (reka-ui) brings the tablist, roving tabindex and arrow/Home/End keys, so
+  never hand-roll a tablist. A left click selects on `mousedown`, not `click`. The tablist itself is
+  the one tab stop and hands focus to the selected tab, so every tab starts at `tabindex="-1"`.
+  Inactive panels stay in the DOM with `hidden`, so query `[role=tabpanel]:not([hidden])`. Its
+  root is `overflow-hidden`, which clips a sticky strip; override it with `!overflow-visible`. It
+  takes no `aria-label` for the tablist and draws no focus ring on its tabs or panel (both are
+  upstream frappe-ui candidates); `src/styles/main.css` rings `[role=tab]` and `[role=tabpanel]`,
+  and `test/guards/focus_rings.test.js` checks it.
+- `overflow-x: hidden` makes an element a scroll container (computed `overflow-y: auto`), and a
+  sticky element sticks to its nearest one. `#app` and the App.vue shell had it, so nothing in the
+  PWA ever stuck (#141). `#app` uses `overflow-x: clip`, with `hidden` back only under
+  `@supports not (overflow-x: clip)` (Safari before 16), and nothing between it and a sticky
+  element may scroll. `test/guards/sticky_ancestors.test.js` walks up from every sticky element
+  through each file that renders it, the `<slot>`s it lands in included, reading each class's
+  effect from the Tailwind build; `FocusModeModal` is exempt, since it sticks to its own scroll
+  area. Never put overflow on html (`test/guards/scroll_lock.test.js`).
+- The header's height is one variable, `--app-header-height` in `src/styles/main.css`. The header
+  takes its height from it and every sticky element sits at `top-[var(--app-header-height)]`
+  (#146; the guard checks both). html's `scroll-padding` keeps a focused or revealed element clear
+  of the header and of the section footer, whose height `SectionCard` writes to
+  `--app-footer-height`. A grouped or matrix card sets `--card-header-height` from its sticky
+  header, and `[data-card-header] ~ *` takes it as `scroll-margin-top`. Bring an element into view
+  with `useRevealInPage()`, which honours reduced motion, never a hand-measured `scrollBy`.
+- frappe-ui's Tailwind preset replaces whole scales rather than extending them. `borderRadius`
+  stops at `2xl`, `boxShadow` has no `xs`, `2xs` or `inner`, and a class from a missing step
+  builds nothing, with no warning from Vite or ESLint. A utility of our own (`no-scrollbar`) goes in
+  `@layer utilities` in `src/styles/main.css`, so variants such as `[&>[role=tablist]]:` reach it.
+  `test/guards/template_classes.test.js` builds the CSS and fails on a template class nothing
+  defines; its allowlist lists each file's dead classes by name and only shrinks (#145).
+  `content.relative` in `tailwind.config.cjs` keeps the build from depending on the cwd.
+- `getComputedStyle(input, "::-webkit-slider-thumb")` returns the input's own style, so a rule on a
+  range thumb cannot be checked from JS; look at it on screen. Chrome drops a `::-moz-range-thumb`
+  rule while parsing, so only the webkit one shows in `document.styleSheets`. A Tailwind variant
+  like `[&_input::-webkit-slider-thumb]:opacity-0` does hide Chrome's default thumb (#21).
+- To shrink a labelled control on a phone, keep the label in the DOM and hide it with
+  `max-sm:sr-only` instead of `v-if`, and give the button an `aria-label` equal to the visible
+  label, so screen readers and voice control get the same name at every width
+  (`SurveyModeMenu`'s `compact` prop, PR #172). A test should check the class builds, since a
+  missing variant builds nothing.
+- A question with `depends_on_field` has choices grouped by its parent's answer. With the parent
+  blank there are none, and an empty combobox reads "No matching options found", which looks like
+  a failed search. Use `choicesWaitMessage` from `src/utils/cascadingOptions.js` in place of the
+  choices: it names the parent ("Answer “District” (Q1) first…") from `questionsByCode`, which
+  covers every section, since the parent is often in an earlier one.
+
+## frappe-ui Dialog (reka-ui underneath)
+
+- Use frappe-ui `Dialog` for anything modal, not `BaseModal`. It traps focus, gives it back to
+  the opener, locks scroll, and on Escape closes only the topmost of nested dialogs.
+- It makes the dialog modal by putting `aria-hidden` on the rest of the page. It does not set
+  `aria-modal`, so tests should check the background's `aria-hidden`.
+- Give it a `DialogTitle` and a `DialogDescription` (imported from `reka-ui`) when you use the
+  `#body` slot. Without the description reka logs a warning. `reka-ui` is a direct dependency
+  for that reason.
+- `update:modelValue` can fire more than once on close, so the close handler must be idempotent.
+- For a confirm, pass `options: { title, message, actions: [{ label, variant, theme, onClick({ close }) }] }`.
+  The Dialog renders the title and description itself, so it needs no `#body` slot. Don't use
+  `window.confirm`: the copy guard fails on it.
+- frappe-ui `toast.success/error/warning` renders only inside a `FrappeUIProvider`, which mounts
+  the toast viewport. `App.vue` wraps its root in one. Without it, a toast call is silently lost.
+- Escape: reka's dismissable layers listen on `window` in the bubble phase, and only the topmost
+  layer reacts. So a handler inside a dialog that handles Escape itself (a field handing focus
+  to its card) must `stopPropagation()`, and only when it actually did something, so the next
+  Escape still reaches the dialog. `src/composables/useCardEscape.js` is that pattern; reuse it.
+- For a menu of on/off settings, use reka's `DropdownMenuCheckboxItem` (see
+  `SurveyModeMenu.vue`), not frappe-ui `Dropdown` options with `switch: true`. Those render a
+  row that is not a menu item, so arrow keys skip it. A checkbox item has `role=menuitemcheckbox`
+  with `aria-checked`, and `event.preventDefault()` in its `@select` keeps the menu open.
+- A menu item that opens or closes a dialog must wait for the menu's `@close-auto-focus`, put
+  focus on the trigger there, and then emit. If it emits on select, the dialog records the
+  vanishing menu item as the place to return focus to, and focus falls to `<body>`.
+- Never put `overflow` on `html` (or `:root`). It makes `html` the scroll container, and Dialog's
+  scroll lock (`overflow: hidden` on `body`) then does nothing: the page scrolls behind the dialog.
+  Check a scroll lock with real wheel scrolls; `window.scrollBy` scrolls even a locked page.
+- frappe-ui teleports Dialog, Dropdown and Popover to `<body>` with no z-index. Anything in the app
+  with a z-index paints above them unless it sits in an isolated layer: App.vue's root div is
+  `isolate`. Keep it on that div, not `#app`; the toast viewport lives in `#app` beside it and
+  must stay above dialogs.
+- The PWA's Hindi toggle never loads `hi.po` (see ROADMAP). Until it does, add every new `__()`
+  string to both `hi.po` and `CORE_HINDI` in `src/composables/useTranslation.js`.
+- frappe-ui `Dialog` has no full-screen size. Focus mode fills a phone's screen from `main.css`,
+  reaching the dialog's content box and its padded wrapper through `:has(> [data-focus-mode])`
+  under 640px. Keep `data-focus-mode` on the element passed to the `body` slot: it must be a direct
+  child of `.dialog-content`, which FocusModeMobile.spec.js checks against a mounted dialog.
+- Field surveyors use the survey on a phone. Every text field with a key handler sets
+  `enterkeyhint` (`next`, or `done`/`search` for a picker's search box) so the keyboard's Enter key
+  says what it does; `test/guards/enter_key_hint.test.js` fails on one that doesn't.
+- `answered` means "this question is finished, move on". Emit it for a tap that completes an answer
+  (a choice, a date picked), never from a field that is still being typed into: a grid emitted it on
+  every cell once each row had a value and focus mode moved on mid-typing (#170). A grid moves on
+  only on Enter in its last cell or Next.
+
+## Theme
+
+- The theme is VueUse `useColorMode` behind `useTheme()` in `src/utils/theme.js` (shared, held by
+  App.vue). Its `.store` is the saved choice (`auto` = System), `.state` the resolved light/dark.
+  Don't read or write the `omniquery-theme` key yourself, and don't toggle `.dark` anywhere but
+  `applyTheme` (on `<html>`, with `data-theme` and the theme-color meta). The pre-paint script in
+  `omniquery.html` must resolve System the same way (`thin_shell_boot.test.js` compares them).
+- frappe-ui's colour palettes stop at 900. A `*-950` class compiles only for palettes
+  `tailwind.config.cjs` extends from Tailwind (slate, emerald, amber, rose). For the others use
+  frappe-ui's `surface-*`/`ink-*`/`outline-*` tokens, which follow `data-theme` with no `dark:` pair.
+
+## frappe-ui focus rings and TextInput
+
+- Every frappe-ui focus ring (Button, TextInput, Select, ...) is drawn in the `--outline-gray-3`
+  token, which is #C7C7C7 in light mode and #424242 in dark mode: under 3:1, so it fails WCAG
+  1.4.11. `src/styles/main.css` re-points the token on `:focus-visible` to emerald-600. Don't
+  add ring or outline classes to frappe-ui components: in the built CSS frappe-ui's own
+  `focus-visible:ring-outline-gray-3` comes later and wins, so they are dead code.
+- A plain element that drops the outline uses `focus:outline-none focus-visible:ring-2
+  focus-visible:ring-outline-gray-3`, so it gets the same ring. `test/guards/focus_rings.test.js`
+  enforces both rules and checks the token's contrast.
+- `TextInput` has `inheritAttrs: false`. `class` and `style` go on its wrapper `<div>`, and
+  every other attribute (`aria-label`, `placeholder`) goes on the `<input>`. So focus classes on a
+  `TextInput` do nothing, and border, background, padding, height and text classes draw a second
+  box around frappe-ui's own input. Use its `size`/`variant` props (a survey answer is
+  `size="lg" variant="outline"`), keep `class` to layout (width, margin, flex), and use the
+  `#prefix`/`#suffix` slots. It exposes the input as `el` (`ref.value.el.focus()`).
+  `test/guards/text_inputs.test.js` enforces it, with a shrinking per-file count.
+- An icon-only frappe-ui `Button` takes its accessible name from `label`, which goes sr-only
+  when the `#icon` slot is used. Put an icon and text together in `#prefix` plus `label`, not
+  both in the default slot.
+- Never name a frappe-ui `Button` with `aria-label`: Button binds `:aria-label="label"` after
+  `v-bind="$attrs"`, so without a `label` prop the attribute is dropped and the button has no
+  name at all. Use `:label` (it becomes the aria-label when the default slot holds the content).
+  `test/guards/button_names.test.js` enforces it. Guards that inspect frappe-ui Buttons share
+  `test/guards/frappeButtons.js` (Button elements under any import alias, `$attrs` wrappers).
+- An in-app link that also has a real `href` uses `@click.left.exact.prevent`, not `@click.prevent`:
+  a plain click stays in the SPA, while cmd/ctrl/shift-click and middle-click still open a tab.
+- `Button` defaults to `variant: 'subtle'`, `theme: 'gray'`, whose `bg-surface-gray-2` and
+  `text-ink-gray-8` win over custom `bg-*`/`text-*` classes. Pick the look with `variant`
+  (solid, subtle, outline, ghost), `size` and the `icon`/`iconLeft`/`iconRight` props, not colour classes.
+- Keep `theme="gray"`. In frappe-ui 0.1.278 only gray is built from light/dark tokens in every
+  variant; green's text is a fixed `text-green-800` (1.5:1 on its dark-mode background) and solid
+  green is 3.1:1 in light mode. Solid red is tokens, so it is fine for destructive actions. For an
+  answer choice use `choiceButtonProps(selected)` from `src/utils/choiceButton.js`: an outline gray
+  Button, plus the `choice-selected` class when selected, a pale green card with dark green text
+  and a thick green edge set in `src/styles/main.css` for light and dark mode (solid gray was too
+  heavy on a phone, a light gray fill too faint outdoors). Draw anything inside a choice in
+  `currentColor`. `test/guards/button_variants.test.js` enforces both and checks the contrast.
+- Button wraps its default slot in `span.truncate`, so a badge plus text in that slot stacks and
+  long text is cut off. Put the badge in `#prefix` and give the text `whitespace-normal`. Layout
+  overrides need `!` (`!h-auto`, `!justify-start`): Button's own `h-7`/`justify-center` come later.
+- A segmented "pick one" control is frappe-ui `TabButtons` (`buttons: [{ label, value, icon }]`,
+  v-model); label it with `aria-labelledby` pointing at its visible heading.
+- A panel that is dark in both app themes (focus mode) sets `data-theme="dark"` on its own strips:
+  frappe-ui's tokens are CSS variables under `[data-theme=dark]`, so Buttons inside take their
+  dark look. Leave the part that follows the page theme outside it.
+- `test/guards/no_raw_controls.test.js` matches `<button` anywhere in a file, comments included.
+  Write "the button element" in comments.
+- For imports in a guard, use `namedImports(source, module)` from `test/guards/sourceFiles.js`.
+  It parses with `vue/compiler-sfc`, so aliases (`TextInput as Field`) resolve to the export.
+- A group of answer choices names itself with `aria-labelledby` pointing at the question's label,
+  not a second `aria-label` (`aria-labelledby` wins, so the other is dead text that drifts), and
+  marks the label's `*` `aria-hidden`. ARIA 1.2 allows `aria-required`, `aria-invalid` and
+  `aria-errormessage` on a `radiogroup` but not on a `group` (a multi-select), so a group says
+  "Required" and its error through `aria-describedby`. `choiceGroupState()` in
+  `src/utils/choiceGroup.js` returns the right set for either; `test/guards/choice_group_names.test.js`
+  checks every group is named once. In Vue 3 an aria attribute bound to `false` renders as
+  `"false"`, not removed, which is what `aria-required` and `aria-invalid` want.
+- An unanswered required question is marked with `REQUIRED_ERROR` from
+  `src/utils/requiredMessage.js`; the card turns it into "District चुनें" / "Enter {0}" with
+  `errorText()`, chosen by the control it draws, never by the label or the message text. Any other
+  error is shown as it is. `useSurveyApp.setResponse` drops the changed question's own error, so a
+  card never shows an error and Answered together; clear errors there, not in a view (#23).
+
+## Document hooks
+
+- Set a field derived from the document (like Response `title`) in `validate`. A save that
+  submits a draft runs `validate` and `before_submit`, not `before_save`, so a value set in
+  `before_save` goes stale when sync submits a live draft. Validate does not run on update
+  after submit either; use `before_update_after_submit` for those saves.
+- A rule that both the field app and the server enforce lives once on each side and is keyed on
+  the template question's `field_type`, never on its code or label. Phone numbers (#22) are
+  `src/utils/phone.js` and `omniquery/services/phone.py`. Change them together, and check answers
+  in the Response's `validate` (submitted rows only) so sync, Desk, Data Import and the API all
+  get the rule, not in `batch_push`.
+
+## Jinja and the portal page
+
+- Frappe's Jinja has no autoescape. Anything a user can type (names, titles) that goes into the
+  page needs `|e` in HTML and `|tojson` inside a `<script>`; a plain `"{{ x }}"` in a script
+  lets a `"` or `</script>` in the value break out. This covers values from the URL too (the
+  deep-link IDs) and the `<title>`. `|tojson` writes the quotes itself, so never wrap it in
+  quotes; `test/guards/shell_script_escaping.test.js` enforces both rules.
+- Route on the client from `history.state` (`src/utils/route.js`), never from the boot globals:
+  `initial_survey_id`/`initial_project_id` describe the first page only, and the service
+  worker's offline shell boots none, so the path is the fallback.
+- `frappe.render_template` refuses a template *string* containing `.__` ("Illegal template"),
+  which the page has. In tests render it by path instead:
+  `frappe.render_template("omniquery/www/omniquery.html", ctx)`.
+- frappe-ui's `call()` reads the CSRF token from `window.csrf_token`, not `window.frappe.csrf_token`.
+- `frappe.utils.get_fullname` caches in `frappe.local.fullnames` for the request. A test that
+  changes a user's name must clear that dict before reading it back.
+
+## Tests
+
+- After `frappe.set_user` inside a test, also call `frappe.local.request_cache.clear()`. Frappe
+  request-caches values like the permitted workspaces, and a test switches users inside one
+  request, so the second user would otherwise see the first user's results.
+- In developer mode, `frappe.delete_doc` on a standard doc (Desktop Icon, Workspace) also
+  deletes its shipped JSON file. To remove one in a test, use `frappe.db.delete` and delete the
+  child rows too.
+- When you change a shipped doctype or fixture JSON, bump its `modified` so migrate syncs it.
+- `batch_push` and `sync_draft` call `frappe.db.commit()`, so the test class's rollback cannot
+  undo what they wrote. A test that calls them deletes its rows in `tearDown`/`tearDownClass` and
+  commits that delete; an uncommitted delete is rolled back with the test and the rows stay.
+- Response names are UUIDv4 keys (#25), so no name prefix finds a test's rows. Give each test
+  class its own template and clean up with `tests/utils.sync_records_of(template)`. Make keys with
+  `services/idempotency.new_key()`; the Response refuses any other key outside `OQS-`/`WAL-`.
+- `yarn test` runs ESLint over `src/` (`test/guards/eslint.test.js`, rules in `eslint.config.js`;
+  `yarn lint` runs it alone). `no-undef` finds a name used without an import, and `no-empty` an
+  empty block. A catch that means to ignore an error says why in a comment, which `no-empty`
+  accepts; one that hides a real failure logs it or shows a toast. The repo's `.eslintrc` is the
+  Frappe boilerplate for Desk JS and does not cover the PWA.
+- `src/test/setup.js` swaps in Node's `Blob` so fake-indexeddb can clone recordings, and a blob
+  read back from it is a Node Blob, which happy-dom's `FileReader` refuses. The setup converts it
+  for `readAsDataURL`. Without that, an audio test only passes when upload code ignores the error.
+- `frappe.delete_doc(..., force=True)` skips the link check, so a test that deletes a template
+  under a Response leaves an orphan Response behind, and cancelling a submitted template then
+  fails on it. Clean up a test project's Responses by `project`, before its templates.
+- vitest 3.2.7: `mockReset()` or `mockClear()` followed by `mockRejectedValue` (or an async
+  throw) fails the test even when the code catches the rejection. Don't reset such a mock in
+  `beforeEach`; give each test a fresh mock (`vi.stubGlobal("fetch", vi.fn().mockRejectedValue(...))`).
+- Copy to the clipboard with VueUse `useClipboard({ legacy: true })`. Its `copy` rejects when the
+  browser refuses, so catch it and show `toast.error`. The PWA has no `frappe.show_alert`; use
+  frappe-ui `toast`.
+- Browser tests are Playwright, run by `bench --site <site> run-ui-tests omniquery --headless`.
+  Frappe 16 picks Playwright for an app that has a `playwright.config.*` (Cypress is deprecated
+  there) and runs `frappe/node_modules/.bin/playwright test` in the app with `BASE_URL`,
+  `ADMIN_PASSWORD` and `NODE_PATH=frappe/node_modules`. ESM imports ignore `NODE_PATH` and this
+  app's package.json is `"type": "module"`, so the config is `playwright.config.cjs` and
+  `playwright/package.json` sets `"type": "commonjs"`. Specs import `test`/`expect` from
+  `../../../frappe/playwright/support/index.js`, which logs in `TEST_USER` (default
+  `frappe@example.com`) with `ADMIN_PASSWORD`, so that user must exist on the site.
+  `playwright/support/omniquery.js` makes and removes a spec's project and survey through Frappe's
+  own Playwright `Api` and opens them, so a spec never hand-rolls `/api/resource` calls.
+- happy-dom (17.6) has no browsing context: `history.back()` does nothing, and its
+  `PopStateEvent` drops `state`. To test Back, record `pushState`/`replaceState` and dispatch an
+  `Event("popstate")` with `state` defined on it, as `goBack()` in `src/__tests__/App.spec.js` does.
+- A draft save is debounced, so one left over from an earlier App test can land after the next
+  test's `db.responses.clear()`. The app then rightly resumes that draft. A test that needs a
+  fresh survey opens one with no other test's draft (App.spec's Back test uses `OQS-WATER`).
+- `scrollAndHighlightQuestion` focuses after a 100 ms delay, which hides calls made too early:
+  by then the spinner has gone and the card exists. To test the timing of a focus, assert on the
+  heading, which is focused straight away.
+- A mutant must take the rule away, not just add code beside it. One that adds an early call and
+  keeps the correct later one cannot fail, and reads as a weak test. Move or delete the call.
+- frappe-ui `Dialog` (reka) already keeps focus inside the focus-mode dialog, so a page-level
+  focus step needs no `isFocusMode` guard. Test the behaviour instead.
+- The matrix card renders one layout: the table from `sm` up, the stacked cards below it, through
+  `useScreenIsWide()` (#118). A spec must set the screen width it means with `fakeScreen` from
+  `src/test/matchMedia.js`, never a matchMedia stub that answers every query the same, or a
+  wrong breakpoint passes. A breakpoint that drives a layout belongs in one
+  `createSharedComposable`: with one VueUse listener per component, the browser runs each change
+  event in its own task, so components swap one after another and a scroll made by the first
+  measures a page the rest have not changed yet.
+- The built PWA strips Vue's devtools hooks (`__vueParentComponent`, `app._instance`), and
+  `vite build --mode development` keeps them stripped too. To drive the session by hand in the
+  browser, walk `document.getElementById("app")._vnode.component` and its `subTree` and read each
+  instance's `provides` for the object with `activeSectionIndex`. That is a manual check only;
+  never ship code that leans on it.
+- A watcher that follows a list by an index must watch the list and the index together
+  (`watch([list, index], ([l, i], [lOld, iOld]) => …)`). Watched apart, the old list is read with
+  the new index, and a move made in the same change gets overridden (#154).
+- `loadTemplate` sets `activeTemplate` twice: the cached copy, then the server's. A watcher on it
+  that resets the surveyor's place must compare the template's name and skip the refresh (#154).
+
+## Offline queue and IndexedDB
+
+- Whether a question has an answer is `isAnswered()` from `src/utils/responsePayload.js`: 0 and
+  false count, a blank string does not. A bare `!responses[code]` takes a 0 for no answer (#21);
+  `test/guards/answered_check.test.js` bans it and any copy of the check.
+- A response's `synced` is stored as `SYNCED` (1) or `NOT_SYNCED` (0) from `src/services/db.js`,
+  never `true`/`false`: IndexedDB cannot index a boolean, so a boolean row drops out of
+  `where("synced")`. `test/guards/synced_encoding.test.js` enforces it on every `db.responses` write.
+- A failed frappe-ui `call()` throws an Error carrying `status`, `exc_type` and `messages`.
+  `failureKind(err)` in `useWAL.js` sorts it: 401/403 and Frappe's auth exc_types are a lost
+  session (`needsLogin`), 417 (`ValidationError`) and other 4xx a refused submission, 5xx a 30s
+  backoff, no status the network. Reuse it rather than reading `err.status` again.
+- An acknowledged WAL entry is deleted, not kept as "synced"; its audio stays for
+  `syncPendingAudio`. An entry the server did not answer stays pending as it was.
+- A project's helpline and SOPs ride on each cached template (`src/utils/projectHelp.js`, from
+  `survey.project_help`). `get_schema` sends no project fields, so `cacheTemplateLocally` merges
+  the cached row under the payload rather than replacing it.
+- Frappe sanitizes a Text Editor field on save only; `db_set`, data import and SQL skip it. Any
+  stored HTML the PWA renders is sanitized on read with `sanitize_html(..., always_sanitize=True)`.
+- A Text Editor field the PWA shows as text goes through `frappe.core.utils.html_to_plain_text`
+  on the server (`survey.project_description`). It puts a space either side of an inline tag
+  (`<strong>micro</strong>-enterprises` gives "micro -enterprises"), so compare its output with
+  whitespace collapsed, and keep the field free of mid-word formatting.
+- Fixture sync force-imports, so a record listed in `hooks.fixtures` comes back on every migrate,
+  even after a site deletes it. Never ship a client's own records as fixtures (#139).
+- Test sync against frappe-ui's `call()`, mocked with
+  `vi.mock("frappe-ui", async (importOriginal) => ({ ...(await importOriginal()), call: vi.fn() }))`,
+  and `createWAL()` called outside a component, which starts no listeners or interval.
+- Every request to `omniquery.api.sync` goes through `syncCall` in `useWAL.js`, never plain
+  `call()` (#127, #160); `test/guards/sync_calls_check_session.test.js` enforces it. A sync sent
+  after the session ended runs as Guest, and on a public template the server files it under the
+  Guest Surveyor and refuses the surveyor's own retry as an overwrite. `syncCall` follows Frappe
+  desk's `frappe.request.is_session_expired`: a page loaded for a signed-in user whose `user_id`
+  cookie is now Guest sends nothing. A citizen's page is booted as Guest and syncs as before.
+- `user_id` is a browser-session cookie with no expiry, and the service worker serves the cached
+  `/omniquery` page offline, so after the browser reopens offline the cookie can be gone while the
+  `sid` is still good. A missing (or another user's) cookie is checked with
+  `frappe.auth.get_logged_user`, which is not `allow_guest`, so a Guest gets 403.
+- Frappe's `session_expired` flag (`sessions.py`) is set only for the first request after a session
+  ends; that response resets the cookies to `sid=Guest`, and later requests are plain Guest. A
+  server-side check on it (`refuse_ended_session`) catches one request and no more.
+- Refuse a Guest on an `allow_guest` sync method with `refuse_guest()` in `sync.py` (Frappe's own
+  `PermissionError` and message from `frappe.is_whitelisted`), never a `REJECTED` result:
+  `markSynced` quarantines any `REJECTED`, so a surveyor's good interview would leave the queue.
+  Write the Sync Audit Log row before refusing; it is where a manager finds the refused interview.

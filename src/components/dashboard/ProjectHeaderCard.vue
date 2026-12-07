@@ -1,9 +1,9 @@
 <template>
-  <div class="space-y-2 w-full max-w-full min-w-0">
+  <div v-if="projectList.length > 0" class="space-y-2 w-full max-w-full min-w-0">
     <!-- Top Row Context: Project Counter & Quick Dots -->
     <div v-if="projectList.length > 1" class="flex items-center justify-between px-1 text-xs">
       <div class="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
-        <span>🏛️</span>
+        <Landmark class="w-4 h-4 text-slate-500" />
         <span>{{ __('Active Project') }} ({{ activeIndex + 1 }} {{ __('of') }} {{ projectList.length }})</span>
       </div>
 
@@ -23,34 +23,32 @@
     <!-- Carousel Container with Prominent On-Card Navigation Chevrons -->
     <div class="relative w-full max-w-full min-w-0 group">
       <!-- On-Card Left Carousel Arrow -->
-      <button
+      <Button
         v-if="projectList.length > 1"
-        type="button"
         @click.stop="scrollToIndex(activeIndex - 1)"
         :disabled="activeIndex === 0"
         class="absolute left-1.5 sm:left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-md border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 disabled:opacity-0 disabled:pointer-events-none transition-all active:scale-90 cursor-pointer"
-        :title="__('Previous Project')"
-        aria-label="Previous Project"
+        :title="__('Previous project')"
+        :label="__('Previous project')"
       >
         <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
         </svg>
-      </button>
+      </Button>
 
       <!-- On-Card Right Carousel Arrow -->
-      <button
+      <Button
         v-if="projectList.length > 1"
-        type="button"
         @click.stop="scrollToIndex(activeIndex + 1)"
         :disabled="activeIndex === projectList.length - 1"
         class="absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-md border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 disabled:opacity-0 disabled:pointer-events-none transition-all active:scale-90 cursor-pointer"
-        :title="__('Next Project')"
-        aria-label="Next Project"
+        :title="__('Next project')"
+        :label="__('Next project')"
       >
         <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
         </svg>
-      </button>
+      </Button>
 
       <!-- Scrollable Snap Container -->
       <div
@@ -74,10 +72,10 @@
           <div class="flex items-center justify-between gap-2 flex-wrap min-w-0">
             <div class="flex items-center gap-1.5 min-w-0 flex-1">
               <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">
-                <span>🏛️</span>
+                <Landmark class="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                 <span>{{ __('Active Project') }}</span>
               </span>
-              <span v-if="proj.workspace_title" class="text-xs text-slate-500 dark:text-slate-400 font-medium truncate min-w-0">
+              <span v-if="proj.showWorkspace" class="text-xs text-slate-500 dark:text-slate-400 font-medium truncate min-w-0">
                 · {{ proj.workspace_title }}
               </span>
             </div>
@@ -91,11 +89,12 @@
           <div class="space-y-1 min-w-0">
             <h1 class="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-snug break-words">
               {{ proj.project_name }}
+              <span v-if="proj.showId" class="text-xs font-mono font-medium text-slate-500 dark:text-slate-400">{{ proj.id }}</span>
             </h1>
             <p v-if="proj.grantor_organization" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
               {{ proj.grantor_organization }}
             </p>
-            <p v-if="proj.description" class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 pt-0.5">
+            <p v-if="proj.showDescription" class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 pt-0.5">
               {{ proj.description }}
             </p>
           </div>
@@ -103,8 +102,9 @@
           <!-- Project Surveys Count & Offline Readiness Strip -->
           <div class="flex items-center justify-between gap-2 pt-1 text-xs flex-wrap min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="font-bold text-slate-700 dark:text-slate-300">
-                📋 {{ getProjectSurveys(proj.id).length }} {{ __('Surveys') }}
+              <span class="inline-flex items-center gap-1 font-bold text-slate-700 dark:text-slate-300">
+                <ClipboardList class="w-3.5 h-3.5 text-slate-500" />
+                <span>{{ getProjectSurveys(proj.id).length }} {{ __('Surveys') }}</span>
               </span>
               <span>·</span>
               <span
@@ -119,33 +119,30 @@
               </span>
             </div>
 
-            <!-- Download All for Offline Button -->
-            <button
+            <!-- Download all for offline button -->
+            <Button
               v-if="!isProjectFullyCached(proj.id) && isOnline && getProjectSurveys(proj.id).length > 0"
-              type="button"
               @click.stop="$emit('download-project-surveys', proj.id)"
-              class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 font-bold text-[11px] transition active:scale-95 cursor-pointer flex items-center gap-1 shadow-2xs"
+              variant="subtle"
+              :iconLeft="Download"
+              :label="__('Download all for offline')"
               :title="__('Download all survey templates for this project so they can be filled offline')"
-            >
-              <span>⬇️</span>
-              <span>{{ __('Download All for Offline') }}</span>
-            </button>
+            />
           </div>
 
           <!-- Bottom Action Row: On-Card Interactive Switcher + Training Materials -->
           <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap min-w-0">
             <!-- Carousel Switcher Controls directly on Card -->
             <div v-if="projectList.length > 1" class="flex items-center gap-1.5">
-              <button
-                type="button"
+              <Button
                 @click.stop="scrollToIndex(activeIndex - 1)"
                 :disabled="activeIndex === 0"
                 class="px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 dark:hover:bg-slate-700 transition disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer flex items-center gap-1"
-                :title="__('Previous Project')"
+                :title="__('Previous project')"
               >
                 <span>←</span>
                 <span class="hidden sm:inline">{{ __('Prev') }}</span>
-              </button>
+              </Button>
 
               <div class="flex items-center gap-1 px-1">
                 <span
@@ -157,28 +154,30 @@
                 />
               </div>
 
-              <button
-                type="button"
+              <Button
                 @click.stop="scrollToIndex(activeIndex + 1)"
                 :disabled="activeIndex === projectList.length - 1"
                 class="px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 dark:hover:bg-slate-700 transition disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer flex items-center gap-1"
-                :title="__('Next Project')"
+                :title="__('Next project')"
               >
                 <span class="hidden sm:inline">{{ __('Next') }}</span>
                 <span>→</span>
-              </button>
+              </Button>
             </div>
             <div v-else class="text-[11px] text-slate-400 font-medium"></div>
 
-            <button
-              type="button"
+            <!-- Two whole labels, not one split in half, so each translates as a phrase; the long one
+                 waits for sm: so the button fits at 375px (#41) -->
+            <Button
+              variant="subtle"
+              :iconLeft="BookOpen"
+              :iconRight="ArrowRight"
+              class="min-w-0 max-w-full"
               @click.stop="$emit('open-project-details', proj.id)"
-              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 active:scale-95 text-xs font-bold transition shadow-2xs cursor-pointer shrink-0"
             >
-              <span>📚</span>
-              <span>{{ __('Project Details & Training Materials') }}</span>
-              <span>→</span>
-            </button>
+              <span class="sm:hidden">{{ __('Project details') }}</span>
+              <span class="hidden sm:inline">{{ __('Project details and training materials') }}</span>
+            </Button>
           </div>
         </div>
       </div>
@@ -188,7 +187,11 @@
 
 <script setup>
 import { computed, ref, onMounted, nextTick } from "vue";
+import { Button } from "frappe-ui";
+import { Landmark, ClipboardList, Download, BookOpen, ArrowRight } from "lucide-vue-next";
 import { useTranslation } from "../../composables/useTranslation";
+import { templatesOfProject } from "../../utils/projectTemplates";
+import { addsFact, textKey } from "../../utils/text";
 
 const props = defineProps({
   templates: {
@@ -218,8 +221,7 @@ const emit = defineEmits([
 const { __ } = useTranslation();
 
 function getProjectSurveys(projId) {
-  if (projId === "ALL") return props.templates;
-  return props.templates.filter((t) => (t.project || "default") === projId || t.project_name === projId);
+  return templatesOfProject(props.templates, projId);
 }
 
 function getProjectCachedCount(projId) {
@@ -236,36 +238,38 @@ function isProjectFullyCached(projId) {
 const scrollContainerRef = ref(null);
 const activeIndex = ref(0);
 
-// Deduplicate projects strictly by canonical project_name so aliases or duplicate records collapse into 1
+// One card per project, keyed by the project itself: two projects can share a title, and keying by
+// the title would hide the second one and its surveys (#15). Cards whose titles collide show the
+// project's id, so the surveyor can tell them apart.
+
 const projectList = computed(() => {
   const map = new Map();
 
   for (const t of props.templates) {
-    const rawName = t.project_name || t.project || "SHG Rajasthan Women Entrepreneurs Study";
-    const normKey = rawName.toLowerCase().trim();
-
-    if (!map.has(normKey)) {
-      map.set(normKey, {
-        id: t.project || "OQP-001-001",
-        project_name: rawName,
-        grantor_organization: t.grantor_organization || "Rajasthan Grameen Aajeevika Vikas Parishad (RGAVP) / SVEP",
-        workspace_title: t.workspace_title || t.workspace || "National Rural Livelihoods Mission",
-        description: t.project_description || t.description || "Study on Performance of SHG-led Women Entrepreneurs in Rajasthan",
-      });
-    }
-  }
-
-  if (map.size === 0) {
-    map.set("shg rajasthan women entrepreneurs study", {
-      id: "OQP-001-001",
-      project_name: "SHG Rajasthan Women Entrepreneurs Study",
-      grantor_organization: "Rajasthan Grameen Aajeevika Vikas Parishad (RGAVP) / SVEP",
-      workspace_title: "National Rural Livelihoods Mission",
-      description: "Study on Performance of SHG-led Women Entrepreneurs in Rajasthan",
+    const id = t.project || t.project_name;
+    if (!id || map.has(id)) continue;
+    map.set(id, {
+      id,
+      project_name: t.project_name || t.project,
+      grantor_organization: t.grantor_organization || "",
+      workspace_title: t.workspace_title || "",
+      description: t.project_description || t.description || "",
     });
   }
 
-  return Array.from(map.values());
+  const cards = Array.from(map.values());
+  const titleCounts = new Map();
+  for (const card of cards) {
+    const key = textKey(card.project_name);
+    titleCounts.set(key, (titleCounts.get(key) || 0) + 1);
+  }
+  // each line shows only when it adds a fact the card does not already show (#18)
+  return cards.map((card) => ({
+    ...card,
+    showId: titleCounts.get(textKey(card.project_name)) > 1,
+    showWorkspace: addsFact(card.workspace_title, card.grantor_organization),
+    showDescription: addsFact(card.description, card.project_name, card.grantor_organization),
+  }));
 });
 
 let scrollTimer = null;
