@@ -258,7 +258,7 @@ const emit = defineEmits([
   "toggle-full-form",
   "toggle-audio",
 ]);
-const { __, getSectionTitle } = useTranslation();
+const { __, getSectionTitle, getSectionDescription } = useTranslation();
 
 const isModeMenuOpen = ref(false);
 const modeMenuRef = ref(null);
@@ -329,10 +329,7 @@ watch(() => props.currentIndex, () => {
 
 const sectionTitle = computed(() => getSectionTitle(props.section));
 
-const sectionDescription = computed(() => {
-  if (props.section.description_translated) return props.section.description_translated;
-  return props.section.description ? __(props.section.description) : "";
-});
+const sectionDescription = computed(() => getSectionDescription(props.section));
 
 const activeModeLabel = computed(() => {
   if (props.isFocusMode) {

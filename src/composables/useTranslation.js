@@ -50,60 +50,173 @@ const CORE_HINDI = {
   "Questions": "प्रश्न",
 };
 
-const initialLang = (typeof window !== "undefined" && localStorage.getItem("omniquery_lang")) || "hi";
+const initialLang = (typeof window !== "undefined" && localStorage.getItem("omniquery_lang")) || "en";
 const currentLang = ref(initialLang);
+
+// Dynamic supported languages list scoped by active survey/project
+const supportedLanguages = ref([
+  { code: "en", label: "English", is_default: true },
+  { code: "hi", label: "हिन्दी (Hindi)", is_default: false },
+]);
+
+// Runtime in-memory translation dictionary cache { [langCode]: { [text]: translatedText } }
+const translationCache = ref({});
 
 export function useTranslation() {
   function __(text) {
     if (!text) return "";
-    if (currentLang.value === "en") return text;
-    const globalDict = (typeof window !== "undefined" && window.__messages) || {};
-    return globalDict[text] || CORE_HINDI[text] || text;
-  }
+    const lang = currentLang.value;
+    if (lang === "en") return text;
 
-  function toggleLanguage() {
-    currentLang.value = currentLang.value === "hi" ? "en" : "hi";
-    if (typeof window !== "undefined") {
-      localStorage.setItem("omniquery_lang", currentLang.value);
-      document.documentElement.lang = currentLang.value;
+    // 1. Dynamic cache from server / template dictionary
+    if (translationCache.value[lang] && translationCache.value[lang][text]) {
+      return translationCache.value[lang][text];
     }
+
+    // 2. Window global messages (Frappe desk / portal inject)
+    const globalDict = (typeof window !== "undefined" && window.__messages) || {};
+    if (globalDict[text]) return globalDict[text];
+
+    // 3. Fallback to bundled Hindi dictionary if lang is 'hi'
+    if (lang === "hi" && CORE_HINDI[text]) return CORE_HINDI[text];
+
+    return text;
   }
 
   function setLanguage(lang) {
-    currentLang.value = lang === "en" ? "en" : "hi";
+    if (!lang) return;
+    currentLang.value = lang;
     if (typeof window !== "undefined") {
-      localStorage.setItem("omniquery_lang", currentLang.value);
-      document.documentElement.lang = currentLang.value;
+      localStorage.setItem("omniquery_lang", lang);
+      document.documentElement.lang = lang;
     }
+  }
+
+  function toggleLanguage() {
+    const list = supportedLanguages.value;
+    if (!list || list.length <= 1) return;
+    const currentIdx = list.findIndex((l) => l.code === currentLang.value);
+    const nextIdx = (currentIdx + 1) % list.length;
+    setLanguage(list[nextIdx].code);
+  }
+
+  function setSupportedLanguages(langs, defaultLang = null) {
+    if (Array.isArray(langs) && langs.length > 0) {
+      supportedLanguages.value = langs.map((l) => {
+        if (typeof l === "string") {
+          return { code: l, label: l.toUpperCase(), is_default: false };
+        }
+        return {
+          code: l.code || l.language,
+          label: l.label || l.language_name || l.code || l.language,
+          is_default: Boolean(l.is_default),
+        };
+      });
+
+      // If currentLang is not in the new supported list, reset to default or first
+      const hasCurrent = supportedLanguages.value.some((l) => l.code === currentLang.value);
+      if (!hasCurrent) {
+        const target = defaultLang || supportedLanguages.value.find((l) => l.is_default)?.code || supportedLanguages.value[0].code;
+        setLanguage(target);
+      }
+    }
+  }
+
+  function setLanguageTranslations(langCode, dict) {
+    if (!langCode || !dict) return;
+    if (!translationCache.value[langCode]) {
+      translationCache.value[langCode] = {};
+    }
+    Object.assign(translationCache.value[langCode], dict);
   }
 
   function getQuestionLabel(question) {
     if (!question) return "";
-    if (currentLang.value === "hi" && question.label_hi) return question.label_hi;
-    if (currentLang.value === "hi" && question.label_translated) return question.label_translated;
+    const lang = currentLang.value;
+    if (lang === "en") {
+      return question.label || question.label_en || question.question_code || "";
+    }
+    // 1. Dynamic field-level translations map
+    if (question.label_translations && question.label_translations[lang]) {
+      return question.label_translations[lang];
+    }
+    // 2. Legacy Hindi field backwards compatibility
+    if (lang === "hi") {
+      if (question.label_hi) return question.label_hi;
+      if (question.label_translated) return question.label_translated;
+    }
     const base = question.label || question.label_en || question.question_code || "";
     return __(base);
   }
 
   function getSectionTitle(section) {
     if (!section) return "";
-    if (currentLang.value === "hi" && section.section_title_hi) return section.section_title_hi;
-    if (currentLang.value === "hi" && section.section_title_translated) return section.section_title_translated;
-    return __(section.section_title || "");
+    const lang = currentLang.value;
+    if (lang === "en") {
+      return section.section_title || section.title || "";
+    }
+    // 1. Dynamic field-level section translations map
+    if (section.section_title_translations && section.section_title_translations[lang]) {
+      return section.section_title_translations[lang];
+    }
+    // 2. Legacy Hindi field backwards compatibility
+    if (lang === "hi") {
+      if (section.section_title_hi) return section.section_title_hi;
+      if (section.section_title_translated) return section.section_title_translated;
+    }
+    return __(section.section_title || section.title || "");
   }
 
-  function getOptionLabel(option) {
+  function getSectionDescription(section) {
+    if (!section) return "";
+    const lang = currentLang.value;
+    if (lang === "en") {
+      return section.description || "";
+    }
+    if (section.description_translations && section.description_translations[lang]) {
+      return section.description_translations[lang];
+    }
+    if (lang === "hi" && section.description_translated) {
+      return section.description_translated;
+    }
+    return section.description ? __(section.description) : "";
+  }
+
+  function getOptionLabel(option, question = null) {
     if (option === null || option === undefined) return "";
-    return __(String(option));
+    const lang = currentLang.value;
+    const rawVal = typeof option === "object" ? (option.label || option.value) : String(option);
+
+    if (lang === "en") return rawVal;
+
+    // Check if question has options_translations array for currentLang matching index
+    if (question && question.options && question.options_translations && question.options_translations[lang]) {
+      const idx = question.options.findIndex((o) => {
+        const val = typeof o === "object" ? (o.value || o.label) : String(o);
+        return val === (typeof option === "object" ? (option.value || option.label) : String(option));
+      });
+      if (idx !== -1 && question.options_translations[lang][idx]) {
+        return question.options_translations[lang][idx];
+      }
+    }
+
+    if (typeof option === "object" && option.label) {
+      return __(option.label);
+    }
+    return __(rawVal);
   }
 
   return {
     __,
     currentLang,
+    supportedLanguages,
     toggleLanguage,
     setLanguage,
+    setSupportedLanguages,
+    setLanguageTranslations,
     getQuestionLabel,
     getSectionTitle,
+    getSectionDescription,
     getOptionLabel,
   };
 }

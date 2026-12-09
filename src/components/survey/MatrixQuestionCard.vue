@@ -37,8 +37,8 @@
             {{ parsedMeta.text }}
             <span v-if="question.is_mandatory" class="text-rose-500 font-extrabold ml-0.5">*</span>
           </h3>
-          <p v-if="question.description" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {{ __(question.description) }}
+          <p v-if="questionDescription" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            {{ questionDescription }}
           </p>
         </div>
       </div>
@@ -395,7 +395,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update:modelValue", "answered", "next"]);
-const { __ } = useTranslation();
+const { __, getQuestionLabel, currentLang } = useTranslation();
 
 const cardRef = ref(null);
 const isFocused = ref(false);
@@ -404,7 +404,7 @@ const cellInputRefs = ref({});
 
 // Parse question title & number
 const parsedMeta = computed(() => {
-  const full = props.question.label_en || props.question.label || "";
+  const full = getQuestionLabel(props.question);
   const match = full.match(/^(Q\d+[a-z]?\.?|\d+\.?|[A-Za-z]\.)\s*(.*)$/i);
   if (match) {
     return {
@@ -416,6 +416,18 @@ const parsedMeta = computed(() => {
     number: null,
     text: full,
   };
+});
+
+const questionDescription = computed(() => {
+  const lang = currentLang.value;
+  if (lang === "en") return props.question.description || "";
+  if (props.question.description_translations && props.question.description_translations[lang]) {
+    return props.question.description_translations[lang];
+  }
+  if (lang === "hi" && props.question.description_translated) {
+    return props.question.description_translated;
+  }
+  return props.question.description ? __(props.question.description) : "";
 });
 
 // Row Header Title

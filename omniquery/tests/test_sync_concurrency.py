@@ -43,6 +43,13 @@ class TestSyncConcurrency(FrappeTestCase):
 		if frappe.db.exists("OmniQuery Template", self.test_template_name):
 			frappe.delete_doc("OmniQuery Template", self.test_template_name, force=True)
 
+		tmpls = frappe.get_all("OmniQuery Template", filters={"title": "Sync Concurrency Test"}, pluck="name")
+		for t in tmpls:
+			frappe.delete_doc("OmniQuery Template", t, force=True)
+
+		if frappe.db.exists("OmniQuery Project", self.project_name):
+			frappe.delete_doc("OmniQuery Project", self.project_name, force=True)
+
 
 	def test_duplicate_submission_is_skipped(self):
 		idempotency_key = "TEST-CONC-001"

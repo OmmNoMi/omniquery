@@ -14,6 +14,17 @@ class OmniQueryProject(Document):
 			return
 		workspace_sequence = self.workspace.replace("OQW-", "").replace("WSP-", "") if self.workspace else "001"
 		self.name = frappe.model.naming.make_autoname(f"OQP-{workspace_sequence}-.###")
+	def before_validate(self):
+		for row in (self.supported_languages or []):
+			if row.language and not frappe.db.exists("Language", row.language):
+				name_val = row.language_name or row.language.title()
+				frappe.get_doc({
+					"doctype": "Language",
+					"language_code": row.language,
+					"language_name": name_val,
+				}).insert(ignore_permissions=True)
+				row.language_name = name_val
+
 	def has_project_role(self, user: str, role: str) -> bool:
 		if not user:
 			return False

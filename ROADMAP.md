@@ -157,6 +157,76 @@ OmniQuery adopts a clean **Raven-style in-app membership architecture**: instead
 - [ ] Client test suite via Vitest (`npm test`) covering UI controls, accessibility, audio recorder state transitions, and ZIP generation.
 - [ ] Automated teardown assertions ensuring zero dev database pollution.
 
+### Platform Maintenance (Frappe upgrades)
+- [x] `after_migrate` created the Desktop Icon before the Workspace Sidebar it links to. On ommnomi.net (2026-10-08) the sidebar was missing, so every site migrate failed with `LinkValidationError: Could not find Link To: OmniQuery`. Fixed in efbc6e5 with a regression test.
+- [ ] **Move to Frappe 16.50's per-module `Sidebar`.**
+  - `Workspace Sidebar` is now a read-only archive. It accepts rows only during a migrate, and Frappe no longer imports the app-level `workspace_sidebar/*.json` files.
+  - Run `bench --site <site> convert-sidebar-fixtures --app omniquery`, commit the generated `omniquery/omniquery/sidebar/` export, and drop `ensure_workspace_sidebar()`.
+  - The Desktop Icon (icon grid) retires with the same batch; see `frappe/desk/RETIRING.md`.
+  - OmniTrack, OmniStack and OmniAssist ship the same old folders.
+
+### Standards Refactor (test pass 2026-10-09)
+The full list is in the tracking issue [#50](https://github.com/OmmNoMi/omniquery/issues/50). Every item names the persona it hurts, the failing test to write first, and the frappe-ui or Frappe-native fix. Security and permission findings are tracked privately, outside this public repo, and block any release.
+- [ ] **Offline data loss:**
+  - App.vue uses `db` without importing it, and an empty `catch` hides the error (#31).
+  - A failed local save shows as Queued (#32).
+  - One bad entry blocks the sync queue, and two sync loops run (#33).
+  - Phantom empty drafts appear, and storage is never cleaned (#34).
+  - The last draft sync is dropped when leaving a survey (#35).
+  - Legacy payloads fail forever: 164 error logs (#30).
+  - The legacy PWA is used as the offline fallback (#36).
+- [ ] **Data correctness:**
+  - Timestamps are stored 5.5 hours off (#26).
+  - GPS null is stored as 0,0 (#27).
+  - Draft IDs are not UUIDs (#25).
+  - Responses and templates do not use docstatus (#28).
+  - Orphan rows come from tests that use `frappe.db.delete` on the shared site (#29).
+  - The phone field accepts letters (#22).
+  - Block options are not filtered by District (#24).
+  - An unanswered slider shows "0 Years" (#21).
+- [ ] **Foundation:**
+  - Guards and mutation tests for design rules (#49).
+  - frappe-ui only: today `src/` has 0 imports (#12).
+  - No emojis (#13).
+  - `src/views` with provide/inject (#46).
+  - A thin shell (#45).
+  - Analytics page blank, to be rebuilt with Number Cards and reports (#47).
+  - Invalid SQL in the template permission hook (#48).
+  - Customer content hardcoded (#14).
+  - An empty project shows every template (#15).
+- [ ] **Persona screens:**
+  - Mobile at 375px (#41).
+  - Dark mode, both switches (#39).
+  - Contrast and focus (#43).
+  - Escape and focus in dialogs (#42).
+  - Settings sheet (#40).
+  - Focus moves to the first unanswered question (#20).
+  - Radio group names (#19).
+  - Error states and copy (#23).
+  - Tabs (#17).
+  - Header jump (#16).
+  - Duplicate facts (#18).
+  - Microphone states (#37).
+  - Back button (#38).
+  - Copy (#44).
+- [ ] **Surveyor persona (tested by impersonating an OmniQuery User):**
+  - An unassigned user gets the full field app, with no "not assigned" state (#57).
+  - Greeted by email, not name (#51).
+  - The profile link is dead (#52).
+  - Authoring tools are shown in the desk, and there are two sidebar files (#53).
+  - Draft counts disagree, and Filled Forms is not a dialog (#56).
+  - The Response list has no title field (#54).
+  - The daily target is hard-coded (#55).
+- [ ] **Manager persona (tested by impersonating an OmniQuery Manager):**
+  - Approval should be a Frappe Workflow that only Managers can use; today the flag reason is thrown away (#58).
+  - Audits are auto-created and signed by the collector (#59).
+  - There is no review queue or team view, and the Manager cannot add surveyors or export (#60).
+  - The map is a third-party iframe and the audio widget is hand-built (#61).
+- [ ] **Project Analyst persona (tested by impersonating a Project Analyst member):**
+  - Any project member gets a SQL error on the desk home, the Survey Templates list and the Responses list (#48).
+  - Analyst and Viewer are Select options on the member table, not Frappe Roles; they grant nothing distinct, and the Analyst can write responses but not export or report (#62).
+  - The Analytics page is blank for every role (#47).
+
 ---
 
 <small>© 2026 OmmNoMi Automation LLP · Mahunag · Karsog · Mandi, HP, India</small>

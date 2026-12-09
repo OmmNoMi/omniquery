@@ -513,7 +513,7 @@ function announce(message) {
 }
 
 
-const { __ } = useTranslation();
+const { __, setSupportedLanguages, setLanguage } = useTranslation();
 const { textSize, cycleTextSize, setTextSize } = useTextScale();
 const { isOnline, pendingWALCount, queueWAL, syncWAL, forceSyncAll, syncPendingAudio } = useWAL();
 const { gpsCoords, captureGPS } = useGPS();
@@ -791,6 +791,10 @@ watch(activeTemplate, (tmpl) => {
   if (tmpl.presentation_mode === "One-by-One Focus Popup") {
     isFocusMode.value = true;
     focusQuestionIndex.value = 0;
+  }
+  // Sync project/template scoped supported languages and default language
+  if (tmpl.supported_languages && Array.isArray(tmpl.supported_languages)) {
+    setSupportedLanguages(tmpl.supported_languages, tmpl.default_language);
   }
   announce(`${__('Loaded survey')}: ${tmpl.title || tmpl.name}`);
 });

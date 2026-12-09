@@ -109,6 +109,19 @@
           />
         </button>
 
+        <!-- Quick Language Switcher Pill (1-tap toggle between survey languages) -->
+        <button
+          v-if="supportedLanguages.length > 1"
+          type="button"
+          @click="toggleLanguage"
+          class="px-2 py-1 rounded-full text-xs font-black bg-[#e6efe8] dark:bg-[#1c2c22] hover:bg-white dark:hover:bg-[#253a2d] active:scale-95 text-emerald-800 dark:text-emerald-200 border border-[#b8cdbf] dark:border-[#2a4033] shadow-2xs transition select-none flex items-center gap-1 cursor-pointer"
+          :title="`Current: ${currentLang.toUpperCase()} · Tap to switch language`"
+          :aria-label="`Switch language from ${currentLang}`"
+        >
+          <span class="text-[11px] leading-none">🌐</span>
+          <span class="text-[11px] font-mono leading-none font-extrabold uppercase">{{ currentLang }}</span>
+        </button>
+
         <!-- Guest Login Button -->
         <a
           v-if="isGuest"
@@ -208,32 +221,24 @@
 
           <!-- Grouped Native Settings Rows -->
           <div class="bg-slate-50 rounded-2xl border border-slate-200/80 divide-y divide-slate-200/60 overflow-hidden">
-            <!-- 1. Language Row -->
+            <!-- 1. Language Row (Dynamically scoped to active template / project languages) -->
             <div class="p-3.5 flex items-center justify-between gap-3">
               <div class="flex items-center gap-2">
                 <span class="text-base">🌐</span>
                 <span class="text-xs font-bold text-slate-800">{{ __('Language') || 'Language' }}</span>
               </div>
-              <div class="inline-flex items-center p-0.5 rounded-xl bg-white border border-slate-200 shadow-xs text-xs font-bold">
+              <div class="inline-flex items-center p-0.5 rounded-xl bg-white border border-slate-200 shadow-xs text-xs font-bold flex-wrap gap-0.5">
                 <button
+                  v-for="lang in supportedLanguages"
+                  :key="lang.code"
                   type="button"
-                  @click="setLanguage('en')"
+                  @click="setLanguage(lang.code)"
                   :class="[
-                    'px-3.5 py-1.5 rounded-lg transition font-bold',
-                    currentLang === 'en' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                    'px-3 py-1.5 rounded-lg transition font-bold text-xs',
+                    currentLang === lang.code ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
                   ]"
                 >
-                  English
-                </button>
-                <button
-                  type="button"
-                  @click="setLanguage('hi')"
-                  :class="[
-                    'px-3.5 py-1.5 rounded-lg transition font-bold',
-                    currentLang === 'hi' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                  ]"
-                >
-                  हिन्दी
+                  {{ lang.label }}
                 </button>
               </div>
             </div>
@@ -431,7 +436,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["exit", "home", "open-wal", "cycle-text-size", "set-text-size", "toggle-audio"]);
-const { __, currentLang, setLanguage } = useTranslation();
+const { __, currentLang, supportedLanguages, setLanguage, toggleLanguage } = useTranslation();
 
 const showConfigModal = ref(false);
 useScrollLock(showConfigModal);

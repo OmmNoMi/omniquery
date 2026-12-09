@@ -573,7 +573,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update:modelValue", "capture-gps", "answered", "next"]);
-const { __, getQuestionLabel } = useTranslation();
+const { __, getQuestionLabel, getOptionLabel, getSectionDescription, currentLang } = useTranslation();
 
 const cardRef = ref(null);
 const isFocused = ref(false);
@@ -768,7 +768,14 @@ const parsedQuestionMeta = computed(() => {
 });
 
 const questionDescription = computed(() => {
-  if (props.question.description_translated) return props.question.description_translated;
+  const lang = currentLang.value;
+  if (lang === "en") return props.question.description || "";
+  if (props.question.description_translations && props.question.description_translations[lang]) {
+    return props.question.description_translations[lang];
+  }
+  if (lang === "hi" && props.question.description_translated) {
+    return props.question.description_translated;
+  }
   return props.question.description ? __(props.question.description) : "";
 });
 
@@ -887,18 +894,22 @@ const isChoiceControl = computed(() => {
 });
 
 const rawOptions = computed(() => {
-  if (props.question.options_translated && props.question.options_translated.length) {
+  const lang = currentLang.value;
+  if (lang !== "en" && props.question.options_translations && props.question.options_translations[lang]) {
+    return props.question.options_translations[lang];
+  }
+  if (lang === "hi" && props.question.options_translated && props.question.options_translated.length) {
     return props.question.options_translated;
   }
   return props.question.options || [];
 });
 
 const normalizedOptions = computed(() => {
-  return rawOptions.value.map((opt) => {
-    if (typeof opt === "object" && opt !== null) {
-      return { value: opt.value || opt.label, label: __(opt.label || opt.value) };
-    }
-    return { value: opt, label: __(String(opt)) };
+  const baseOptions = props.question.options || [];
+  return baseOptions.map((opt, idx) => {
+    const val = typeof opt === "object" && opt !== null ? (opt.value || opt.label) : opt;
+    const label = getOptionLabel(opt, props.question);
+    return { value: val, label: label || String(val) };
   });
 });
 

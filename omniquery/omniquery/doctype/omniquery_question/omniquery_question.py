@@ -76,8 +76,12 @@ class OmniQueryQuestion(Document):
 		self._validate_scope_relations()
 		self._validate_immutability()
 
+	def before_submit(self):
+		self.status = "Active"
+
 	def on_submit(self):
 		self.status = "Active"
+
 
 	def on_cancel(self):
 		self.status = "Inactive"
@@ -108,6 +112,108 @@ class OmniQueryQuestion(Document):
 			frappe.throw(frappe._("Survey Template is required when Scope is Survey"))
 
 
+
+SCOPE_LEVELS = {
+	"Platform": 4,
+	"Workspace": 3,
+	"Project": 2,
+	"Survey": 1,
+}
+
+
+def get_user_effective_scope(user: str | None = None, workspace: str | None = None, project: str | None = None) -> str:
+	"""
+	Returns the highest administrative scope of the given user.
+	Hierarchy: Platform (4) > Workspace (3) > Project (2) > Survey (1).
+	"""
+	user = user or frappe.session.user
+	if not user or user == "Administrator":
+		return "Platform"
+
+	roles = set(frappe.get_roles(user))
+	if roles & {"System Manager", "OmniQuery Admin"}:
+		return "Platform"
+
+	if "OmniQuery Manager" in roles:
+		return "Workspace"
+
+	if project:
+		proj_roles = frappe.get_all(
+			"OmniQuery Project Member",
+			filters={"parent": project, "user": user},
+			pluck="project_role",
+		)
+		if set(proj_roles) & {"Project Admin", "Project Manager"}:
+			return "Project"
+
+	return "Survey"
+
+
+@frappe.whitelist()
+def branch_or_amend_question(
+	source_question_name: str,
+	target_scope: str = "Survey",
+	survey_template: str | None = None,
+	project: str | None = None,
+	workspace: str | None = None,
+	user: str | None = None,
+):
+	"""
+	Bidirectional Scope Governance Engine:
+	- Downward Authority: If user scope >= source question scope, amends (if docstatus==1) or updates in place (if docstatus==0).
+	- Upward Protection: If user scope < source question scope, COPIES down to target_scope (v=1, amended_from=None).
+	- Immutable Historical Survey Invariant: Never retrospectively mutates other templates.
+	"""
+	source_doc = frappe.get_doc("OmniQuery Question", source_question_name)
+	source_scope = source_doc.scope or "Platform"
+	source_level = SCOPE_LEVELS.get(source_scope, 1)
+
+	# Derive project and workspace from survey template if not explicitly provided
+	if survey_template and not project:
+		project = frappe.db.get_value("OmniQuery Template", survey_template, "project")
+	if project and not workspace:
+		workspace = frappe.db.get_value("OmniQuery Project", project, "workspace")
+
+	user_scope = get_user_effective_scope(user, workspace=workspace, project=project)
+	user_level = SCOPE_LEVELS.get(user_scope, 1)
+
+	# Upward Protection: Lower user modifying higher scope question -> COPY down to target_scope
+	if user_level < source_level or target_scope != source_scope:
+		new_doc = frappe.copy_doc(source_doc)
+		new_doc.name = None
+		new_doc.amended_from = None
+		new_doc.question_version = 1
+		new_doc.docstatus = 0
+		new_doc.status = "Draft"
+		new_doc.scope = target_scope
+		new_doc.survey_template = survey_template if target_scope == "Survey" else None
+		new_doc.project = project if target_scope in ("Project", "Survey") else None
+		new_doc.workspace = workspace if target_scope in ("Workspace", "Project", "Survey") else None
+		if not new_doc.question_code or new_doc.question_code.startswith("OQQ-"):
+			new_doc.question_code = None
+		new_doc.insert(ignore_permissions=True)
+		return new_doc
+
+	# Same scope or downward authority:
+	if source_doc.docstatus == 1:
+		# Auto-amend active submitted question
+		amended_doc = frappe.copy_doc(source_doc)
+		amended_doc.name = None
+		amended_doc.amended_from = source_doc.name
+		amended_doc.question_version = (source_doc.question_version or 1) + 1
+		amended_doc.docstatus = 0
+		amended_doc.status = "Draft"
+		amended_doc.scope = source_scope
+		amended_doc.survey_template = survey_template or source_doc.survey_template
+		amended_doc.project = project or source_doc.project
+		amended_doc.workspace = workspace or source_doc.workspace
+		amended_doc.insert(ignore_permissions=True)
+		return amended_doc
+
+	# Already in draft at authorized scope -> return existing
+	return source_doc
+
+
 @frappe.whitelist()
 def elevate_question(
 	question_name: str, target_scope: str, target_workspace: str = None, target_project: str = None
@@ -134,3 +240,4 @@ def _prepare_elevated_document(
 	question_doc.survey_template = None
 	if question_doc.question_code and question_doc.question_code.startswith("OQQ-"):
 		question_doc.question_code = None
+

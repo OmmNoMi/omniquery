@@ -206,39 +206,254 @@ def get_schema(template_name, version=None):
 
 @frappe.whitelist(allow_guest=True)
 def get_translations(template_name=None, language_code="hi"):
-	"""Returns the vernacular dictionary map using Frappe's native Translation DocType."""
-	translations = frappe.get_all(
-		"Translation",
-		filters={"language": language_code},
-		fields=["source_text", "translated_text", "context"],
-		limit=1000,
-	)
-	dict_map = {t.source_text: t.translated_text for t in translations}
+	"""
+	Returns the vernacular dictionary map using Frappe's native Translation DocType.
+	Cascades: Context-specific (template / question code) -> Global Translation -> Returns dictionary.
+	Zero raw SQL: Uses frappe.qb and frappe.get_all.
+	"""
+	if not language_code or language_code == "en":
+		return {"survey_template": template_name, "language_code": language_code, "translations": {}}
 
+	template_name = resolve_template_name(template_name)
+	contexts = []
 	if template_name:
-		for t in translations:
-			if t.context == template_name:
-				dict_map[t.source_text] = t.translated_text
+		contexts.append(template_name)
+		q_codes = frappe.get_all(
+			"OmniQuery Template Question Reference",
+			filters={"parent": template_name},
+			pluck="question_code"
+		)
+		contexts.extend([q for q in q_codes if q])
 
-	return {"survey_template": template_name, "language_code": language_code, "translations": dict_map}
+	Translation = frappe.qb.DocType("Translation")
+	query = (
+		frappe.qb.from_(Translation)
+		.select(Translation.source_text, Translation.translated_text, Translation.context)
+		.where(Translation.language == language_code)
+	)
+	if contexts:
+		query = query.where((Translation.context.isin(contexts)) | (Translation.context.isnull()) | (Translation.context == ""))
+
+	rows = query.run(as_dict=True) or []
+	dict_map = {}
+	# Global first
+	for r in rows:
+		if not r.context:
+			dict_map[r.source_text] = r.translated_text
+	# Specific context overrides
+	for r in rows:
+		if r.context:
+			dict_map[r.source_text] = r.translated_text
+
+	# Load structured sections and questions metadata
+	sections = []
+	questions = []
+	if template_name:
+		sec_rows = frappe.get_all(
+			"OmniQuery Section",
+			filters={"parent": template_name},
+			fields=["section_code as code", "section_title as title"],
+			order_by="display_order asc, idx asc"
+		)
+		sections = [{"code": s.code, "title": s.title} for s in sec_rows]
+
+		q_rows = frappe.get_all(
+			"OmniQuery Template Question Reference",
+			filters={"parent": template_name},
+			fields=["question", "question_code as code", "label_en as label", "field_type", "options_json"],
+			order_by="display_order asc, idx asc"
+		)
+		for q in q_rows:
+			opts = []
+			if q.options_json:
+				try:
+					opts = json.loads(q.options_json) if isinstance(q.options_json, str) else q.options_json
+				except Exception:
+					opts = []
+
+			q_meta = {}
+			if q.question:
+				q_meta = frappe.db.get_value(
+					"OmniQuery Question",
+					q.question,
+					["name", "scope", "question_version", "status", "docstatus", "amended_from"],
+					as_dict=True
+				) or {}
+
+			questions.append({
+				"code": q.code,
+				"label": q.label,
+				"field_type": q.field_type,
+				"options": opts if isinstance(opts, list) else [],
+				"question": q.question,
+				"scope": q_meta.get("scope") or "Platform",
+				"question_version": q_meta.get("question_version") or 1,
+				"status": q_meta.get("status") or "Draft",
+				"docstatus": q_meta.get("docstatus", 0),
+				"amended_from": q_meta.get("amended_from"),
+			})
+
+	return {
+		"template_name": template_name,
+		"survey_template": template_name,
+		"language_code": language_code,
+		"translations": dict_map,
+		"sections": sections,
+		"questions": questions,
+	}
+
+
+
+@frappe.whitelist()
+def save_template_field_translations(template_name, language_code, translations):
+	"""
+	Upserts field-level translations directly into Frappe's native Translation DocType.
+	translations: list of dicts [{"source_text": "...", "translated_text": "...", "context": "..."}]
+	"""
+	if not frappe.has_permission("OmniQuery Template", "write"):
+		frappe.throw(_("Not permitted to manage translations"), frappe.PermissionError)
+
+	template_name = resolve_template_name(template_name)
+	if not template_name or not language_code or not translations:
+		frappe.throw(_("Missing template, language, or translations payload"))
+
+	if language_code == "en":
+		frappe.throw(_(
+			"English ('en') is the immutable source language of survey questions and options. "
+			"Base English definitions can only be altered by Survey Administrators via template versioning, "
+			"as altering base units (e.g. Monthly vs Yearly) would invalidate historical response data."
+		))
+
+	if isinstance(translations, str):
+		translations = json.loads(translations)
+
+	saved_count = 0
+	# Track question rows in this template that may need branching/amending
+	tmpl = frappe.get_doc("OmniQuery Template", template_name)
+	question_rows_by_code = {q.question_code: q for q in (tmpl.questions or []) if q.question_code}
+	questions_modified = set()
+
+	from omniquery.omniquery.doctype.omniquery_question.omniquery_question import branch_or_amend_question
+
+	for item in translations:
+		source_text = (item.get("source_text") or "").strip()
+		translated_text = (item.get("translated_text") or "").strip()
+		context = (item.get("context") or template_name).strip()
+
+		if not source_text or not translated_text:
+			continue
+
+		# If context is a question_code present in this template, branch or amend if needed
+		if context in question_rows_by_code and context not in questions_modified:
+			q_row = question_rows_by_code[context]
+			# Ensure master link exists
+			master_q = q_row.question
+			if not master_q:
+				master_q = frappe.db.get_value(
+					"OmniQuery Question",
+					{"question_code": context},
+					"name",
+					order_by="docstatus desc, question_version desc"
+				)
+			if master_q:
+				# Apply Scope Governance: Copy down or Amend
+				branched_q = branch_or_amend_question(
+					source_question_name=master_q,
+					target_scope="Survey",
+					survey_template=template_name,
+					project=tmpl.project,
+					user=frappe.session.user,
+				)
+				if branched_q and branched_q.name != q_row.question:
+					q_row.question = branched_q.name
+					# If branched question generated a new question_code, keep mapping
+					frappe.db.set_value("OmniQuery Template Question Reference", q_row.name, "question", branched_q.name)
+				questions_modified.add(context)
+
+		existing = frappe.db.get_value(
+			"Translation",
+			{"language": language_code, "source_text": source_text, "context": context},
+			"name",
+		)
+		if existing:
+			doc = frappe.get_doc("Translation", existing)
+			doc.translated_text = translated_text
+			doc.save(ignore_permissions=True)
+		else:
+			doc = frappe.get_doc({
+				"doctype": "Translation",
+				"language": language_code,
+				"source_text": source_text,
+				"context": context,
+				"translated_text": translated_text,
+			})
+			doc.insert(ignore_permissions=True)
+		saved_count += 1
+
+	frappe.db.commit()
+	frappe.cache.hdel("user_translations", language_code)
+
+	# Recompile template schema so cache is updated with new translations and updated question links
+	tmpl.reload()
+	from omniquery.services.schema_compiler import compile_template_schema
+	compile_template_schema(tmpl)
+	tmpl.save(ignore_permissions=True)
+	frappe.db.commit()
+
+	return {
+		"status": "SUCCESS",
+		"success": True,
+		"saved_count": saved_count,
+		"updated_count": saved_count,
+		"branched_questions": list(questions_modified),
+	}
+
 
 
 @frappe.whitelist(allow_guest=True)
-def get_available_languages():
-	"""Returns strictly supported Indian vernacular languages + English for OmniQuery field operations."""
-	return [
-		{"code": "en", "label": "English"},
-		{"code": "hi", "label": "हिन्दी (Hindi)"},
-		{"code": "mr", "label": "मराठी (Marathi)"},
-		{"code": "gu", "label": "ગુજરાતી (Gujarati)"},
-		{"code": "pa", "label": "ਪੰਜਾਬੀ (Punjabi)"},
-		{"code": "bn", "label": "বাংলা (Bengali)"},
-		{"code": "ta", "label": "தமிழ் (Tamil)"},
-		{"code": "te", "label": "తెలుగు (Telugu)"},
-		{"code": "kn", "label": "ಕನ್ನಡ (Kannada)"},
-		{"code": "ml", "label": "മലയാളം (Malayalam)"},
-		{"code": "ur", "label": "اردو (Urdu)"},
-	]
+def get_available_languages(template_name=None):
+	"""
+	Returns languages scoped to the specified template and its parent project.
+	If template_name is given, cascades: Template languages -> Project languages -> Default ['en', 'hi'].
+	If template_name is not provided, returns all enabled languages in Frappe master table.
+	"""
+	if template_name:
+		template_name = resolve_template_name(template_name)
+		if template_name and frappe.db.exists("OmniQuery Template", template_name):
+			tmpl = frappe.get_doc("OmniQuery Template", template_name)
+			from omniquery.services.schema_compiler import get_effective_template_languages
+			eff_langs, _ = get_effective_template_languages(tmpl)
+			return [
+				{
+					"name": l["code"],
+					"code": l["code"],
+					"language_name": l["label"],
+					"label": l["label"],
+					"is_default": l.get("is_default", False),
+				}
+				for l in eff_langs
+			]
+
+	langs = frappe.get_all(
+		"Language",
+		filters={"enabled": 1},
+		fields=["name", "language_name"],
+		order_by="language_name asc",
+	)
+	result = []
+	for l in langs:
+		result.append({
+			"name": l.name,
+			"code": l.name,
+			"language_name": l.language_name or l.name,
+			"label": l.language_name or l.name,
+		})
+	if not result:
+		return [
+			{"name": "en", "code": "en", "language_name": "English", "label": "English"},
+			{"name": "hi", "code": "hi", "language_name": "हिन्दी (Hindi)", "label": "हिन्दी (Hindi)"},
+		]
+	return result
 
 
 @frappe.whitelist(allow_guest=True)
