@@ -1,16 +1,16 @@
 <template>
   <div class="flex items-center gap-3">
-    <button
-      type="button"
+    <Button
       @click="toggle"
       @keydown="onKeydown"
       :class="[
-        'relative inline-flex h-9 w-16 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2',
+        'relative inline-flex h-9 w-16 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out',
         modelValue ? 'bg-emerald-600' : 'bg-slate-300'
       ]"
       :id="id"
       role="switch"
       :aria-checked="Boolean(modelValue)"
+      :label="ariaLabel || __('Toggle yes or no')"
       :aria-label="ariaLabel || __('Toggle yes or no')"
       :aria-describedby="ariaDescribedby"
     >
@@ -21,7 +21,7 @@
           modelValue ? 'translate-x-7' : 'translate-x-0'
         ]"
       />
-    </button>
+    </Button>
     <span class="text-base font-semibold text-slate-800">
       {{ modelValue ? __('Yes') : __('No') }}
     </span>
@@ -29,6 +29,7 @@
 </template>
 
 <script setup>
+import { Button } from "frappe-ui";
 import { useTranslation } from "../../composables/useTranslation";
 
 const props = defineProps({

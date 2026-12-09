@@ -4,16 +4,29 @@ from frappe.model.document import Document
 
 class OmniQuerySupportedLanguage(Document):
 	def validate(self):
-		if self.language:
-			lang_doc = frappe.db.get_value("Language", self.language, ["language_name"], as_dict=True)
-			if lang_doc:
-				self.language_name = lang_doc.language_name
-			elif not frappe.db.exists("Language", self.language):
-				# Auto-create custom/regional language in Frappe master (e.g. Marwari 'mwr', Bhojpuri 'bho', etc.)
-				name_val = self.language_name or self.language.title()
-				frappe.get_doc({
-					"doctype": "Language",
-					"language_code": self.language,
-					"language_name": name_val,
-				}).insert(ignore_permissions=True)
-				self.language_name = name_val
+		ensure_language(self)
+
+
+def ensure_languages(document):
+	"""Every Supported Language row of a Project or Template has its Frappe Language record.
+
+	Frappe runs no controller hook on a child row when its parent saves, so the parent calls this.
+	"""
+	for row in document.get("supported_languages") or []:
+		ensure_language(row)
+
+
+def ensure_language(row):
+	"""Fills the row's language name, creating the Language record for a regional code (e.g. 'mwr', 'bho')."""
+	if not row.language:
+		return
+	language_name = frappe.db.get_value("Language", row.language, "language_name")
+	if language_name:
+		row.language_name = language_name
+		return
+	row.language_name = row.language_name or row.language.title()
+	frappe.get_doc({
+		"doctype": "Language",
+		"language_code": row.language,
+		"language_name": row.language_name,
+	}).insert(ignore_permissions=True)

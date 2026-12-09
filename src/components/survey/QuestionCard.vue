@@ -8,7 +8,7 @@
     @click="onCardClick"
     @focusin="onFocusIn"
     @focusout="onFocusOut"
-    @keydown.esc.stop="onCardEsc"
+    @keydown.esc="onCardEscape"
     @keydown="onCardKeydown"
     @touchstart="onTouchStart"
     @touchmove="onTouchMove"
@@ -16,7 +16,7 @@
     @touchcancel="onTouchCancel"
     @contextmenu.prevent="openConfigModal"
     :class="[
-      'p-4 sm:p-5 rounded-2xl border transition-all duration-150 focus:outline-none cursor-default scroll-mt-28',
+      'p-4 sm:p-5 rounded-2xl border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 cursor-default',
       notApplicable
         ? 'bg-slate-50/70 dark:bg-slate-900/60 border-dashed border-slate-300 dark:border-slate-700 opacity-75'
         : errorMessage
@@ -28,22 +28,7 @@
               : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700'
     ]"
   >
-    <!-- Pinned Parent Context (When rendering a subquestion belonging to a table/matrix) -->
-    <div
-      v-if="question._parentTitle"
-      class="mb-3 p-3 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 text-xs text-blue-950 dark:text-blue-200"
-    >
-      <div class="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-        <span>📋</span>
-        <span>{{ __('Main Table Question') }}</span>
-      </div>
-      <div class="font-extrabold text-sm text-slate-800 dark:text-slate-100 mt-0.5 leading-snug">
-        {{ question._parentTitle }}
-      </div>
-      <div v-if="question._parentDescription" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-        {{ question._parentDescription }}
-      </div>
-    </div>
+    <ParentGridCard :grid="parentQuestion" />
 
     <!-- Question Header -->
     <div class="mb-2 flex items-start justify-between gap-2">
@@ -57,6 +42,7 @@
         </span>
 
         <label
+          :id="'q_label_' + question.question_code"
           :for="'q_input_' + question.question_code"
           class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug cursor-pointer"
         >
@@ -99,9 +85,9 @@
         :unit="rangeUnit"
         :format="rangeFormat"
         :ariaLabel="questionLabel"
+        :ariaRequired="Boolean(question.is_mandatory)"
         :ariaDescribedby="questionDescription ? 'q_desc_' + question.question_code : undefined"
         @update:modelValue="onControlInput"
-        @esc="focusCard"
       />
 
       <!-- 3. Rating Control -->
@@ -110,6 +96,8 @@
         :id="'q_input_' + question.question_code"
         :modelValue="Number(modelValue) || 0"
         :maxStars="question.rating_max || 5"
+        :ariaLabel="questionLabel"
+        :ariaRequired="Boolean(question.is_mandatory)"
         @update:modelValue="onControlInput"
       />
 
@@ -127,65 +115,74 @@
 
       <!-- 5. Choice Options: Direct Grid or Dropdown -->
       <div v-else-if="isChoiceControl">
+        <!-- a dependent question (Block under District) says what it waits on -->
+        <p
+          v-if="choicesWait"
+          data-choices-wait
+          class="flex items-start gap-2 rounded-lg border border-dashed border-outline-gray-2 bg-surface-gray-1 px-3 py-3 text-sm text-ink-gray-7"
+        >
+          <Info class="mt-0.5 size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
+          <span>{{ choicesWait }}</span>
+        </p>
+
         <!-- 5A. Searchable Combobox Dropdown -->
         <FCombobox
-          v-if="effectiveMode === 'combobox'"
+          v-else-if="effectiveMode === 'combobox'"
           :modelValue="modelValue"
           :options="normalizedOptions"
           :multiple="isMultiSelect"
           @update:modelValue="onComboboxUpdate"
-          @keydown.esc.stop="focusCard"
         />
 
         <!-- 5B. Interactive Option Grid with Quick Search & Explicit Checkbox vs Radio Distinction -->
         <div v-else>
           <!-- Quick Search Bar above button cards (when options > 7) -->
           <div v-if="normalizedOptions.length > 7" class="relative mb-3">
-            <div class="relative flex items-center">
-              <svg class="absolute left-3.5 w-4 h-4 text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-              <input
-                ref="searchInputRef"
-                data-search-input
-                v-model="gridSearchQuery"
-                type="text"
-                :placeholder="__('Search options...')"
-                @keydown.esc.prevent.stop="onSearchInputEsc"
-                @keydown.enter.prevent="onSearchInputEnter"
-                @keydown.down.prevent="focusFirstOption"
-                class="w-full text-xs sm:text-sm pl-9 pr-8 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition shadow-2xs"
-              />
-              <button
-                v-if="gridSearchQuery"
-                type="button"
-                @mousedown.prevent
-                @click="onClearSearch"
-                class="absolute right-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 text-xs font-bold cursor-pointer"
-                aria-label="Clear search"
-              >
-                ✕
-              </button>
-            </div>
+            <!-- the same search box as the survey catalog's -->
+            <TextInput
+              ref="searchInputRef"
+              data-search-input
+              type="text"
+              size="lg"
+              variant="outline"
+              v-model="gridSearchQuery"
+              :placeholder="__('Search options...')"
+              :aria-label="__('Search options')"
+              @keydown.esc.prevent.stop="onSearchInputEsc"
+              @keydown.enter.prevent="onSearchInputEnter"
+              enterkeyhint="search"
+              @keydown.down.prevent="focusFirstOption"
+            >
+              <template #prefix>
+                <Search class="w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+              </template>
+              <!-- always passed: TextInput pads for a suffix only if the slot is there on first render -->
+              <template #suffix>
+                <Button v-if="gridSearchQuery" variant="ghost" :label="__('Clear search')" :title="__('Clear search')" @mousedown.prevent @click="onClearSearch">
+                  <template #icon><X class="w-4 h-4" aria-hidden="true" /></template>
+                </Button>
+              </template>
+            </TextInput>
             <!-- Filter summary if search is active -->
             <div v-if="gridSearchQuery" class="mt-1 px-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
               <span>{{ __('Showing') }} {{ displayedGridOptions.length }} {{ __('of') }} {{ normalizedOptions.length }}</span>
             </div>
           </div>
 
+          <!-- a group (multi-select) cannot take aria-required, so it is described as Required (#19) -->
+          <span v-if="isMultiSelect && question.is_mandatory" :id="'q_req_' + question.question_code" class="sr-only">{{ __('Required') }}</span>
           <div
-            class="grid gap-2.5 focus:outline-none outline-none"
+            class="grid gap-2.5"
             :class="displayedGridOptions.length === 2 ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'"
             :role="isMultiSelect ? 'group' : 'radiogroup'"
+            :aria-labelledby="'q_label_' + question.question_code"
+            v-bind="choiceGroupAttrs"
             @keydown="onGridKeydown"
-            @keydown.esc.stop="focusCard"
           >
-            <button
+            <Button
               v-for="(option, index) in displayedGridOptions"
               :key="option.value"
               :ref="(el) => { if (el) optionButtonRefs[index] = el; }"
-              type="button"
               :role="isMultiSelect ? 'checkbox' : 'radio'"
               :aria-checked="isOptionSelected(option.value)"
               :tabindex="getOptionTabindex(index)"
@@ -194,27 +191,23 @@
               @keydown.enter.prevent="onOptionEnter"
               @keydown.space.prevent="onOptionSpace(option.value)"
               @keydown="onOptionKeydown($event, index)"
-              :class="[
-                'w-full text-left p-3 sm:p-3.5 rounded-xl border transition-all flex items-center group active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer shadow-2xs gap-3',
-                isOptionSelected(option.value)
-                  ? (isMultiSelect
-                      ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-600 text-emerald-950 dark:text-emerald-100 font-bold ring-1 ring-emerald-500/30'
-                      : 'bg-emerald-600 text-white border-emerald-600 shadow-sm ring-2 ring-emerald-500/30 font-bold')
-                  : 'bg-slate-50/80 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-emerald-400 hover:bg-emerald-50/30'
-              ]"
+              v-bind="choiceButtonProps(isOptionSelected(option.value))"
+              class="w-full !h-auto !justify-start text-left px-3 py-3 sm:px-3.5 sm:py-3.5 rounded-xl gap-3 group active:scale-[0.98] shadow-2xs"
             >
-              <!-- Left: Shape Indicator with Keyboard Hint (1, 2, 3...) INSIDE -->
+              <!-- Left: Shape Indicator with Keyboard Hint (1, 2, 3...) INSIDE. In Button's prefix slot:
+                   its default slot is a truncating span, which would stack the indicator above the text -->
+              <template #prefix>
               <!-- Multi-select: Square with hint/check -->
               <span
                 v-if="isMultiSelect"
                 :class="[
                   'w-6 h-6 rounded-[4px] border-2 flex items-center justify-center text-[11px] font-mono font-bold transition shrink-0',
                   isOptionSelected(option.value)
-                    ? 'bg-emerald-600 border-emerald-600 text-white'
+                    ? 'border-current'
                     : 'bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 group-hover:border-emerald-400 group-hover:text-emerald-600'
                 ]"
               >
-                <span v-if="isOptionSelected(option.value)">✓</span>
+                <Check v-if="isOptionSelected(option.value)" class="w-3.5 h-3.5" />
                 <span v-else>{{ index + 1 }}</span>
               </span>
 
@@ -224,16 +217,17 @@
                 :class="[
                   'w-6 h-6 rounded-full border-2 flex items-center justify-center text-[11px] font-mono font-bold transition shrink-0',
                   isOptionSelected(option.value)
-                    ? 'border-white bg-white/20 text-white'
+                    ? 'border-current'
                     : 'bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 group-hover:border-emerald-400 group-hover:text-emerald-600'
                 ]"
               >
-                <span v-if="isOptionSelected(option.value)" class="w-2 h-2 rounded-full bg-white"></span>
+                <span v-if="isOptionSelected(option.value)" class="w-2.5 h-2.5 rounded-full bg-current"></span>
                 <span v-else>{{ index + 1 }}</span>
               </span>
+              </template>
 
-              <!-- Option Text & Description: Full Width, No Crowding -->
-              <div class="flex-1 min-w-0">
+              <!-- Option Text & Description: wraps (whitespace-normal undoes the slot's truncate) -->
+              <div class="min-w-0 whitespace-normal">
                 <span class="text-sm sm:text-base font-bold leading-snug block">
                   {{ option.label }}
                 </span>
@@ -241,7 +235,7 @@
                   {{ option.description }}
                 </span>
               </div>
-            </button>
+            </Button>
 
             <!-- Empty search result fallback -->
             <div v-if="displayedGridOptions.length === 0" class="col-span-full py-6 text-center text-xs text-slate-400">
@@ -253,85 +247,92 @@
 
       <!-- 6. Year Selector -->
       <div v-else-if="isYearControl" class="flex flex-wrap gap-2">
-        <button
+        <Button
           v-for="year in yearOptions"
           :key="year"
-          type="button"
+          v-bind="choiceButtonProps(modelValue === year)"
+          size="md"
+          :aria-pressed="modelValue === year"
           @click="$emit('update:modelValue', year)"
-          :class="[
-            'px-4 py-2 rounded-xl text-sm font-bold border transition',
-            modelValue === year
-              ? 'bg-emerald-600 text-white border-emerald-600 shadow'
-              : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
-          ]"
         >
           {{ year }}
-        </button>
+        </Button>
       </div>
 
       <!-- 7. Geolocation Input -->
       <div v-else-if="isGeolocationControl" class="flex flex-col gap-2">
-        <div v-if="modelValue" class="p-3 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-          ✓ {{ __('Location captured') }}: {{ formatCoords(modelValue) }}
+        <!-- frappe-ui's Alert is the live region (role="alert"); Retry GPS below asks again -->
+        <Alert v-if="gpsAlert" theme="red" :title="gpsAlert.title" :description="gpsAlert.description" :dismissable="false" />
+        <div v-if="modelValue" class="p-3 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-semibold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+          <Check class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <span>{{ __('Location captured') }}: {{ formatCoords(modelValue) }}</span>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="solid"
+          size="lg"
+          :iconLeft="MapPin"
+          :label="modelValue || gpsAlert ? __('Retry GPS') : __('Capturing GPS...')"
           @click="$emit('capture-gps')"
-          class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white font-bold text-sm hover:bg-slate-800 transition"
-        >
-          <span>📍</span>
-          <span>{{ modelValue ? __('Retry GPS') : __('Capturing GPS...') }}</span>
-        </button>
+        />
       </div>
 
       <!-- 8. Number Input -->
-      <input
+      <TextInput
         v-else-if="isNumberControl"
         :id="'q_input_' + question.question_code"
         type="number"
-        :value="modelValue"
+        :step="isWholeNumberControl ? undefined : 'any'"
+        :modelValue="modelValue"
         :aria-label="questionLabel"
         :aria-describedby="questionDescription ? 'q_desc_' + question.question_code : undefined"
         :aria-invalid="Boolean(errorMessage)"
         :aria-errormessage="errorMessage ? 'q_err_' + question.question_code : undefined"
-        @input="$emit('update:modelValue', $event.target.value)"
+        @update:modelValue="(val) => $emit('update:modelValue', val)"
         @keydown.enter="onInputEnter"
-        @keydown.esc.stop="focusCard"
+        enterkeyhint="next"
         :placeholder="__('Enter value')"
-        class="block w-full min-h-[50px] rounded-xl border border-slate-300 dark:border-slate-700 py-3 px-4 text-base font-semibold text-slate-900 dark:text-white focus:border-emerald-500 focus:ring-emerald-500 bg-white dark:bg-slate-800"
+        size="lg"
+        variant="outline"
+        class="w-full"
       />
 
       <!-- 9. Date Input -->
-      <input
+      <TextInput
         v-else-if="isDateControl"
         :id="'q_input_' + question.question_code"
         type="date"
-        :value="modelValue"
+        :modelValue="modelValue"
         :aria-label="questionLabel"
         :aria-describedby="questionDescription ? 'q_desc_' + question.question_code : undefined"
         :aria-invalid="Boolean(errorMessage)"
         :aria-errormessage="errorMessage ? 'q_err_' + question.question_code : undefined"
-        @input="$emit('update:modelValue', $event.target.value)"
+        @update:modelValue="(val) => $emit('update:modelValue', val)"
         @keydown.enter="onInputEnter"
-        @keydown.esc.stop="focusCard"
-        class="block w-full min-h-[50px] rounded-xl border border-slate-300 dark:border-slate-700 py-3 px-4 text-base font-semibold text-slate-900 dark:text-white focus:border-emerald-500 focus:ring-emerald-500 bg-white dark:bg-slate-800"
+        enterkeyhint="next"
+        size="lg"
+        variant="outline"
+        class="w-full"
       />
 
-      <!-- 10. Default Text Input -->
-      <input
+      <!-- 10. Default Text Input; a Phone question (#22) brings up the phone keypad, and the section
+           check, not each keystroke, says whether it is a 10-digit number -->
+      <TextInput
         v-else
         :id="'q_input_' + question.question_code"
-        type="text"
-        :value="modelValue"
+        :type="isPhoneControl ? 'tel' : 'text'"
+        :inputmode="isPhoneControl ? 'tel' : undefined"
+        :modelValue="modelValue"
         :aria-label="questionLabel"
         :aria-describedby="questionDescription ? 'q_desc_' + question.question_code : undefined"
         :aria-invalid="Boolean(errorMessage)"
         :aria-errormessage="errorMessage ? 'q_err_' + question.question_code : undefined"
-        @input="$emit('update:modelValue', $event.target.value)"
+        @update:modelValue="(val) => $emit('update:modelValue', val)"
         @keydown.enter="onInputEnter"
-        @keydown.esc.stop="focusCard"
-        :placeholder="__('Enter value')"
-        class="block w-full min-h-[50px] rounded-xl border border-slate-300 dark:border-slate-700 py-3 px-4 text-base font-medium text-slate-900 dark:text-white focus:border-emerald-500 focus:ring-emerald-500 bg-white dark:bg-slate-800"
+        enterkeyhint="next"
+        :placeholder="isPhoneControl ? __('Enter 10-digit mobile number') : __('Enter value')"
+        size="lg"
+        variant="outline"
+        class="w-full"
       />
     </div>
 
@@ -342,43 +343,41 @@
       role="alert"
       class="mt-2 text-xs font-semibold text-rose-600"
     >
-      {{ __(errorMessage) }}
+      {{ shownError }}
     </p>
 
     <!-- Card Footer: Status Badge (Right) -->
-    <div v-if="notApplicable || (isCompleted && !isInputFocused)" class="flex items-center justify-end mt-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+    <div v-if="cardStatus === 'not-applicable' || (cardStatus === 'answered' && !isInputFocused)" class="flex items-center justify-end mt-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
       <!-- Status Badge (Bottom-Right) -->
       <div class="min-h-[22px] flex items-center">
         <!-- Not Applicable Badge -->
         <span
-          v-if="notApplicable"
+          v-if="cardStatus === 'not-applicable'"
           class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 px-2.5 py-0.5 rounded-full"
           :title="__('Skipped due to condition on another question')"
         >
-          <span>⊘</span>
+          <Ban class="w-3.5 h-3.5" />
           <span>{{ __('Not Applicable') }}</span>
         </span>
 
         <!-- Answered Badge -->
         <span
-          v-else-if="isCompleted && !isInputFocused"
+          v-else
           class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/50 px-2.5 py-0.5 rounded-full"
         >
-          <span>✓</span>
+          <Check class="w-3.5 h-3.5" />
           <span>{{ __('Answered') }}</span>
         </span>
       </div>
     </div>
 
-    <!-- Question Configuration & Info Modal (Universal BaseModal with built-in scroll lock) -->
-    <BaseModal
-      :isOpen="showConfigModal"
-      size="md"
-      :title="__('Question Settings')"
-      :subtitle="`${question.question_code} · ${question.is_mandatory ? __('Mandatory') : __('Optional')}`"
-      @close="showConfigModal = false"
-    >
-      <div class="p-5 space-y-4">
+    <!-- frappe-ui Dialog: focus trap, focus return, scroll lock and topmost-only Escape -->
+    <Dialog v-model="showConfigModal" :options="{ title: __('Question Settings'), size: 'md' }">
+      <template #body-content>
+      <div class="space-y-4">
+        <DialogDescription as="p" class="text-xs text-slate-500 dark:text-slate-400 truncate">
+          {{ question.question_code }} · {{ question.is_mandatory ? __('Mandatory') : __('Optional') }}
+        </DialogDescription>
         <!-- Question Title & Description -->
         <div>
           <h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug">
@@ -386,9 +385,10 @@
           </h3>
           <p
             v-if="questionDescription"
-            class="mt-2 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200/60 dark:border-slate-800 leading-relaxed"
+            class="mt-2 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200/60 dark:border-slate-800 leading-relaxed flex items-start gap-1.5"
           >
-            ℹ️ {{ questionDescription }}
+            <Info class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+            <span>{{ questionDescription }}</span>
           </p>
         </div>
 
@@ -397,8 +397,8 @@
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <div class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                <span>📱</span>
-                <span>{{ __('Display Style') }}</span>
+                <Smartphone class="w-3.5 h-3.5 text-slate-500" />
+                <span :id="`q_cfg_${question.question_code}_display_style`">{{ __('Display Style') }}</span>
               </div>
               <div class="text-[11px] text-slate-500 dark:text-slate-400">
                 {{ __('Choose how options appear on your screen') }}
@@ -408,77 +408,37 @@
               {{ __('Default:') }} {{ templateDefaultModeLabel }}
             </span>
           </div>
-          <div class="grid grid-cols-2 gap-1.5 p-1 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
-            <button
-              type="button"
-              @click="setDisplayMode('grid')"
-              :class="[
-                'py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5',
-                effectiveMode === 'grid'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              ]"
-            >
-              <span>⊞</span>
-              <span>{{ __('Button Grid') }}</span>
-              <span v-if="templateDefaultMode === 'grid'" class="text-[10px] opacity-80 font-normal">({{ __('Default') }})</span>
-            </button>
-            <button
-              type="button"
-              @click="setDisplayMode('combobox')"
-              :class="[
-                'py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5',
-                effectiveMode === 'combobox'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              ]"
-            >
-              <span>▾</span>
-              <span>{{ __('Dropdown') }}</span>
-              <span v-if="templateDefaultMode === 'combobox'" class="text-[10px] opacity-80 font-normal">({{ __('Default') }})</span>
-            </button>
-          </div>
+          <TabButtons
+            :aria-labelledby="`q_cfg_${question.question_code}_display_style`"
+            :buttons="[
+              { label: __('Button Grid'), value: 'grid', icon: LayoutGrid },
+              { label: __('Dropdown'), value: 'combobox', icon: ChevronDown },
+            ]"
+            :modelValue="effectiveMode"
+            @update:modelValue="setDisplayMode"
+          />
         </div>
 
         <!-- Range Format Switcher (Buttons vs Slider) -->
         <div v-if="isRangeControl" class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200/70 dark:border-slate-700/60 space-y-2">
           <div>
             <div class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <span>🎚</span>
-              <span>{{ __('Range Presentation') }}</span>
+              <Sliders class="w-3.5 h-3.5 text-slate-500" />
+              <span :id="`q_cfg_${question.question_code}_range_format`">{{ __('Range Presentation') }}</span>
             </div>
             <div class="text-[11px] text-slate-500 dark:text-slate-400">
               {{ __('Choose between discrete button pills or draggable bar') }}
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-1.5 p-1 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
-            <button
-              type="button"
-              @click="setRangeFormat('buttons')"
-              :class="[
-                'py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5',
-                rangeFormat === 'buttons'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              ]"
-            >
-              <span>🔘</span>
-              <span>{{ __('Button Pills') }}</span>
-            </button>
-            <button
-              type="button"
-              @click="setRangeFormat('slider')"
-              :class="[
-                'py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5',
-                rangeFormat === 'slider'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              ]"
-            >
-              <span>🎚</span>
-              <span>{{ __('Slider Bar') }}</span>
-            </button>
-          </div>
+          <TabButtons
+            :aria-labelledby="`q_cfg_${question.question_code}_range_format`"
+            :buttons="[
+              { label: __('Button Pills'), value: 'buttons', icon: CircleDot },
+              { label: __('Slider Bar'), value: 'slider', icon: Sliders },
+            ]"
+            :modelValue="rangeFormat"
+            @update:modelValue="setRangeFormat"
+          />
         </div>
 
         <!-- Technical Question Specifications -->
@@ -492,13 +452,13 @@
               {{ formatFieldType() }}
             </span>
           </div>
-          <div v-if="question.options && question.options.length" class="flex items-center justify-between px-3.5 py-2.5">
+          <div v-if="normalizedOptions.length" class="flex items-center justify-between px-3.5 py-2.5">
             <span class="text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
               <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
               {{ __('Options Count') }}
             </span>
             <span class="font-bold text-slate-900 dark:text-white">
-              {{ question.options.length }} {{ __('choices') }}
+              {{ normalizedOptions.length }} {{ __('choices') }}
             </span>
           </div>
           <div v-if="validationRuleSummary" class="flex items-center justify-between px-3.5 py-2.5">
@@ -521,8 +481,9 @@
           </div>
         </div>
       </div>
+      </template>
 
-      <template #footer>
+      <template #actions>
         <div class="w-full flex items-center justify-between">
           <span class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 font-medium">
             <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
@@ -530,28 +491,45 @@
             </svg>
             {{ __('Saved on your device') }}
           </span>
-          <button
-            type="button"
-            @click="showConfigModal = false"
-            class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white font-bold text-xs shadow-xs transition cursor-pointer"
-          >
-            {{ __('Done') }}
-          </button>
+          <Button variant="solid" :label="__('Done')" @click="showConfigModal = false" />
         </div>
       </template>
-    </BaseModal>
+    </Dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from "vue";
+import { Alert, Button, Dialog, TabButtons, TextInput } from "frappe-ui";
+import { DialogDescription } from "reka-ui";
+import {
+  X,
+  Check,
+  MapPin,
+  Search,
+  Ban,
+  Info,
+  Smartphone,
+  LayoutGrid,
+  ChevronDown,
+  Sliders,
+  CircleDot,
+} from "lucide-vue-next";
 import { useTranslation } from "../../composables/useTranslation";
-import BaseModal from "../common/BaseModal.vue";
+import { useCardEscape } from "../../composables/useCardEscape";
+import { useRevealInPage } from "../../composables/useRevealInPage";
 import FSwitch from "../common/FSwitch.vue";
 import FRating from "../common/FRating.vue";
 import FCurrencyInput from "../common/FCurrencyInput.vue";
 import FCombobox from "../common/FCombobox.vue";
 import FRangeSlider from "../common/FRangeSlider.vue";
+import ParentGridCard from "./ParentGridCard.vue";
+import { choiceButtonProps } from "../../utils/choiceButton";
+import { choiceGroupState } from "../../utils/choiceGroup";
+import { choiceOptions, choicesWaitMessage, hasOptions } from "../../utils/cascadingOptions";
+import { isPhoneQuestion } from "../../utils/phone";
+import { errorText } from "../../utils/requiredMessage";
+import { splitQuestionNumber } from "../../utils/questionLayout";
 
 const props = defineProps({
   question: {
@@ -570,26 +548,57 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // the answer to the question named by depends_on_field, which picks this question's choices (#24)
+  parentValue: {
+    type: [String, Number, Boolean, Array],
+    default: undefined,
+  },
+  // the question named by depends_on_field (District for Block), from dependsOnQuestion
+  dependsOn: {
+    type: Object,
+    default: null,
+  },
+  // { title, description } when the last location request failed (#27)
+  gpsAlert: {
+    type: Object,
+    default: null,
+  },
+  // the grid this question sits under, from parentGrid (#140)
+  parentQuestion: {
+    type: Object,
+    default: null,
+  },
 });
 
 const emit = defineEmits(["update:modelValue", "capture-gps", "answered", "next"]);
-const { __, getQuestionLabel, getOptionLabel, getSectionDescription, currentLang } = useTranslation();
+const { __, getQuestionLabel, getDescription, getOptionLabel } = useTranslation();
 
 const cardRef = ref(null);
+const onCardEscape = useCardEscape(cardRef);
 const isFocused = ref(false);
 const isInputFocused = ref(false);
 const showConfigModal = ref(false);
 
 const localMode = ref(null);
+// frappe-ui Buttons; each sets its rootRef, the button element, only after the ref callback runs, so read it at use
 const optionButtonRefs = ref([]);
+const optionButton = (index) => optionButtonRefs.value[index]?.rootRef;
 const gridSearchQuery = ref("");
 const searchInputRef = ref(null);
 
+// Focuses the quick search box, with the caret after what is typed. frappe-ui TextInput exposes its
+// input element as `el`; the component itself has no focus(). Returns whether there was a box to focus.
+function focusSearch() {
+  const input = searchInputRef.value?.el;
+  if (!input) return false;
+  input.focus({ preventScroll: true });
+  input.setSelectionRange(input.value.length, input.value.length);
+  return true;
+}
+
 function onClearSearch() {
   gridSearchQuery.value = "";
-  nextTick(() => {
-    searchInputRef.value?.focus({ preventScroll: true });
-  });
+  nextTick(focusSearch);
 }
 
 const isCompleted = computed(() => {
@@ -604,21 +613,7 @@ let touchTimer = null;
 let touchStartX = 0;
 let touchStartY = 0;
 
-function ensureVisibleAboveFooter(targetEl) {
-  if (!targetEl || typeof targetEl.getBoundingClientRect !== "function") return;
-  const rect = targetEl.getBoundingClientRect();
-  const vh = window.innerHeight || document.documentElement.clientHeight;
-  const footerClearance = 80;
-  const headerClearance = 96;
-
-  if (rect.bottom > vh - footerClearance) {
-    const diff = rect.bottom - (vh - footerClearance) + 16;
-    window.scrollBy({ top: diff, behavior: "smooth" });
-  } else if (rect.top < headerClearance) {
-    const diff = rect.top - headerClearance - 16;
-    window.scrollBy({ top: diff, behavior: "smooth" });
-  }
-}
+const revealInPage = useRevealInPage();
 
 function onCardClick() {
   if (!isFocused.value && cardRef.value) {
@@ -637,7 +632,7 @@ function onFocusIn(e) {
   if (fromOutside) {
     cardRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
   } else {
-    ensureVisibleAboveFooter(e.target);
+    revealInPage(e.target);
   }
 }
 
@@ -650,12 +645,6 @@ function onFocusOut(e) {
     isFocused.value = false;
     isInputFocused.value = false;
     gridSearchQuery.value = "";
-  }
-}
-
-function onCardEsc() {
-  if (showConfigModal.value) {
-    showConfigModal.value = false;
   }
 }
 
@@ -716,6 +705,7 @@ const inputTypeLabel = computed(() => {
   if (isYearControl.value) return __("Year");
   if (isGeolocationControl.value) return __("GPS");
   if (isChoiceControl.value) return isMultiSelect.value ? __("Multi-select") : __("Select");
+  if (isPhoneControl.value) return __("Phone");
   if (isDateControl.value) return __("Date");
   if (isNumberControl.value) return __("Number");
   return __("Text");
@@ -750,34 +740,9 @@ const isUserToggleAllowed = computed(() => {
 
 const questionLabel = computed(() => getQuestionLabel(props.question));
 
-const parsedQuestionMeta = computed(() => {
-  const full = questionLabel.value || "";
-  const match = full.match(/^(Q\d+[a-z]?\.?|\d+\.?|[A-Za-z]\.)\s*(.*)$/i);
-  if (match) {
-    const rawNum = match[1].replace(/\.$/, "").trim();
-    const cleanText = match[2].replace(/^[\s.:-]+\s*/, "").trim();
-    return {
-      number: rawNum,
-      text: cleanText,
-    };
-  }
-  return {
-    number: null,
-    text: full.replace(/^[\s.:-]+\s*/, "").trim(),
-  };
-});
+const parsedQuestionMeta = computed(() => splitQuestionNumber(questionLabel.value));
 
-const questionDescription = computed(() => {
-  const lang = currentLang.value;
-  if (lang === "en") return props.question.description || "";
-  if (props.question.description_translations && props.question.description_translations[lang]) {
-    return props.question.description_translations[lang];
-  }
-  if (lang === "hi" && props.question.description_translated) {
-    return props.question.description_translated;
-  }
-  return props.question.description ? __(props.question.description) : "";
-});
+const questionDescription = computed(() => getDescription(props.question));
 
 const isSwitchControl = computed(() => {
   const variant = (props.question.control_variant || "").toLowerCase();
@@ -795,7 +760,7 @@ const isYesNoOptions = computed(() => {
 const isRatingControl = computed(() => {
   const variant = (props.question.control_variant || "").toLowerCase();
   const type = (props.question.field_type || "").toLowerCase();
-  return variant === "rating" || type === "rating";
+  return variant === "rating" || type.startsWith("rating");
 });
 
 const isRangeControl = computed(() => {
@@ -827,7 +792,11 @@ const rangeStep = computed(() => {
   return 1;
 });
 
+// a question's unit is set in its validation rules, as min, max and step are; older questions
+// without one fall back to the label
 const rangeUnit = computed(() => {
+  const unit = props.question.validation_rules?.unit;
+  if (typeof unit === "string" && unit.trim()) return unit.trim();
   const label = (props.question.label_en || "").toLowerCase();
   if (label.includes("year")) return "Years";
   if (label.includes("month")) return "Months";
@@ -869,6 +838,18 @@ function setRangeFormat(fmt) {
   }
 }
 
+// the choice grid's required state, help text and validation error (#19)
+const choiceGroupAttrs = computed(() => {
+  const code = props.question.question_code;
+  return choiceGroupState({
+    multi: isMultiSelect.value,
+    required: props.question.is_mandatory,
+    requiredId: `q_req_${code}`,
+    descriptionId: questionDescription.value ? `q_desc_${code}` : undefined,
+    errorId: props.errorMessage ? `q_err_${code}` : undefined,
+  });
+});
+
 const isMultiSelect = computed(() => {
   const category = (props.question.field_category || "").toLowerCase();
   const label = (props.question.label_en || props.question.label || "").toLowerCase();
@@ -890,28 +871,18 @@ const isChoiceControl = computed(() => {
     return false;
   }
   const type = props.question.field_type || "";
-  return type === "Select" || Boolean(props.question.options && props.question.options.length);
+  return type === "Select" || hasOptions(props.question.options);
 });
 
-const rawOptions = computed(() => {
-  const lang = currentLang.value;
-  if (lang !== "en" && props.question.options_translations && props.question.options_translations[lang]) {
-    return props.question.options_translations[lang];
-  }
-  if (lang === "hi" && props.question.options_translated && props.question.options_translated.length) {
-    return props.question.options_translated;
-  }
-  return props.question.options || [];
-});
+// a dependent question (Block under District) offers only the parent answer's choices (#24)
+const normalizedOptions = computed(() =>
+  choiceOptions(props.question, props.parentValue).map((opt) => ({ value: opt.value, label: getOptionLabel(opt) }))
+);
 
-const normalizedOptions = computed(() => {
-  const baseOptions = props.question.options || [];
-  return baseOptions.map((opt, idx) => {
-    const val = typeof opt === "object" && opt !== null ? (opt.value || opt.label) : opt;
-    const label = getOptionLabel(opt, props.question);
-    return { value: val, label: label || String(val) };
-  });
-});
+// a dependent question with nothing to offer says which question to answer first
+const choicesWait = computed(() =>
+  choicesWaitMessage({ __, getQuestionLabel, getOptionLabel }, props.question, props.parentValue, props.dependsOn)
+);
 
 const displayedGridOptions = computed(() => {
   if (!gridSearchQuery.value) return normalizedOptions.value;
@@ -967,9 +938,10 @@ const activeOptionIndex = ref(0);
 
 watch(
   () => [props.question?.question_code, displayedGridOptions.value.length],
-  () => {
+  ([code], [prevCode] = []) => {
     optionButtonRefs.value = [];
-    gridSearchQuery.value = "";
+    // only a new question clears the search; the search itself changes how many options show
+    if (code !== prevCode) gridSearchQuery.value = "";
     const firstSelected = displayedGridOptions.value.findIndex((opt) => isOptionSelected(opt.value));
     activeOptionIndex.value = firstSelected >= 0 ? firstSelected : 0;
   },
@@ -1032,12 +1004,7 @@ function onOptionEnter(e) {
 }
 
 function focusFirstOption() {
-  if (optionButtonRefs.value[0]) {
-    optionButtonRefs.value[0].focus({ preventScroll: true });
-  } else if (cardRef.value) {
-    const btn = cardRef.value.querySelector("button[role=radio], button[role=checkbox]");
-    if (btn) btn.focus({ preventScroll: true });
-  }
+  optionButton(0)?.focus({ preventScroll: true });
 }
 
 function onSearchInputEsc() {
@@ -1081,7 +1048,7 @@ function handleOptionArrowNav(e, curIdx) {
   if (e.key === "ArrowUp" && curIdx === 0 && searchInputRef.value) {
     e.preventDefault();
     e.stopPropagation();
-    searchInputRef.value.focus({ preventScroll: true });
+    focusSearch();
     return;
   }
 
@@ -1092,14 +1059,10 @@ function handleOptionArrowNav(e, curIdx) {
     nextIdx = (curIdx - 1 + len) % len;
   }
   activeOptionIndex.value = nextIdx;
-  let targetBtn = optionButtonRefs.value[nextIdx];
-  if (!targetBtn && cardRef.value) {
-    const allBtns = cardRef.value.querySelectorAll("button[role=radio], button[role=checkbox]");
-    targetBtn = allBtns[nextIdx];
-  }
+  const targetBtn = optionButton(nextIdx);
   if (targetBtn) {
     targetBtn.focus({ preventScroll: true });
-    ensureVisibleAboveFooter(targetBtn);
+    revealInPage(targetBtn);
     if (!isMultiSelect.value) {
       emit("update:modelValue", displayedGridOptions.value[nextIdx].value);
     }
@@ -1117,13 +1080,7 @@ function handleTypeaheadSearch(e) {
       e.preventDefault();
       e.stopPropagation();
       gridSearchQuery.value = gridSearchQuery.value.slice(0, -1);
-      nextTick(() => {
-        if (searchInputRef.value) {
-          searchInputRef.value.focus({ preventScroll: true });
-          const len = gridSearchQuery.value.length;
-          searchInputRef.value.setSelectionRange?.(len, len);
-        }
-      });
+      nextTick(focusSearch);
       return true;
     }
     return false;
@@ -1146,14 +1103,11 @@ function handleTypeaheadSearch(e) {
   if (e.key.length === 1) {
     e.preventDefault();
     e.stopPropagation();
+    // Into the box before the options narrow: the browser blurs a focused option as it is filtered
+    // out, and focus leaving the card clears the search
+    focusSearch();
     gridSearchQuery.value += e.key;
-    nextTick(() => {
-      if (searchInputRef.value) {
-        searchInputRef.value.focus({ preventScroll: true });
-        const len = gridSearchQuery.value.length;
-        searchInputRef.value.setSelectionRange?.(len, len);
-      }
-    });
+    nextTick(focusSearch);
     return true;
   }
 
@@ -1177,7 +1131,7 @@ function onGridKeydown(e) {
   if (["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.key)) {
     e.preventDefault();
     e.stopPropagation();
-    let curIdx = optionButtonRefs.value.findIndex((btn) => btn === document.activeElement);
+    let curIdx = optionButtonRefs.value.findIndex((btn) => btn?.rootRef === document.activeElement);
     if (curIdx === -1) {
       curIdx = displayedGridOptions.value.findIndex((opt) => isOptionSelected(opt.value));
     }
@@ -1197,7 +1151,7 @@ function onGridKeydown(e) {
       e.preventDefault();
       e.stopPropagation();
       const targetIdx = num - 1;
-      optionButtonRefs.value[targetIdx]?.focus({ preventScroll: true });
+      optionButton(targetIdx)?.focus({ preventScroll: true });
       onOptionClick(displayedGridOptions.value[targetIdx].value);
     }
   }
@@ -1224,14 +1178,39 @@ const isGeolocationControl = computed(() => {
   return type === "Geolocation" || props.question.control_variant === "GPS";
 });
 
-const isNumberControl = computed(() => {
-  const type = props.question.field_type || "";
-  return type === "Int" || type === "Float" || type === "Number";
-});
+// a typed number; a Currency (INR) question lands here when its label reads as a year or an age
+// (isCurrencyControl). Keep in step with NUMBER_FIELD_TYPES in omniquery/services/answer_comparisons.py.
+const NUMBER_TYPES = ["Integer", "Decimal", "Currency (INR)", "Int", "Float", "Number"];
+const WHOLE_NUMBER_TYPES = ["Integer", "Int"];
+const isNumberControl = computed(() => NUMBER_TYPES.includes(props.question.field_type));
+const isWholeNumberControl = computed(() => WHOLE_NUMBER_TYPES.includes(props.question.field_type));
 
 const isDateControl = computed(() => {
   const type = (props.question.field_type || "").toLowerCase();
   return type.includes("date");
+});
+
+const isPhoneControl = computed(() => isPhoneQuestion(props.question));
+
+// what the control in this card asks for, in the order the template picks the control (#23)
+const answerAction = computed(() => {
+  if (isSwitchControl.value || isRangeControl.value || isRatingControl.value) return "choose";
+  if (isCurrencyControl.value) return "enter";
+  if (isChoiceControl.value || isYearControl.value) return "choose";
+  if (isGeolocationControl.value) return "location";
+  if (isNumberControl.value) return "enter";
+  if (isDateControl.value) return "choose";
+  return isPhoneControl.value ? "phone" : "enter";
+});
+
+// a required question left empty says what to do: "Choose District", "Enter Entrepreneur Name"
+const shownError = computed(() => errorText(__, props.errorMessage, answerAction.value, parsedQuestionMeta.value.text));
+
+// one state at a time (#23): an error wins over Answered, so a wrong phone number is not "Answered"
+const cardStatus = computed(() => {
+  if (props.notApplicable) return "not-applicable";
+  if (props.errorMessage) return "invalid";
+  return isCompleted.value ? "answered" : "empty";
 });
 
 function formatCoords(coords) {
@@ -1256,10 +1235,7 @@ function focusPrimaryInput() {
   nextTick(() => {
     if (!cardRef.value) return;
     // 0. Quick search bar at top of options
-    if (searchInputRef.value) {
-      searchInputRef.value.focus({ preventScroll: true });
-      return;
-    }
+    if (focusSearch()) return;
     // 1. Standard text / number / date input or textarea (exclude quick search inputs)
     const input = cardRef.value.querySelector("input:not([type=hidden]):not([disabled]):not([data-search-input]), textarea:not([disabled])");
     if (input) {

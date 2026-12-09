@@ -1,16 +1,27 @@
 import { ref, computed } from "vue";
-import { db } from "../services/db";
+import { call } from "frappe-ui";
+import { db, audioRecordingsFor, NOT_SYNCED } from "../services/db";
+import { isAnswered, responseItems } from "../utils/responsePayload";
+import { PHONE_ERROR, isPhoneQuestion, isValidMobile } from "../utils/phone";
+import { comparisonError } from "../utils/answerComparison";
+import { gridsByCode, inDisplayOrder } from "../utils/questionLayout";
+import { useTranslation } from "./useTranslation";
+import { REQUIRED_ERROR } from "../utils/requiredMessage";
+import { uuidv4 } from "../utils/uuid";
+import { byQuestionCode } from "../utils/cascadingOptions";
+import { projectHelp } from "../utils/projectHelp";
+import { templatesOfProject } from "../utils/projectTemplates";
 
-export function generateSurveyId(templateName) {
-  const cleanId = (templateName || "SURVEY").replace(/^OQS-/, "");
-  const rand = Math.random().toString(36).substring(2, 8);
-  return `OQS-${cleanId}-${rand}`;
-}
+// a new interview is filed under a UUIDv4 the server also checks (#25)
+export const generateSurveyId = uuidv4;
 
 export function useSurvey() {
+  const { getRuleMessage } = useTranslation();
   const activeTemplate = ref(null);
   const activeSectionIndex = ref(0);
   const availableTemplates = ref([]);
+  // the server says the user is in no project and holds no site-wide role (#57); unknown offline
+  const isUnassigned = ref(false);
   const responses = ref({});
   const validationErrors = ref({});
   const isSubmitting = ref(false);
@@ -63,9 +74,7 @@ export function useSurvey() {
   }
 
   async function downloadProjectSurveysForOffline(projectId) {
-    const list = availableTemplates.value.filter(
-      (t) => (t.project || "default") === projectId || t.project_name === projectId || projectId === "ALL"
-    );
+    const list = templatesOfProject(availableTemplates.value, projectId);
     if (!list.length) return 0;
     let count = 0;
     for (const t of list) {
@@ -109,11 +118,13 @@ export function useSurvey() {
           project_name: t.project_name || t.project,
           grantor_organization: t.grantor_organization || "",
           project_description: t.description || "",
+          project_status: t.project_status || "",
           version: t.version || 1,
           target_category: t.target_category || "Survey",
           workspace: t.workspace,
           workspace_title: t.workspace_title,
           response_title_format: t.response_title_format,
+          ...projectHelp(t),
         }));
       }
     } catch (e) {
@@ -122,61 +133,67 @@ export function useSurvey() {
 
     // 2. Fetch fresh bootstrap data from server if online
     try {
-      const response = await fetch("/api/method/omniquery.api.survey.get_bootstrap_data");
-      if (response.ok) {
-        const data = await response.json();
-        const templates = data.message?.templates || [];
-        if (templates.length > 0) {
-          const formatted = [];
-          for (const t of templates) {
-            const schema = t.schema || {};
-            schema.template_name = t.name;
-            schema.title = t.title;
-            schema.project = t.project;
-            schema.project_name = t.project_name;
-            schema.version = t.version;
-            schema.target_category = t.target_category;
-            schema.workspace = t.workspace;
-            schema.workspace_title = t.workspace_title;
-            schema.grantor_organization = t.grantor_organization;
-            schema.project_description = t.project_description;
-            schema.response_title_format = t.response_title_format || schema.response_title_format || "{respondent_name} - {village_gp} ({enterprise_name})";
+      const data = await call("omniquery.api.survey.get_bootstrap_data");
+      const payload = (data && data.message) || data || {};
+      const templates = payload.templates || [];
+      isUnassigned.value = Boolean(payload.is_unassigned);
+      // an unassigned user's empty list is the server's answer, not a reason to try another endpoint
+      if (templates.length > 0 || isUnassigned.value) {
+        const formatted = [];
+        for (const t of templates) {
+          const schema = t.schema || {};
+          schema.template_name = t.name;
+          schema.title = t.title;
+          schema.project = t.project;
+          schema.project_name = t.project_name;
+          schema.version = t.version;
+          schema.target_category = t.target_category;
+          schema.workspace = t.workspace;
+          schema.workspace_title = t.workspace_title;
+          schema.grantor_organization = t.grantor_organization;
+          schema.project_description = t.project_description;
+          schema.project_status = t.project_status;
+          schema.response_title_format = t.response_title_format || schema.response_title_format || "{respondent_name} - {village_gp} ({enterprise_name})";
 
-            // Persist full schema to IndexedDB
-            await db.templates.put({
-              template_name: t.name,
-              title: t.title,
-              project: t.project,
-              project_name: t.project_name || t.project,
-              grantor_organization: t.grantor_organization || "",
-              description: t.project_description || "",
-              version: t.version || 1,
-              target_category: t.target_category || "Survey",
-              workspace: t.workspace,
-              workspace_title: t.workspace_title,
-              response_title_format: schema.response_title_format,
-              schema: schema,
-              modified: new Date().toISOString(),
-            });
+          // Persist full schema to IndexedDB
+          await db.templates.put({
+            template_name: t.name,
+            title: t.title,
+            project: t.project,
+            project_name: t.project_name || t.project,
+            grantor_organization: t.grantor_organization || "",
+            description: t.project_description || "",
+            project_status: t.project_status || "",
+            version: t.version || 1,
+            target_category: t.target_category || "Survey",
+            workspace: t.workspace,
+            workspace_title: t.workspace_title,
+            response_title_format: schema.response_title_format,
+            // the project's helpline and SOPs, so the project page has them offline (#14)
+            ...projectHelp(t),
+            schema: schema,
+            modified: new Date().toISOString(),
+          });
 
-            formatted.push({
-              name: t.name,
-              title: t.title,
-              project: t.project,
-              project_name: t.project_name || t.project,
-              grantor_organization: t.grantor_organization || "",
-              project_description: t.project_description || "",
-              version: t.version || 1,
-              target_category: t.target_category || "Survey",
-              workspace: t.workspace,
-              workspace_title: t.workspace_title,
-              response_title_format: schema.response_title_format,
-            });
-          }
-          availableTemplates.value = formatted;
-          await loadActiveDrafts();
-          return availableTemplates.value;
+          formatted.push({
+            name: t.name,
+            title: t.title,
+            project: t.project,
+            project_name: t.project_name || t.project,
+            grantor_organization: t.grantor_organization || "",
+            project_description: t.project_description || "",
+            project_status: t.project_status || "",
+            version: t.version || 1,
+            target_category: t.target_category || "Survey",
+            workspace: t.workspace,
+            workspace_title: t.workspace_title,
+            response_title_format: schema.response_title_format,
+            ...projectHelp(t),
+          });
         }
+        availableTemplates.value = formatted;
+        await loadActiveDrafts();
+        return availableTemplates.value;
       }
     } catch (e) {
       console.warn("Could not fetch get_bootstrap_data from server:", e);
@@ -184,21 +201,18 @@ export function useSurvey() {
 
     // 3. Fallback to list_active_templates if get_bootstrap_data didn't return templates
     try {
-      const response = await fetch("/api/method/omniquery.api.survey.list_active_templates");
-      if (response.ok) {
-        const data = await response.json();
-        const list = data.message || [];
-        if (list.length > 0) {
-          availableTemplates.value = list;
-          // Background prefetch schemas for all templates
-          for (const tmpl of list) {
-            fetchRemoteSchema(tmpl.name).then((payload) => {
-              if (payload) {
-                const schema = payload.schema || payload;
-                cacheTemplateLocally(tmpl.name, schema, payload);
-              }
-            }).catch(() => {});
-          }
+      const data = await call("omniquery.api.survey.list_active_templates");
+      const list = Array.isArray(data) ? data : ((data && data.message) || []);
+      if (list.length > 0) {
+        availableTemplates.value = list;
+        // Background prefetch schemas for all templates
+        for (const tmpl of list) {
+          fetchRemoteSchema(tmpl.name).then((payload) => {
+            if (payload) {
+              const schema = payload.schema || payload;
+              cacheTemplateLocally(tmpl.name, schema, payload);
+            }
+          }).catch((e) => console.warn(`Could not prefetch the survey ${tmpl.name}:`, e));
         }
       }
     } catch (e) {
@@ -225,13 +239,18 @@ export function useSurvey() {
 
   async function cacheTemplateLocally(surveyId, schema, payload) {
     try {
+      // get_schema sends no project help, so keep what the bootstrap cached unless the payload has its own
+      const cached = await db.templates.get(surveyId);
       await db.templates.put({
+        ...projectHelp({ ...cached, ...payload }),
         template_name: surveyId,
         title: schema.title,
         project: schema.project || (payload && payload.project),
         project_name: schema.project_name || (payload && payload.project_name) || schema.project,
         grantor_organization: schema.grantor_organization || (payload && payload.grantor_organization) || "",
         description: schema.description || (payload && payload.description) || "",
+        // get_schema sends no project status either; the header shows the cached one offline (#16)
+        project_status: schema.project_status || (payload && payload.project_status) || (cached && cached.project_status) || "",
         version: schema.version || (payload && payload.version) || 1,
         target_category: schema.target_category || (payload && payload.target_category) || "Survey",
         workspace: schema.workspace || (payload && payload.workspace) || "",
@@ -240,15 +259,15 @@ export function useSurvey() {
         schema: JSON.parse(JSON.stringify(schema)),
         modified: new Date().toISOString(),
       });
-    } catch (e) {}
+    } catch (e) {
+      console.warn(`Could not cache the survey ${surveyId} on this device:`, e);
+    }
   }
 
   async function fetchRemoteSchema(surveyId) {
     try {
-      const res = await fetch(`/api/method/omniquery.api.survey.get_schema?template_name=${encodeURIComponent(surveyId)}`);
-      if (!res.ok) return null;
-      const data = await res.json();
-      return data.message || null;
+      const data = await call("omniquery.api.survey.get_schema", { template_name: surveyId });
+      return data || null;
     } catch (e) {
       return null;
     }
@@ -262,7 +281,7 @@ export function useSurvey() {
     // 1. Instant offline retrieval from IndexedDB
     const cached = await getCachedTemplate(surveyId);
     if (cached) {
-      activeTemplate.value = cached;
+      activeTemplate.value = inDisplayOrder(cached);
       activeSectionIndex.value = 0;
     }
 
@@ -275,7 +294,7 @@ export function useSurvey() {
           schema.template_name = schema.template_name || payload.template_name || surveyId;
           schema.title = schema.title || payload.title || surveyId;
           schema.response_title_format = schema.response_title_format || payload.response_title_format || "{respondent_name} - {village_gp} ({enterprise_name})";
-          activeTemplate.value = schema;
+          activeTemplate.value = inDisplayOrder(schema);
           activeSectionIndex.value = 0;
           await cacheTemplateLocally(surveyId, schema, payload);
         }
@@ -306,20 +325,20 @@ export function useSurvey() {
         if (draft && draft.responses && Object.keys(draft.responses).length > 0) {
           currentDraftId.value = draft.response_uid;
           responses.value = { ...draft.responses };
-          activeSectionIndex.value = draft.active_section_index || 0;
+          activeSectionIndex.value = draftSectionIndex(draft);
         } else {
-          currentDraftId.value = generateSurveyId(surveyId);
+          currentDraftId.value = generateSurveyId();
           responses.value = {};
           activeSectionIndex.value = 0;
         }
       } catch (e) {
-        currentDraftId.value = generateSurveyId(surveyId);
+        currentDraftId.value = generateSurveyId();
         responses.value = {};
         activeSectionIndex.value = 0;
       }
     } else {
       // Start a fresh, new survey without affecting existing saved drafts
-      currentDraftId.value = generateSurveyId(surveyId);
+      currentDraftId.value = generateSurveyId();
       responses.value = {};
       activeSectionIndex.value = 0;
     }
@@ -332,11 +351,17 @@ export function useSurvey() {
     const tmplName = activeTemplate.value.name || activeTemplate.value.template_name;
     if (!tmplName) return;
 
-    if (!currentDraftId.value) {
-      currentDraftId.value = generateSurveyId(tmplName);
-    }
-
     try {
+      // An untouched survey is not saved, so opening one and leaving adds no empty draft. A saved
+      // draft whose answers were all cleared is still written, or the old answers would come back (#34)
+      const hasAnswers = responseItems(responses.value).length > 0;
+      if (!hasAnswers && !(currentDraftId.value && (await db.responses.get(currentDraftId.value)))) return;
+
+      if (!currentDraftId.value) {
+        currentDraftId.value = generateSurveyId();
+      }
+
+      // the created_at here applies to a new draft only: db.js keeps an existing draft's own
       await db.responses.put({
         response_uid: currentDraftId.value,
         template_name: tmplName,
@@ -344,11 +369,12 @@ export function useSurvey() {
         response_title_format: activeTemplate.value.response_title_format || "{respondent_name} - {village_gp} ({enterprise_name})",
         responses: JSON.parse(JSON.stringify(responses.value)),
         active_section_index: activeSectionIndex.value,
+        active_section_code: activeSection.value?.section_code,
         progress_percent: progress,
         status: "Draft",
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-        synced: false,
+        synced: NOT_SYNCED,
       });
       await loadActiveDrafts();
     } catch (e) {
@@ -359,21 +385,22 @@ export function useSurvey() {
   async function discardDraft(surveyId, draftId = null) {
     if (!surveyId && !draftId) return;
     try {
-      if (draftId) {
-        await db.responses.delete(draftId);
-      } else {
-        await db.responses
-          .where("template_name")
-          .equals(surveyId)
-          .and((d) => d.status === "Draft")
-          .delete();
-      }
+      const draftIds = draftId
+        ? [draftId]
+        : await db.responses
+            .where("template_name")
+            .equals(surveyId)
+            .and((d) => d.status === "Draft")
+            .primaryKeys();
+      await db.responses.bulkDelete(draftIds);
+      // a draft's recordings go with it, or they would wait to upload for a response that never comes
+      for (const id of draftIds) await audioRecordingsFor(id).delete();
 
       const tmplName = activeTemplate.value?.name || activeTemplate.value?.template_name;
       if (tmplName === surveyId || currentDraftId.value === draftId) {
         responses.value = {};
         activeSectionIndex.value = 0;
-        currentDraftId.value = generateSurveyId(surveyId || "SURVEY");
+        currentDraftId.value = generateSurveyId();
       }
       await loadActiveDrafts();
     } catch (e) {
@@ -388,6 +415,13 @@ export function useSurvey() {
   const activeSection = computed(() => {
     return sections.value[activeSectionIndex.value] || null;
   });
+
+  // A draft goes back to its section by code: a template put in Order (#169) can move the section
+  // that the saved index pointed at. A draft saved before #169 has only the index.
+  function draftSectionIndex(draft) {
+    const index = sections.value.findIndex((section) => section.section_code === draft.active_section_code);
+    return index >= 0 ? index : draft.active_section_index || 0;
+  }
 
   function isQuestionVisible(question) {
     if (!question || !question.conditional_logic) return true;
@@ -418,41 +452,27 @@ export function useSurvey() {
     }
   }
 
-  const activeQuestions = computed(() => {
-    if (!activeSection.value || !activeTemplate.value) return [];
-    const all = activeTemplate.value.questions || [];
-    let sectionQs = all.filter((q) => q.section_code === activeSection.value.section_code);
-    if (!isFullForm.value) {
-      sectionQs = sectionQs.filter((q) => isQuestionVisible(q));
-    }
+  // a section's questions, in template order
+  function sectionQuestions(section) {
+    if (!section || !activeTemplate.value) return [];
+    return (activeTemplate.value.questions || []).filter((q) => q.section_code === section.section_code);
+  }
 
-    // Automatically link sub-questions to their parent Table/Dynamic Grid question
-    let currentParentTitle = null;
-    let currentParentDesc = null;
-    let currentParentCode = null;
+  // the questions a section shows: the hidden ones only with Full Form on
+  function shownQuestions(section) {
+    const inSection = sectionQuestions(section);
+    return isFullForm.value ? inSection : inSection.filter((q) => isQuestionVisible(q));
+  }
 
-    for (let i = 0; i < sectionQs.length; i++) {
-      const q = sectionQs[i];
-      const type = (q.field_type || "").toLowerCase();
-      const label = q.label_en || q.label || "";
+  const activeQuestions = computed(() => shownQuestions(activeSection.value));
 
-      if (type === "dynamic grid" || type === "table") {
-        currentParentTitle = label;
-        currentParentDesc = q.description || "";
-        currentParentCode = q.question_code;
-      } else if (/^[a-z][.\s]\s*/i.test(label) && currentParentTitle) {
-        q._parentTitle = currentParentTitle;
-        q._parentDescription = currentParentDesc;
-        q._parentCode = currentParentCode;
-      } else {
-        currentParentTitle = null;
-        currentParentDesc = null;
-        currentParentCode = null;
-      }
-    }
+  // the active section's grids, shown or hidden, for parentGrid: a question under a hidden grid still
+  // says which table it belongs to, and the template's questions are never written to (#140)
+  const sectionGrids = computed(() => gridsByCode(sectionQuestions(activeSection.value)));
 
-    return sectionQs;
-  });
+  // every question of the template by code: a dependent question names its parent, which can sit in
+  // another section, so it can say which question to answer first
+  const questionsByCode = computed(() => byQuestionCode(activeTemplate.value && activeTemplate.value.questions));
 
   function isSectionComplete(section) {
     if (!section || !activeTemplate.value) return false;
@@ -460,9 +480,7 @@ export function useSurvey() {
       (q) => q.section_code === section.section_code && isQuestionVisible(q)
     );
     return questions.every((q) => {
-      if (!q.is_mandatory) return true;
-      const val = responses.value[q.question_code];
-      return val !== undefined && val !== null && String(val).trim() !== "";
+      return !q.is_mandatory || isAnswered(responses.value[q.question_code]);
     });
   }
 
@@ -487,77 +505,85 @@ export function useSurvey() {
     return null;
   }
 
-  function validateCrossFieldRules() {
+  // Checks the answer comparisons of the questions given (#159). Next and Submit check the section's
+  // own; a rule only compares with the same or an earlier section, so its other answer is in by then
+  // (#155). An answer the surveyor can no longer see counts as none, and a rule waits for it.
+  function validateCrossFieldRules(questions) {
+    const shownAnswers = Object.fromEntries(
+      (activeTemplate.value?.questions || []).filter(isQuestionVisible).map((q) => [q.question_code, responses.value[q.question_code]]),
+    );
     let isValid = true;
-    const questions = (activeTemplate.value && activeTemplate.value.questions) || [];
     for (const q of questions) {
-      if (q.validation_rule && isQuestionVisible(q)) {
-        const rule = q.validation_rule;
-        // Example rule: { operator: "lte", compare_to: "q_income", message: "Expenses cannot exceed income" }
-        if (rule.compare_to && rule.operator) {
-          const valA = Number(responses.value[q.question_code]) || 0;
-          const valB = Number(responses.value[rule.compare_to]) || 0;
-          let failed = false;
-          if (rule.operator === "lte" && valA > valB) failed = true;
-          if (rule.operator === "gte" && valA < valB) failed = true;
-          if (rule.operator === "eq" && valA !== valB) failed = true;
-
-          if (failed) {
-            validationErrors.value[q.question_code] = rule.message || `Value must be ${rule.operator} ${rule.compare_to}`;
-            isValid = false;
-          }
-        }
+      const error = comparisonError(q, shownAnswers, getRuleMessage);
+      if (error) {
+        validationErrors.value[q.question_code] = error;
+        isValid = false;
       }
     }
     return isValid;
+  }
+
+  // A question the surveyor still has to answer: required, shown by the answers so far, and with no
+  // answer yet. Next and Submit refuse to pass one, and the app sends the surveyor to the first (#155).
+  function isRequiredAndMissing(q) {
+    return Boolean(q.is_mandatory) && isQuestionVisible(q) && !isAnswered(responses.value[q.question_code]);
   }
 
   function validateCurrentSection() {
     validationErrors.value = {};
     let isValid = true;
     for (const q of activeQuestions.value) {
-      if (q.is_mandatory && isQuestionVisible(q)) {
-        const val = responses.value[q.question_code];
-        if (val === undefined || val === null || String(val).trim() === "") {
-          validationErrors.value[q.question_code] = "This field is required";
-          isValid = false;
-        }
+      const val = responses.value[q.question_code];
+      if (isRequiredAndMissing(q)) {
+        validationErrors.value[q.question_code] = REQUIRED_ERROR;
+        isValid = false;
+      } else if (isQuestionVisible(q) && isAnswered(val) && isPhoneQuestion(q) && !isValidMobile(val)) {
+        // an optional phone number may be left out, but not left wrong (#22)
+        validationErrors.value[q.question_code] = PHONE_ERROR;
+        isValid = false;
       }
     }
 
-    if (!validateCrossFieldRules()) {
+    if (!validateCrossFieldRules(activeQuestions.value)) {
       isValid = false;
     }
 
     return isValid;
   }
 
+  // Next and Previous pass over a section with nothing to show (every question in it hidden), as the
+  // surveyor would only press again there. The last section holds Submit, so Next still stops on it,
+  // and Previous stops on the first, there being nowhere before it (#154).
   function nextSection() {
     if (!validateCurrentSection()) return false;
-    if (activeSectionIndex.value < sections.value.length - 1) {
-      activeSectionIndex.value++;
-      if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
-      return true;
-    }
-    return false;
+    const last = sections.value.length - 1;
+    if (activeSectionIndex.value >= last) return false;
+    let next = activeSectionIndex.value + 1;
+    while (next < last && !shownQuestions(sections.value[next]).length) next++;
+    activeSectionIndex.value = next;
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+    return true;
   }
 
   function prevSection() {
-    if (activeSectionIndex.value > 0) {
-      activeSectionIndex.value--;
-      if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
-      return true;
-    }
-    return false;
+    if (activeSectionIndex.value <= 0) return false;
+    let prev = activeSectionIndex.value - 1;
+    while (prev > 0 && !shownQuestions(sections.value[prev]).length) prev--;
+    activeSectionIndex.value = prev;
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+    return true;
   }
 
   return {
     activeTemplate,
     activeSectionIndex,
     availableTemplates,
+    isUnassigned,
     sections,
     activeSection,
     activeQuestions,
+    sectionGrids,
+    questionsByCode,
     responses,
     validationErrors,
     isSubmitting,
@@ -578,6 +604,7 @@ export function useSurvey() {
     validateCurrentSection,
     evaluateFormula,
     validateCrossFieldRules,
+    isRequiredAndMissing,
     nextSection,
     prevSection,
     cachedTemplatesMap,

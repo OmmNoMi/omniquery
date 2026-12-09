@@ -1,18 +1,18 @@
 frappe.ui.form.on("OmniQuery Template", {
 	refresh: function(frm) {
 		if (!frm.is_new()) {
-			frm.add_custom_button(__("📱 Preview in Field App (PWA)"), function() {
+			frm.add_custom_button(__("Preview in Field App (PWA)"), function() {
 				const pwaUrl = `/omniquery/${encodeURIComponent(frm.doc.name)}`;
 				window.open(pwaUrl, "_blank");
 			});
-			frm.change_custom_button_type(__("📱 Preview in Field App (PWA)"), null, "primary");
+			frm.change_custom_button_type(__("Preview in Field App (PWA)"), null, "primary");
 
 			frm.add_custom_button(__("Export Responses (CSV)"), function() {
 				const exportUrl = `/api/method/omniquery.api.export.export_flattened_responses?template_name=${encodeURIComponent(frm.doc.name)}`;
 				window.open(exportUrl, "_blank");
 			}, __("Actions"));
 
-			frm.add_custom_button(__("🌐 Manage Translations"), function() {
+			frm.add_custom_button(__("Manage Translations"), function() {
 				open_translation_manager_dialog(frm);
 			}, __("Actions"));
 		}
@@ -39,7 +39,7 @@ function open_translation_manager_dialog(frm) {
 				|| (langOptions.length ? langOptions[0].value : "hi");
 
 			const d = new frappe.ui.Dialog({
-				title: __("🌐 Field-Level Translations: {0}", [frm.doc.title || frm.doc.name]),
+				title: __("Field-Level Translations: {0}", [frm.doc.title || frm.doc.name]),
 				size: "large",
 				fields: [
 					{
@@ -95,7 +95,7 @@ function load_translations_grid(dialog, templateName) {
 
 			let html = `
 				<div style="margin-bottom: 12px; padding: 10px 14px; background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; font-size: 11.5px; color: #166534;">
-					<strong>🔒 ${__("Source Text Governance")}:</strong>
+					<strong>${__("Source Text Governance")}:</strong>
 					${__("The English source definitions on the left represent the canonical survey master. Project Managers are empowered to translate vernacular phrasing for field agents, while English definitions remain locked here to safeguard historical analytics against semantic drift.")}
 				</div>
 				<div style="max-height: 480px; overflow-y: auto; padding: 4px;">
@@ -112,7 +112,7 @@ function load_translations_grid(dialog, templateName) {
 
 			// Sections rows
 			if (sections.length > 0) {
-				html += `<tr class="table-secondary"><th colspan="3"><strong>📁 ${__("Sections")}</strong></th></tr>`;
+				html += `<tr class="table-secondary"><th colspan="3"><strong>${__("Sections")}</strong></th></tr>`;
 				sections.forEach(s => {
 					const val = existingTr[s.title] || s.translated_title || "";
 					html += `
@@ -133,7 +133,7 @@ function load_translations_grid(dialog, templateName) {
 
 			// Questions rows
 			if (questions.length > 0) {
-				html += `<tr class="table-secondary"><th colspan="3"><strong>❓ ${__("Questions & Choices")}</strong></th></tr>`;
+				html += `<tr class="table-secondary"><th colspan="3"><strong>${__("Questions & Choices")}</strong></th></tr>`;
 				questions.forEach(q => {
 					const qVal = existingTr[q.label] || q.translated_label || "";
 					let badgeClass = "badge-success";
@@ -233,7 +233,7 @@ function save_translations_from_dialog(dialog, frm) {
 		callback: function(res) {
 			if (res.message && res.message.success) {
 				frappe.show_alert({
-					message: __("✓ Successfully saved {0} translations for {1} in tabTranslation!", [res.message.updated_count, lang.toUpperCase()]),
+					message: __("Saved {0} translations for {1}"), [res.message.updated_count, lang.toUpperCase()]),
 					indicator: "green"
 				});
 				dialog.hide();

@@ -8,6 +8,9 @@ from omniquery.api.survey import (
 	save_template_field_translations,
 )
 from omniquery.services.schema_compiler import compile_template_schema
+from omniquery.tests.utils import delete_test_docs
+
+QUESTION_CODES = ["Q_ART_EXPERIENCE", "Q_CRAFT_CATEGORY"]
 
 
 class TestNativeFrappeTranslations(unittest.TestCase):
@@ -16,9 +19,7 @@ class TestNativeFrappeTranslations(unittest.TestCase):
 		self.template_title = "Test Artisan Socioeconomic Survey"
 
 		# Clean up any leftover test docs
-		frappe.db.delete("OmniQuery Template", {"title": self.template_title})
-		frappe.db.delete("OmniQuery Project", {"project_name": "Rajasthan Handicrafts 2026"})
-		frappe.db.delete("Translation", {"context": ["in", [self.template_title, "Q_ART_EXPERIENCE", "Q_CRAFT_CATEGORY"]]})
+		self._delete_test_docs()
 
 		# Ensure custom regional language exists in Language master
 		if not frappe.db.exists("Language", "mwr"):
@@ -47,7 +48,6 @@ class TestNativeFrappeTranslations(unittest.TestCase):
 			"title": self.template_title,
 			"project": self.project.name,
 			"version": 1,
-			"status": "Published",
 			"sections": [
 				{
 					"section_code": "SEC_CRAFT",
@@ -73,6 +73,8 @@ class TestNativeFrappeTranslations(unittest.TestCase):
 				}
 			]
 		}).insert(ignore_permissions=True)
+		# publishing is a submit (#28); translations are added to a published template
+		self.template.submit()
 
 	def test_project_scoped_language_inheritance(self):
 		"""Template inherits supported languages from Project when not explicitly overridden."""
@@ -162,7 +164,15 @@ class TestNativeFrappeTranslations(unittest.TestCase):
 		self.assertEqual(data["translations"].get("Years of craft experience?"), "अनुभव के वर्ष?")
 
 	def tearDown(self):
-		frappe.db.delete("OmniQuery Template", {"title": self.template_title})
-		frappe.db.delete("OmniQuery Project", {"project_name": "Rajasthan Handicrafts 2026"})
-		frappe.db.delete("Translation", {"context": ["in", [self.template_title, "Q_ART_EXPERIENCE", "Q_CRAFT_CATEGORY"]]})
+		self._delete_test_docs()
 		frappe.db.commit()
+
+	def _delete_test_docs(self):
+		templates = frappe.get_all("OmniQuery Template", {"title": self.template_title}, pluck="name")
+		delete_test_docs([
+			("OmniQuery Template", {"title": self.template_title}),
+			*[("OmniQuery Question", {"survey_template": template}) for template in templates],
+			("OmniQuery Question", {"question_code": ["in", QUESTION_CODES]}),
+			("OmniQuery Project", {"project_name": "Rajasthan Handicrafts 2026"}),
+			("Translation", {"context": ["in", [self.template_title, *templates, *QUESTION_CODES]]}),
+		])

@@ -5,11 +5,12 @@
     tabindex="-1"
     role="region"
     :aria-label="parsedMeta.text"
+    :style="{ '--card-header-height': `${cardHeaderHeight}px` }"
     @focusin="onFocusIn"
     @focusout="onFocusOut"
-    @keydown.esc.stop="focusCard"
+    @keydown.esc="onCardEscape"
     :class="[
-      'p-4 sm:p-5 rounded-2xl border transition-all duration-150 focus:outline-none cursor-default scroll-mt-20',
+      'p-4 sm:p-5 rounded-2xl border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 cursor-default',
       notApplicable
         ? 'bg-slate-50/70 dark:bg-slate-900/60 border-dashed border-slate-300 dark:border-slate-700 opacity-75'
         : errorMessage
@@ -22,7 +23,7 @@
     ]"
   >
     <!-- Header (Pinned / Sticky during scroll so user always knows the main question) -->
-    <div class="sticky top-[52px] sm:top-[56px] z-20 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 mb-3 p-4 sm:p-5 rounded-t-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-2 flex-wrap shadow-xs">
+    <div ref="cardHeader" data-card-header class="sticky top-[var(--app-header-height)] z-20 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 mb-3 p-4 sm:p-5 rounded-t-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-2 flex-wrap shadow-xs">
       <div class="flex items-start gap-2.5 min-w-0 flex-1">
         <!-- Question Number Badge -->
         <span
@@ -55,10 +56,9 @@
         <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2">
           {{ __('Dimension') }}:
         </span>
-        <button
+        <Button
           v-for="(inst, idx) in matrixInstances"
           :key="inst"
-          type="button"
           @click="activeInstance = inst"
           class="px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-95"
           :class="[
@@ -72,21 +72,21 @@
             v-if="isInstanceCompleted(inst)"
             class="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0"
           />
-        </button>
+        </Button>
       </div>
 
       <!-- 4D Toggle pill / add instance -->
-      <button
-        type="button"
+      <Button
         @click="addCustomInstance"
         class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline px-2 py-0.5 cursor-pointer"
       >
         + {{ __('Add Instance') }}
-      </button>
+      </Button>
     </div>
 
-    <!-- 3D / 4D Matrix Content: Desktop Table Grid (sm:block) -->
-    <div class="hidden sm:block rounded-xl border border-slate-200 dark:border-slate-700/80 overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
+    <!-- 3D / 4D Matrix Content: the table from Tailwind's sm breakpoint up, else one card per row.
+      Only one is rendered, so every cell exists once (#118) -->
+    <div v-if="showsTable" data-matrix-layout="table" class="rounded-xl border border-slate-200 dark:border-slate-700/80 overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
       <table class="w-full text-left border-collapse">
         <thead>
           <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
@@ -120,35 +120,36 @@
             <td
               v-for="(col, cIdx) in matrixColumns"
               :key="col.key"
+              :data-cell-area="`${rIdx}_${cIdx}`"
               class="py-2 px-3 align-middle"
             >
               <!-- Number input / Stepper -->
               <div v-if="col.type === 'number'" class="flex items-center gap-1">
-                <button
-                  type="button"
+                <Button
                   tabindex="-1"
                   @click="stepCellValue(row.id, col.key, -1)"
                   class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-200 flex items-center justify-center cursor-pointer active:scale-95"
                 >
                   -
-                </button>
-                <input
-                  :ref="(el) => setCellInputRef(rIdx, cIdx, el)"
+                </Button>
+                <TextInput
+                  :data-cell="`${rIdx}_${cIdx}`"
+                  :aria-label="cellLabel(row, col)"
                   type="number"
-                  :value="getCellValue(row.id, col.key)"
-                  @input="updateCellValue(row.id, col.key, $event.target.value)"
+                  :modelValue="getCellValue(row.id, col.key)"
+                  @update:modelValue="(val) => updateCellValue(row.id, col.key, val)"
                   @keydown="onCellKeydown($event, rIdx, cIdx)"
+                  enterkeyhint="next"
                   :placeholder="col.placeholder || '0'"
-                  class="w-16 sm:w-20 text-center rounded-lg border border-slate-200 dark:border-slate-700 py-1.5 px-2 text-xs font-bold text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition"
+                  class="w-16 sm:w-20 text-center rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/60 transition"
                 />
-                <button
-                  type="button"
+                <Button
                   tabindex="-1"
                   @click="stepCellValue(row.id, col.key, 1)"
                   class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-200 flex items-center justify-center cursor-pointer active:scale-95"
                 >
                   +
-                </button>
+                </Button>
               </div>
 
               <!-- Currency input -->
@@ -156,42 +157,44 @@
                 <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400 dark:text-slate-500 font-bold text-xs pointer-events-none">
                   ₹
                 </span>
-                <input
-                  :ref="(el) => setCellInputRef(rIdx, cIdx, el)"
+                <TextInput
+                  :data-cell="`${rIdx}_${cIdx}`"
+                  :aria-label="cellLabel(row, col)"
                   type="number"
-                  :value="getCellValue(row.id, col.key)"
-                  @input="updateCellValue(row.id, col.key, $event.target.value)"
+                  :modelValue="getCellValue(row.id, col.key)"
+                  @update:modelValue="(val) => updateCellValue(row.id, col.key, val)"
                   @keydown="onCellKeydown($event, rIdx, cIdx)"
+                  enterkeyhint="next"
                   :placeholder="col.placeholder || '0'"
-                  class="w-full text-right rounded-lg border border-slate-200 dark:border-slate-700 py-1.5 pl-6 pr-2.5 text-xs font-bold text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition"
+                  class="w-full text-right rounded-lg border border-slate-200 dark:border-slate-700 pl-6 pr-2.5 text-xs font-bold text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/60 transition"
                 />
               </div>
 
               <!-- Select Dropdown -->
-              <select
+              <Select
                 v-else-if="col.type === 'select'"
-                :ref="(el) => setCellInputRef(rIdx, cIdx, el)"
-                :value="getCellValue(row.id, col.key)"
-                @change="updateCellValue(row.id, col.key, $event.target.value)"
+                :data-cell="`${rIdx}_${cIdx}`"
+                :aria-label="cellLabel(row, col)"
+                :options="cellOptions(col)"
+                :modelValue="getCellValue(row.id, col.key)"
+                @update:modelValue="(val) => chooseCellValue(row.id, col.key, val)"
                 @keydown="onCellKeydown($event, rIdx, cIdx)"
-                class="w-full rounded-lg border border-slate-200 dark:border-slate-700 py-1.5 px-2 text-xs font-medium text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/60 focus:border-emerald-500 outline-none"
-              >
-                <option value="">{{ __('-- Select --') }}</option>
-                <option v-for="opt in col.options" :key="opt" :value="opt">
-                  {{ opt }}
-                </option>
-              </select>
+                :placeholder="__('-- Select --')"
+                class="w-full rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/60 focus:border-emerald-500"
+              />
 
               <!-- Standard Text Input -->
-              <input
+              <TextInput
                 v-else
-                :ref="(el) => setCellInputRef(rIdx, cIdx, el)"
+                :data-cell="`${rIdx}_${cIdx}`"
+                :aria-label="cellLabel(row, col)"
                 type="text"
-                :value="getCellValue(row.id, col.key)"
-                @input="updateCellValue(row.id, col.key, $event.target.value)"
+                :modelValue="getCellValue(row.id, col.key)"
+                @update:modelValue="(val) => updateCellValue(row.id, col.key, val)"
                 @keydown="onCellKeydown($event, rIdx, cIdx)"
+                enterkeyhint="next"
                 :placeholder="col.placeholder || __('Enter text')"
-                class="w-full rounded-lg border border-slate-200 dark:border-slate-700 py-1.5 px-2.5 text-xs font-medium text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-500 outline-none transition"
+                class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 text-xs font-medium text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/60 transition"
               />
             </td>
           </tr>
@@ -216,8 +219,8 @@
       </table>
     </div>
 
-    <!-- 3D / 4D Matrix Content: Mobile Card-Per-Row Layout (block sm:hidden - ZERO Horizontal Scroll) -->
-    <div class="block sm:hidden space-y-3">
+    <!-- Card-per-row layout for phones: no horizontal scroll -->
+    <div v-else data-matrix-layout="cards" class="space-y-3">
       <div
         v-for="(row, rIdx) in matrixRows"
         :key="row.id"
@@ -231,9 +234,10 @@
           </span>
           <span
             v-if="isRowCompleted(row.id)"
-            class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800"
+            class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800 inline-flex items-center gap-1"
           >
-            ✓ {{ __('Done') }}
+            <Check class="w-3 h-3" />
+            <span>{{ __('Done') }}</span>
           </span>
         </div>
 
@@ -242,6 +246,7 @@
           <div
             v-for="(col, cIdx) in matrixColumns"
             :key="col.key"
+            :data-cell-area="`${rIdx}_${cIdx}`"
             class="flex items-center justify-between gap-2"
           >
             <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex-1 leading-tight">
@@ -250,31 +255,31 @@
 
             <!-- Number input / Stepper -->
             <div v-if="col.type === 'number'" class="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
+              <Button
                 tabindex="-1"
                 @click="stepCellValue(row.id, col.key, -1)"
                 class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold flex items-center justify-center cursor-pointer active:scale-95"
               >
                 -
-              </button>
-              <input
-                :ref="(el) => setCellInputRef(rIdx, cIdx, el)"
+              </Button>
+              <TextInput
+                :data-cell="`${rIdx}_${cIdx}`"
+                :aria-label="cellLabel(row, col)"
                 type="number"
-                :value="getCellValue(row.id, col.key)"
-                @input="updateCellValue(row.id, col.key, $event.target.value)"
+                :modelValue="getCellValue(row.id, col.key)"
+                @update:modelValue="(val) => updateCellValue(row.id, col.key, val)"
                 @keydown="onCellKeydown($event, rIdx, cIdx)"
+                enterkeyhint="next"
                 :placeholder="col.placeholder || '0'"
-                class="w-14 text-center rounded-lg border border-slate-300 dark:border-slate-600 py-1 px-1.5 text-xs font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 focus:border-emerald-500 outline-none"
+                class="w-14 text-center rounded-lg border border-slate-300 dark:border-slate-600 px-1.5 text-xs font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900"
               />
-              <button
-                type="button"
+              <Button
                 tabindex="-1"
                 @click="stepCellValue(row.id, col.key, 1)"
                 class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold flex items-center justify-center cursor-pointer active:scale-95"
               >
                 +
-              </button>
+              </Button>
             </div>
 
             <!-- Currency input -->
@@ -282,42 +287,44 @@
               <span class="absolute inset-y-0 left-0 flex items-center pl-2 text-slate-400 dark:text-slate-500 font-bold text-xs pointer-events-none">
                 ₹
               </span>
-              <input
-                :ref="(el) => setCellInputRef(rIdx, cIdx, el)"
+              <TextInput
+                :data-cell="`${rIdx}_${cIdx}`"
+                :aria-label="cellLabel(row, col)"
                 type="number"
-                :value="getCellValue(row.id, col.key)"
-                @input="updateCellValue(row.id, col.key, $event.target.value)"
+                :modelValue="getCellValue(row.id, col.key)"
+                @update:modelValue="(val) => updateCellValue(row.id, col.key, val)"
                 @keydown="onCellKeydown($event, rIdx, cIdx)"
+                enterkeyhint="next"
                 :placeholder="col.placeholder || '0'"
-                class="w-full text-right rounded-lg border border-slate-300 dark:border-slate-600 py-1 pl-5 pr-2 text-xs font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 focus:border-emerald-500 outline-none"
+                class="w-full text-right rounded-lg border border-slate-300 dark:border-slate-600 pl-5 pr-2 text-xs font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900"
               />
             </div>
 
             <!-- Select Dropdown -->
-            <select
+            <Select
               v-else-if="col.type === 'select'"
-              :ref="(el) => setCellInputRef(rIdx, cIdx, el)"
-              :value="getCellValue(row.id, col.key)"
-              @change="updateCellValue(row.id, col.key, $event.target.value)"
+              :data-cell="`${rIdx}_${cIdx}`"
+              :aria-label="cellLabel(row, col)"
+              :options="cellOptions(col)"
+              :modelValue="getCellValue(row.id, col.key)"
+              @update:modelValue="(val) => chooseCellValue(row.id, col.key, val)"
               @keydown="onCellKeydown($event, rIdx, cIdx)"
-              class="w-36 rounded-lg border border-slate-300 dark:border-slate-600 py-1 px-2 text-xs font-medium text-slate-900 dark:text-white bg-white dark:bg-slate-900 focus:border-emerald-500 outline-none shrink-0"
-            >
-              <option value="">{{ __('-- Select --') }}</option>
-              <option v-for="opt in col.options" :key="opt" :value="opt">
-                {{ opt }}
-              </option>
-            </select>
+              :placeholder="__('-- Select --')"
+              class="w-36 rounded-lg border border-slate-300 dark:border-slate-600 px-2 text-xs font-medium text-slate-900 dark:text-white bg-white dark:bg-slate-900 focus:border-emerald-500 shrink-0"
+            />
 
             <!-- Standard Text Input -->
-            <input
+            <TextInput
               v-else
-              :ref="(el) => setCellInputRef(rIdx, cIdx, el)"
+              :data-cell="`${rIdx}_${cIdx}`"
+              :aria-label="cellLabel(row, col)"
               type="text"
-              :value="getCellValue(row.id, col.key)"
-              @input="updateCellValue(row.id, col.key, $event.target.value)"
+              :modelValue="getCellValue(row.id, col.key)"
+              @update:modelValue="(val) => updateCellValue(row.id, col.key, val)"
               @keydown="onCellKeydown($event, rIdx, cIdx)"
+              enterkeyhint="next"
               :placeholder="col.placeholder || __('Enter text')"
-              class="w-36 rounded-lg border border-slate-300 dark:border-slate-600 py-1 px-2 text-xs font-medium text-slate-900 dark:text-white bg-white dark:bg-slate-900 focus:border-emerald-500 outline-none shrink-0"
+              class="w-36 rounded-lg border border-slate-300 dark:border-slate-600 px-2 text-xs font-medium text-slate-900 dark:text-white bg-white dark:bg-slate-900 shrink-0"
             />
           </div>
         </div>
@@ -356,14 +363,14 @@
           v-if="notApplicable"
           class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 px-2.5 py-0.5 rounded-full"
         >
-          <span>⊘</span>
+          <Ban class="w-3.5 h-3.5" />
           <span>{{ __('Not Applicable') }}</span>
         </span>
         <span
           v-else-if="isCompleted && !isInputFocused"
           class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/50 px-2.5 py-0.5 rounded-full"
         >
-          <span>✓</span>
+          <Check class="w-3.5 h-3.5" />
           <span>{{ __('All items filled') }}</span>
         </span>
       </div>
@@ -372,8 +379,16 @@
 </template>
 
 <script setup>
-import { computed, ref, reactive, watch, nextTick } from "vue";
+import { computed, ref, reactive, watch, nextTick, useTemplateRef } from "vue";
+import { Button, TextInput, Select } from "frappe-ui";
+import { Check, Ban } from "lucide-vue-next";
 import { useTranslation } from "../../composables/useTranslation";
+import { useCardEscape } from "../../composables/useCardEscape";
+import { useRevealInPage } from "../../composables/useRevealInPage";
+import { useScreenIsWide } from "../../composables/useScreenIsWide";
+import { splitQuestionNumber } from "../../utils/questionLayout";
+import { useElementSize } from "@vueuse/core";
+import { isAnswered } from "../../utils/responsePayload";
 
 const props = defineProps({
   question: {
@@ -395,40 +410,36 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update:modelValue", "answered", "next"]);
-const { __, getQuestionLabel, currentLang } = useTranslation();
+const { __, getDescription, getQuestionLabel } = useTranslation();
+const questionDescription = computed(() => getDescription(props.question));
 
 const cardRef = ref(null);
+// The sticky header's height, as the cells' scroll margin (main.css), so a cell scrolled to lands below it
+const { height: cardHeaderHeight } = useElementSize(useTemplateRef("cardHeader"), undefined, { box: "border-box" });
+const onCardEscape = useCardEscape(cardRef);
 const isFocused = ref(false);
 const isInputFocused = ref(false);
-const cellInputRefs = ref({});
-
-// Parse question title & number
-const parsedMeta = computed(() => {
-  const full = getQuestionLabel(props.question);
-  const match = full.match(/^(Q\d+[a-z]?\.?|\d+\.?|[A-Za-z]\.)\s*(.*)$/i);
-  if (match) {
-    return {
-      number: match[1].replace(/\.$/, "").trim(),
-      text: match[2].replace(/^[\s.:-]+\s*/, "").trim(),
-    };
-  }
-  return {
-    number: null,
-    text: full,
-  };
+// The table shows from Tailwind's sm breakpoint up and the cards below it, and only the layout on
+// screen is rendered (#118). data-cell lands on the element that takes focus, since
+// frappe-ui TextInput passes attrs to its input element and Select to its trigger button; a ref would
+// hold the component, which has no focus().
+const showsTable = useScreenIsWide();
+const cellAt = (rIdx, cIdx) => cardRef.value?.querySelector(`[data-cell="${rIdx}_${cIdx}"]`);
+// A phone turned on its side or a resized window swaps the layout and removes whatever had focus in
+// it, a cell or its stepper button, so focus moves to that cell in the new layout and the page scrolls
+// to it (the cards are much taller than the table) rather than focus dropping to the page. Every matrix
+// swaps in the same render, so the page is scrolled once the ones above have grown too. A pre-flush
+// watcher reads the focused cell's area before the old layout goes.
+watch(showsTable, async () => {
+  const area = document.activeElement?.closest?.("[data-cell-area]");
+  if (!area || !cardRef.value?.contains(area)) return;
+  const [rIdx, cIdx] = area.dataset.cellArea.split("_");
+  await nextTick();
+  moveTo(rIdx, cIdx);
 });
 
-const questionDescription = computed(() => {
-  const lang = currentLang.value;
-  if (lang === "en") return props.question.description || "";
-  if (props.question.description_translations && props.question.description_translations[lang]) {
-    return props.question.description_translations[lang];
-  }
-  if (lang === "hi" && props.question.description_translated) {
-    return props.question.description_translated;
-  }
-  return props.question.description ? __(props.question.description) : "";
-});
+// the grid's number and title, in the surveyor's language (#165)
+const parsedMeta = computed(() => splitQuestionNumber(getQuestionLabel(props.question)));
 
 // Row Header Title
 const rowHeaderTitle = computed(() => {
@@ -457,8 +468,9 @@ const matrixRows = computed(() => {
       { id: "records", label: __("Record Keeping / Accounting") },
     ];
   }
+  // a template's own rows and columns are shown in the surveyor's language (#165)
   if (props.question.rows && Array.isArray(props.question.rows)) {
-    return props.question.rows;
+    return props.question.rows.map((row) => ({ ...row, label: __(row.label) }));
   }
   return [
     { id: "item_1", label: __("Item 1") },
@@ -490,7 +502,7 @@ const matrixColumns = computed(() => {
     ];
   }
   if (props.question.columns && Array.isArray(props.question.columns)) {
-    return props.question.columns;
+    return props.question.columns.map((col) => ({ ...col, label: __(col.label) }));
   }
   return [
     { key: "col_1", label: __("Quantity / Count"), type: "number", placeholder: "0" },
@@ -551,6 +563,19 @@ function getColumnTotal(colKey) {
   return total;
 }
 
+// a select cell's choices in the surveyor's language; the answer keeps the choice as authored (#165)
+function cellOptions(col) {
+  return (col.options || []).map((option) =>
+    option && typeof option === "object" ? { ...option, label: __(option.label ?? option.value) } : { label: __(option), value: option }
+  );
+}
+
+// a cell's accessible name: its row and its column, which the table shows only as headers
+// and the phone layout as a row title and an unlinked label (#19)
+function cellLabel(row, col) {
+  return `${row.label}, ${col.label}`;
+}
+
 function getCellKey(rowId, colKey) {
   if (is4DMatrix.value) {
     return `${activeInstance.value}__${rowId}__${colKey}`;
@@ -575,12 +600,27 @@ function stepCellValue(rowId, colKey, delta) {
   updateCellValue(rowId, colKey, next);
 }
 
+// Typing never emits "answered": it fired on every keystroke once the grid counted as complete
+// (isCompleted, one filled row) and moved the surveyor on mid-typing (#170). A typed grid moves on
+// from Enter on its last cell (onCellKeydown) or Next.
 function emitData() {
-  const payload = { ...internalData };
-  emit("update:modelValue", payload);
-  if (isCompleted.value) {
-    emit("answered", { code: props.question.question_code, value: payload });
-  }
+  emit("update:modelValue", { ...internalData });
+}
+
+// A choice picked in a cell is a tap that completes an answer when it fills the grid's last empty
+// cell, so a grid of choices moves on as a choice question does. A phone's select has no Enter key.
+function chooseCellValue(rowId, colKey, value) {
+  updateCellValue(rowId, colKey, value);
+  if (everyCellFilled()) emit("answered", { code: props.question.question_code, value: { ...internalData } });
+}
+
+function everyCellFilled() {
+  const instances = is4DMatrix.value ? matrixInstances.value : [null];
+  return instances.every((inst) =>
+    matrixRows.value.every((row) =>
+      matrixColumns.value.every((col) => isAnswered(internalData[inst ? `${inst}__${row.id}__${col.key}` : `${row.id}__${col.key}`])),
+    ),
+  );
 }
 
 // Completion Checkers
@@ -608,11 +648,13 @@ const isCompleted = computed(() => {
   return filledRowsCount.value > 0;
 });
 
-// Keyboard Matrix Navigation
-function setCellInputRef(rIdx, cIdx, el) {
-  if (el) {
-    cellInputRefs.value[`${rIdx}_${cIdx}`] = el;
-  }
+// Keyboard Matrix Navigation. The page scrolls to the cell only as far as it has to, so a cell
+// never ends up under the card's sticky header or the section footer.
+const revealInPage = useRevealInPage();
+function moveTo(rIdx, cIdx) {
+  const cell = cellAt(rIdx, cIdx);
+  cell?.focus({ preventScroll: true });
+  revealInPage(cell);
 }
 
 function onCellKeydown(e, rIdx, cIdx) {
@@ -622,11 +664,11 @@ function onCellKeydown(e, rIdx, cIdx) {
   if (e.key === "ArrowDown") {
     e.preventDefault();
     const nextRow = (rIdx + 1) % numRows;
-    cellInputRefs.value[`${nextRow}_${cIdx}`]?.focus({ preventScroll: true });
+    moveTo(nextRow, cIdx);
   } else if (e.key === "ArrowUp") {
     e.preventDefault();
     const prevRow = (rIdx - 1 + numRows) % numRows;
-    cellInputRefs.value[`${prevRow}_${cIdx}`]?.focus({ preventScroll: true });
+    moveTo(prevRow, cIdx);
   } else if (e.key === "Enter") {
     e.preventDefault();
     if (rIdx === numRows - 1 && cIdx === numCols - 1) {
@@ -639,13 +681,9 @@ function onCellKeydown(e, rIdx, cIdx) {
         nextC = 0;
         nextR = (rIdx + 1) % numRows;
       }
-      cellInputRefs.value[`${nextR}_${nextC}`]?.focus({ preventScroll: true });
+      moveTo(nextR, nextC);
     }
   }
-}
-
-function focusCard() {
-  cardRef.value?.focus();
 }
 
 function onFocusIn(e) {
@@ -664,8 +702,7 @@ function onFocusOut(e) {
 }
 
 defineExpose({
-  focus: () => {
-    cellInputRefs.value["0_0"]?.focus({ preventScroll: true }) || cardRef.value?.focus();
-  },
+  // the first cell, or the card when the matrix has none (focus() returns nothing, so no `||`)
+  focus: () => (cellAt(0, 0) || cardRef.value)?.focus({ preventScroll: true }),
 });
 </script>

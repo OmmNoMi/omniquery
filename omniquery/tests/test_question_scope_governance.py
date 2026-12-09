@@ -3,6 +3,7 @@ import unittest
 
 import frappe
 from omniquery.api.survey import save_template_field_translations
+from omniquery.tests.utils import delete_test_docs
 from omniquery.omniquery.doctype.omniquery_question.omniquery_question import (
 	branch_or_amend_question,
 	get_user_effective_scope,
@@ -58,10 +59,20 @@ class TestQuestionScopeGovernance(unittest.TestCase):
 		self.clean_up_test_data()
 
 	def clean_up_test_data(self):
-		frappe.db.delete("OmniQuery Template", {"title": ["in", [self.template_title_1, self.template_title_2]]})
-		frappe.db.delete("OmniQuery Project", {"project_name": "Scope Gov Test 2026"})
-		frappe.db.delete("OmniQuery Question", {"question_code": ["like", "Q_SCOPE_TEST_%"]})
-		frappe.db.delete("Translation", {"context": ["like", "Q_SCOPE_TEST_%"]})
+		# a published test template and its survey-scoped question link to each other, so neither can be
+		# cancelled first; cancel this test's own templates past that check, then delete through delete_doc
+		# so their question rows go with them (#29)
+		titles = [self.template_title_1, self.template_title_2]
+		for name in frappe.get_all("OmniQuery Template", {"title": ["in", titles], "docstatus": 1}, pluck="name"):
+			template = frappe.get_doc("OmniQuery Template", name)
+			template.flags.ignore_links = True
+			template.cancel()
+		delete_test_docs([
+			("OmniQuery Template", {"title": ["in", [self.template_title_1, self.template_title_2]]}),
+			("OmniQuery Question", {"question_code": ["like", "Q_SCOPE_TEST_%"]}),
+			("OmniQuery Project", {"project_name": "Scope Gov Test 2026"}),
+			("Translation", {"context": ["like", "Q_SCOPE_TEST_%"]}),
+		])
 		frappe.db.commit()
 
 	def test_upward_protection_lower_scope_copies_platform_question(self):

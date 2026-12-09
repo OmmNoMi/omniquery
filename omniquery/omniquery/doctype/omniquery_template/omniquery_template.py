@@ -2,7 +2,10 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
-from omniquery.services.schema_compiler import compile_template_schema
+from omniquery.omniquery.doctype.omniquery_supported_language.omniquery_supported_language import ensure_languages
+from omniquery.services.answer_comparisons import validate_comparison_rules
+from omniquery.services.cascading_options import validate_cascading_questions
+from omniquery.services.schema_compiler import compile_template_schema, put_rows_in_display_order
 
 
 class OmniQueryTemplate(Document):
@@ -19,15 +22,17 @@ class OmniQueryTemplate(Document):
 		self.name = frappe.model.naming.make_autoname(f"OQS-{workspace_sequence}-{project_sequence}-.###")
 
 	def before_validate(self):
-		for row in (self.supported_languages or []):
-			if row.language and not frappe.db.exists("Language", row.language):
-				name_val = row.language_name or row.language.title()
-				frappe.get_doc({
-					"doctype": "Language",
-					"language_code": row.language,
-					"language_name": name_val,
-				}).insert(ignore_permissions=True)
-				row.language_name = name_val
+		ensure_languages(self)
+
+	def before_insert(self):
+		# no_copy covers Desk's Amend, but server-side frappe.copy_doc keeps no_copy fields
+		if self.amended_from:
+			self.status, self.published_at = "Draft", None
+
+	def validate(self):
+		# validate runs after submit has set docstatus 1, so only a draft can trip this
+		if self.docstatus == 0 and self.status == "Published":
+			frappe.throw(frappe._("A template with status 'Published' must have docstatus 1. Use Submit to publish."))
 
 	def before_save(self):
 		self._validate_immutability()
@@ -36,10 +41,14 @@ class OmniQueryTemplate(Document):
 
 	def before_submit(self):
 		self.status = "Published"
-		self.published_at = now_datetime()
+		self.published_at = self.published_at or now_datetime()
 		self._link_unlinked_questions()
 		self._submit_linked_draft_questions()
-		self._compile_schema()
+		schema = self._compile_schema()
+		# a draft may be saved half-built; what goes to the field must offer every dependent choice
+		# and check every answer comparison
+		validate_cascading_questions(schema["questions"])
+		validate_comparison_rules(schema)
 
 	def before_cancel(self):
 		self.status = "Deprecated"
@@ -81,5 +90,7 @@ class OmniQueryTemplate(Document):
 			frappe.throw(frappe._("Cannot modify published template. Create a new version via Amend."))
 
 	def _compile_schema(self):
-		compile_template_schema(self)
-
+		# the schema asks sections and questions in the order Desk shows them (#169)
+		put_rows_in_display_order(self, "sections")
+		put_rows_in_display_order(self, "questions")
+		return compile_template_schema(self)
