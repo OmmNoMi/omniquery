@@ -176,3 +176,109 @@ describe("labels, section titles and choices in the surveyor's language", () => 
     expect(getOptionLabel({ value: 0, label: "0", compiled: 0 })).toBe("0");
   });
 });
+
+// A survey offered in the languages its template, else its project, names: the compiled schema's
+// supported_languages, and a *_translations map for each label, section, description and choice.
+describe("a survey's own languages", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    localStorage.clear();
+  });
+
+  const LANGUAGES = [
+    { code: "en", label: "English", is_default: false },
+    { code: "hi", label: "हिन्दी", is_default: true },
+    { code: "mwr", label: "मारवाड़ी", is_default: false },
+  ];
+
+  async function load() {
+    return (await import("../useTranslation")).useTranslation();
+  }
+
+  it("offers English and Hindi until a survey names its languages", async () => {
+    const { supportedLanguages } = await load();
+    expect(supportedLanguages.value.map((l) => l.code)).toEqual(["en", "hi"]);
+  });
+
+  it("offers the survey's languages, and switches to any of them", async () => {
+    const { currentLang, supportedLanguages, setSupportedLanguages, setLanguage } = await load();
+    setSupportedLanguages(LANGUAGES);
+    expect(supportedLanguages.value.map((l) => l.code)).toEqual(["en", "hi", "mwr"]);
+    setLanguage("mwr");
+    expect(currentLang.value).toBe("mwr");
+    expect(document.documentElement.lang).toBe("mwr");
+  });
+
+  it("keeps a list it cannot read as it was", async () => {
+    const { supportedLanguages, setSupportedLanguages } = await load();
+    setSupportedLanguages(undefined);
+    setSupportedLanguages([]);
+    expect(supportedLanguages.value.map((l) => l.code)).toEqual(["en", "hi"]);
+  });
+
+  it("moves a surveyor to the survey's default when it does not offer their language", async () => {
+    localStorage.setItem("omniquery_lang", "en");
+    const { currentLang, setSupportedLanguages } = await load();
+    setSupportedLanguages([{ code: "hi", label: "हिन्दी" }, { code: "mwr", label: "मारवाड़ी", is_default: true }]);
+    expect(currentLang.value).toBe("mwr");
+    setSupportedLanguages([{ code: "hi", label: "हिन्दी" }, { code: "bho", label: "भोजपुरी" }], "bho");
+    expect(currentLang.value).toBe("bho");
+  });
+
+  it("cycles through the survey's languages", async () => {
+    const { currentLang, setSupportedLanguages, setLanguage, toggleLanguage } = await load();
+    setSupportedLanguages(LANGUAGES);
+    setLanguage("en");
+    toggleLanguage();
+    expect(currentLang.value).toBe("hi");
+    toggleLanguage();
+    expect(currentLang.value).toBe("mwr");
+    toggleLanguage();
+    expect(currentLang.value).toBe("en");
+  });
+
+  it("shows labels, titles, descriptions and choices from their maps in any language", async () => {
+    const { setLanguage, getQuestionLabel, getSectionTitle, getDescription, getOptionLabel } = await load();
+    const { choiceOptions } = await import("../../utils/cascadingOptions");
+    const question = {
+      question_code: "Q_CRAFT",
+      label_en: "Main craft?",
+      label_translations: { hi: "मुख्य शिल्प?", mwr: "मुख कारीगरी?" },
+      options: ["Pottery", "Weaving"],
+      options_translations: { hi: ["मिट्टी के बर्तन", "बुनाई"], mwr: ["माटी रा बासण", "बुणगारी"] },
+    };
+    const section = {
+      section_title: "General Profile",
+      description: "Basic artisan info",
+      section_title_translations: { mwr: "सामान्य पिछाण" },
+      description_translations: { mwr: "कारीगर री मूळ जाणकारी" },
+    };
+    const choices = () => choiceOptions(question).map(getOptionLabel);
+
+    setLanguage("en");
+    expect(getQuestionLabel(question)).toBe("Main craft?");
+    expect(choices()).toEqual(["Pottery", "Weaving"]);
+    expect(getSectionTitle(section)).toBe("General Profile");
+    expect(getDescription(section)).toBe("Basic artisan info");
+
+    setLanguage("hi");
+    expect(getQuestionLabel(question)).toBe("मुख्य शिल्प?");
+    expect(choices()).toEqual(["मिट्टी के बर्तन", "बुनाई"]);
+
+    setLanguage("mwr");
+    expect(getQuestionLabel(question)).toBe("मुख कारीगरी?");
+    expect(choices()).toEqual(["माटी रा बासण", "बुणगारी"]);
+    expect(getSectionTitle(section)).toBe("सामान्य पिछाण");
+    expect(getDescription(section)).toBe("कारीगर री मूळ जाणकारी");
+  });
+
+  it("puts text through a language's own translations before its maps", async () => {
+    const { setLanguage, setLanguageTranslations, __, getQuestionLabel } = await load();
+    setLanguage("mwr");
+    setLanguageTranslations("mwr", { Village: "गांव (मारवाड़ी)" });
+    expect(__("Village")).toBe("गांव (मारवाड़ी)");
+    expect(getQuestionLabel({ label_en: "Village", label_translations: { mwr: "गाम" } })).toBe("गांव (मारवाड़ी)");
+    // the bundled Hindi is for Hindi alone
+    expect(__("Next")).toBe("Next");
+  });
+});

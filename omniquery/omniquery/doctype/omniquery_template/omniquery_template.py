@@ -2,6 +2,7 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
+from omniquery.omniquery.doctype.omniquery_supported_language.omniquery_supported_language import ensure_languages
 from omniquery.services.answer_comparisons import validate_comparison_rules
 from omniquery.services.cascading_options import validate_cascading_questions
 from omniquery.services.schema_compiler import compile_template_schema, put_rows_in_display_order
@@ -20,6 +21,9 @@ class OmniQueryTemplate(Document):
 			project_sequence = project_parts[-1] if len(project_parts) >= 2 and project_parts[-1].isdigit() else "001"
 		self.name = frappe.model.naming.make_autoname(f"OQS-{workspace_sequence}-{project_sequence}-.###")
 
+	def before_validate(self):
+		ensure_languages(self)
+
 	def before_insert(self):
 		# no_copy covers Desk's Amend, but server-side frappe.copy_doc keeps no_copy fields
 		if self.amended_from:
@@ -32,11 +36,14 @@ class OmniQueryTemplate(Document):
 
 	def before_save(self):
 		self._validate_immutability()
+		self._link_unlinked_questions()
 		self._compile_schema()
 
 	def before_submit(self):
 		self.status = "Published"
 		self.published_at = self.published_at or now_datetime()
+		self._link_unlinked_questions()
+		self._submit_linked_draft_questions()
 		schema = self._compile_schema()
 		# a draft may be saved half-built; what goes to the field must offer every dependent choice
 		# and check every answer comparison
@@ -46,6 +53,27 @@ class OmniQueryTemplate(Document):
 	def before_cancel(self):
 		self.status = "Deprecated"
 
+	def _link_unlinked_questions(self):
+		"""Ensures all question rows are explicitly linked to master OmniQuery Question records."""
+		for row in (self.questions or []):
+			if not row.question and row.question_code:
+				existing_q = frappe.db.get_value(
+					"OmniQuery Question",
+					{"question_code": row.question_code},
+					"name",
+					order_by="docstatus desc, question_version desc"
+				)
+				if existing_q:
+					row.question = existing_q
+
+	def _submit_linked_draft_questions(self):
+		"""Submits any linked draft questions created for this survey template."""
+		for row in (self.questions or []):
+			if row.question:
+				q_doc = frappe.get_doc("OmniQuery Question", row.question)
+				if q_doc.docstatus == 0:
+					q_doc.flags.ignore_permissions = True
+					q_doc.submit()
 
 	def validate_amended_from(self):
 		"""Allow active survey versions to coexist without cancelling historical published versions."""

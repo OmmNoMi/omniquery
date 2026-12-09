@@ -305,6 +305,21 @@ OmniQuery adopts a clean **Raven-style in-app membership architecture**: instead
 - [ ] **Focus mode never passes `parentQuestion` to QuestionCard (found 23 Nov 2026).** Survey.vue gives a question under a grid its parent grid; FocusModeModal does not, so a grid's sub-question may lose its grid context in focus mode. Check against #140 and add a spec.
 - [ ] **Focus mode's footer ignores the iPhone home indicator.** The page has no `viewport-fit=cover`, so `env(safe-area-inset-bottom)` is 0 and Previous/Next sit on the home bar. Add `viewport-fit=cover` to `www/omniquery.html` with safe-area padding on the fixed footers.
 - [ ] **Local sites can't send mail, so two-factor sign-in fails on them.** ommnomi.local has no outgoing Email Account, so the "OTP App" QR mail at first sign-in fails with "Verification code email not sent". Two-factor was turned off on ommnomi.local on 23 Nov 2026. A local mail catcher, or a note in AGENTS.md, would keep the next person from hitting it.
+- [ ] **RTL languages get `dir="ltr"` (found merging the per-survey languages, 9 Dec 2026).** A template or project can now name any language, but the `<html lang>` watch in `useTranslation.js` always sets `dir="ltr"`. Urdu or Kashmiri would render left to right. Set `dir` from the Language record (or a short RTL list) and add a spec.
+- [ ] **Option Set choices have no per-language translations (found merging the per-survey languages).** `format_question_dictionary` builds `options_translations` from the template row's own options only. A question whose choices come from an Option Set (`resolve_question_options`) gets none, so in a third language its choices show in English. Look the set's options up in the same Translation map.
+- [ ] **Nothing loads a survey language's own strings yet (found merging the per-survey languages).** `window.__messages` holds the Frappe user's language only. The PWA's own strings in another survey language rely on `setLanguageTranslations`, which no code calls yet. Load `get_all_translations(lang)` when the language changes and cache it for offline, with the "PWA's Hindi mode" item above.
+- [ ] **448 orphan Template Question Reference rows on ommnomi.local (found merging the per-survey languages).** Child rows whose template is gone: 408 from 26 Oct 2026, 40 from 12 Nov, left by tests that deleted templates with `frappe.db.delete`. Check whether `patches/v1_0/cleanup_orphan_records.py` should cover this child table, and add a guard that no test calls `frappe.db.delete` on a doctype with child tables.
+- [x] **Test cleanup with `["in", [""]]` matched every empty row (9 Dec 2026).** `delete_test_docs` now drops `""` from an `in` list and skips a spec with nothing left (`test_delete_test_docs.py`, mutation-checked). Five tests and `sync_records_of` build their specs with `or [""]` and are covered by it.
+
+### Platform Maintenance (Frappe upgrades)
+- [x] `after_migrate` created the Desktop Icon before the Workspace Sidebar it links to. On ommnomi.net (2026-10-08) every site migrate failed with `LinkValidationError: Could not find Link To: OmniQuery`. Fixed in efbc6e5 with a regression test.
+- [x] **Move to Frappe 16.50's per-module `Sidebar`.** Done on `develop`: the sidebar is `omniquery/omniquery/sidebar/omniquery/omniquery.json`, and `test/guards/one_module_sidebar.test.js` holds it to one file. OmniTrack and OmniStack still ship the old `workspace_sidebar/` folders.
+
+### Standards Refactor (test pass 2026-10-09)
+The full list is in the tracking issue [#50](https://github.com/OmmNoMi/omniquery/issues/50). Every other finding from the pass is closed. Security and permission findings are tracked privately, outside this public repo, and block any release.
+- [ ] **Manager screens (#60):** no review queue or team view. The project-scoped rights are the Backlog item above.
+- [ ] **Map and audio widgets (#61):** the Response form sends the respondent's GPS to openstreetmap.org and hand-builds the map and audio widgets.
+- [ ] **Analyst and Viewer roles (#62):** see the Analyst workspace and Desk export items above.
 
 ---
 

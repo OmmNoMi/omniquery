@@ -58,7 +58,7 @@ export function useSurveyApp() {
     liveAnnouncementText.value = message;
   }
 
-  const { __, getQuestionLabel, getSectionTitle } = useTranslation();
+  const { __, getQuestionLabel, getSectionTitle, setSupportedLanguages } = useTranslation();
   const { textSize, cycleTextSize, setTextSize } = useTextScale();
   const { isOnline, pendingWALCount, needsLogin, queueWAL, syncWAL, forceSyncAll, syncPendingAudio } = useWAL();
   const { gpsStatus, gpsReport, captureGPS } = useGPS();
@@ -304,6 +304,9 @@ export function useSurveyApp() {
 
   watch(activeTemplate, (tmpl, before) => {
     if (!tmpl) return;
+    // the languages this survey is offered in, its template's or its project's (a template compiled
+    // before they existed carries none, and keeps English and Hindi)
+    setSupportedLanguages(tmpl.supported_languages, tmpl.default_language);
     // loadTemplate shows the cached copy and then the server's: that refresh of the open survey keeps
     // the surveyor's place and settings, and is not announced a second time
     if (before && (before.name || before.template_name) === (tmpl.name || tmpl.template_name)) return;

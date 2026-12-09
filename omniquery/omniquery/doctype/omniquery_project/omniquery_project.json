@@ -23,7 +23,9 @@
   "section_sops",
   "sop_sections",
   "members_tab",
-  "members"
+  "members",
+  "languages_tab",
+  "supported_languages"
  ],
  "fields": [
   {
@@ -135,6 +137,17 @@
    "fieldtype": "Table",
    "label": "Project Team Members",
    "options": "OmniQuery Project Member"
+  },
+  {
+   "fieldname": "languages_tab",
+   "fieldtype": "Tab Break",
+   "label": "Languages"
+  },
+  {
+   "fieldname": "supported_languages",
+   "fieldtype": "Table",
+   "label": "Sanctioned Project Languages",
+   "options": "OmniQuery Supported Language"
   }
  ],
  "index_web_pages_for_search": 0,

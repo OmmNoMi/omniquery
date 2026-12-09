@@ -198,8 +198,17 @@ const CORE_HINDI = {
 
 const initialLang = (typeof window !== "undefined" && localStorage.getItem("omniquery_lang")) || "hi";
 const currentLang = ref(initialLang);
+// the languages the open survey is offered in: its template's, else its project's, else these two.
+// The compiled schema carries them as supported_languages and default_language
+const supportedLanguages = ref([
+  { code: "en", label: "English", is_default: false },
+  { code: "hi", label: "हिन्दी", is_default: true },
+]);
+// { [language]: { [text]: translation } }, for a language the site has no hi.po-style file for
+const translationCache = ref({});
 // <html lang> names the language on screen, so screen readers pick the right voice (#45).
-// The server renders it from the Frappe language for the loading screen; the PWA's languages are both left-to-right.
+// The server renders it from the Frappe language for the loading screen. Every language a project
+// offers today is left-to-right; an Urdu or Kashmiri project would need dir="rtl" (ROADMAP).
 if (typeof document !== "undefined") {
   watch(
     currentLang,
@@ -224,34 +233,59 @@ export function useTranslation() {
   }
 
   function translate(text) {
-    if (currentLang.value === "en") return text;
+    const lang = currentLang.value;
+    if (lang === "en") return text;
+    const cached = translationCache.value[lang] || {};
     const globalDict = (typeof window !== "undefined" && window.__messages) || {};
-    return globalDict[text] || CORE_HINDI[text] || text;
+    return cached[text] || globalDict[text] || (lang === "hi" && CORE_HINDI[text]) || text;
   }
 
+  // the next of the survey's languages, back to the first after the last
   function toggleLanguage() {
-    currentLang.value = currentLang.value === "hi" ? "en" : "hi";
-    if (typeof window !== "undefined") {
-      localStorage.setItem("omniquery_lang", currentLang.value);
-    }
+    const codes = supportedLanguages.value.map((language) => language.code);
+    if (codes.length < 2) return;
+    setLanguage(codes[(codes.indexOf(currentLang.value) + 1) % codes.length]);
   }
 
   function setLanguage(lang) {
-    currentLang.value = lang === "en" ? "en" : "hi";
+    if (!lang) return;
+    currentLang.value = lang;
     if (typeof window !== "undefined") {
       localStorage.setItem("omniquery_lang", currentLang.value);
     }
+  }
+
+  // langs are the schema's supported_languages ({ code, label, is_default }); a surveyor whose language
+  // the survey does not offer is moved to its default
+  function setSupportedLanguages(langs, defaultLang = null) {
+    if (!Array.isArray(langs) || !langs.length) return;
+    supportedLanguages.value = langs.map((language) => ({
+      code: language.code,
+      label: language.label || language.code,
+      is_default: Boolean(language.is_default),
+    }));
+    if (supportedLanguages.value.some((language) => language.code === currentLang.value)) return;
+    const fallback = supportedLanguages.value.find((language) => language.is_default) || supportedLanguages.value[0];
+    setLanguage(defaultLang || fallback.code);
+  }
+
+  function setLanguageTranslations(langCode, dict) {
+    if (!langCode || !dict) return;
+    translationCache.value[langCode] = { ...(translationCache.value[langCode] || {}), ...dict };
   }
 
   // a template's text in the surveyor's language. The text goes through __() first, which reads the
   // surveyor's own translations, a site Translation or hi.po included, so a translation fixed after the
   // template was submitted shows at once. compiled is its *_translated field, frappe._(text) run once
   // when the template was submitted, so in the submitter's language, not the surveyor's: it is the
-  // fallback only in Hindi, and only when it differs from the text (#140, #165)
-  function localise(text, compiled) {
+  // fallback only in Hindi, and only when it differs from the text (#140, #165). translations is the
+  // schema's *_translations map, { [language]: text }, compiled for each language the survey offers
+  function localise(text, compiled, translations) {
     const source = text === null || text === undefined ? "" : String(text);
     const live = __(source);
     if (live !== source) return live;
+    const perLanguage = translations && translations[currentLang.value];
+    if (typeof perLanguage === "string" && perLanguage) return perLanguage;
     if (currentLang.value === "hi" && typeof compiled === "string" && compiled) return compiled;
     return source;
   }
@@ -259,12 +293,16 @@ export function useTranslation() {
   function getQuestionLabel(question) {
     if (!question) return "";
     if (currentLang.value === "hi" && question.label_hi) return question.label_hi;
-    return localise(question.label || question.label_en || question.question_code || "", question.label_translated);
+    return localise(
+      question.label || question.label_en || question.question_code || "",
+      question.label_translated,
+      question.label_translations
+    );
   }
 
   // a question's or a section's description
   function getDescription(item) {
-    return localise(item?.description, item?.description_translated);
+    return localise(item?.description, item?.description_translated, item?.description_translations);
   }
 
   // an answer comparison's message (#159), picked as a question's label is
@@ -277,20 +315,23 @@ export function useTranslation() {
   function getSectionTitle(section) {
     if (!section) return "";
     if (currentLang.value === "hi" && section.section_title_hi) return section.section_title_hi;
-    return localise(section.section_title, section.section_title_translated);
+    return localise(section.section_title, section.section_title_translated, section.section_title_translations);
   }
 
-  // a choice from choiceOptions in src/utils/cascadingOptions.js: its authored label and compiled
-  // translation
+  // a choice from choiceOptions in src/utils/cascadingOptions.js: its authored label, compiled
+  // translation and per-language translations
   function getOptionLabel(choice) {
-    return localise(choice?.label, choice?.compiled);
+    return localise(choice?.label, choice?.compiled, choice?.translations);
   }
 
   return {
     __,
     currentLang,
+    supportedLanguages,
     toggleLanguage,
     setLanguage,
+    setSupportedLanguages,
+    setLanguageTranslations,
     getQuestionLabel,
     getDescription,
     getRuleMessage,

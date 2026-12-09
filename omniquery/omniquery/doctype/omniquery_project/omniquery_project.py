@@ -1,6 +1,7 @@
 import frappe
 from frappe.model.document import Document
 
+from omniquery.omniquery.doctype.omniquery_supported_language.omniquery_supported_language import ensure_languages
 from omniquery.omniquery.doctype.omniquery_surveyor.omniquery_surveyor import ensure_surveyor_for_user
 from omniquery.permissions import remove_project_user_permissions, sync_user_project_roles
 
@@ -20,6 +21,9 @@ class OmniQueryProject(Document):
 			return
 		workspace_sequence = self.workspace.replace("OQW-", "").replace("WSP-", "") if self.workspace else "001"
 		self.name = frappe.model.naming.make_autoname(f"OQP-{workspace_sequence}-.###")
+
+	def before_validate(self):
+		ensure_languages(self)
 
 	def on_update(self):
 		# only users whose (user, project role) rows changed can need different access
