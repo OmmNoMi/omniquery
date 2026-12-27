@@ -459,6 +459,10 @@ export function useSurvey() {
     return (activeTemplate.value.questions || []).filter((q) => q.section_code === section.section_code);
   }
 
+  // A survey can be published with nothing to ask: no sections, or no question in any of them. A
+  // question hidden by an answer still counts, and so does a survey with only some sections empty.
+  const hasNoQuestions = computed(() => Boolean(activeTemplate.value) && !sections.value.some((section) => sectionQuestions(section).length));
+
   // the questions a section shows: the hidden ones only with Full Form on
   function shownQuestions(section) {
     const inSection = sectionQuestions(section);
@@ -582,6 +586,7 @@ export function useSurvey() {
     isUnassigned,
     sections,
     activeSection,
+    hasNoQuestions,
     activeQuestions,
     sectionGrids,
     questionsByCode,

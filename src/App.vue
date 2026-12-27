@@ -26,7 +26,7 @@
     />
 
     <!-- 2. Main View Container -->
-    <main :class="['flex-1 w-full min-w-0 mx-auto p-3 sm:p-6 transition-all', s.activeProjectId ? 'max-w-4xl' : 'max-w-3xl', s.activeSection ? 'pb-0' : 'pb-24']">
+    <main :class="['flex-1 w-full min-w-0 mx-auto p-3 sm:p-6 transition-all', s.activeProjectId ? 'max-w-4xl' : 'max-w-3xl', s.activeSection && !s.hasNoQuestions ? 'pb-0' : 'pb-24']">
       <!-- Why the microphone did not start. frappe-ui's own dismiss control has no name, so a named
            Button in the footer slot takes its place. -->
       <Alert v-if="s.microphoneAlert" class="mb-4" theme="red" :title="s.microphoneAlert.title" :description="s.microphoneAlert.description" :dismissable="false">
@@ -65,6 +65,7 @@
 
       <!-- Views read the session from provideSurveyApp() instead of taking props -->
       <SuccessView v-else-if="s.isSubmitted" />
+      <NoQuestionsView v-else-if="s.hasNoQuestions" />
       <SurveyView v-else-if="s.activeSection" />
 
       <!-- Dedicated Project Page View -->
@@ -141,6 +142,7 @@ import CompactHeader from "./components/header/CompactHeader.vue";
 import ProjectPage from "./components/project/ProjectPage.vue";
 import FilledFormsModal from "./components/dashboard/FilledFormsModal.vue";
 import CatalogView from "./views/Catalog.vue";
+import NoQuestionsView from "./views/NoQuestions.vue";
 import SurveyView from "./views/Survey.vue";
 import SuccessView from "./views/Success.vue";
 import { useTheme } from "./utils/theme";

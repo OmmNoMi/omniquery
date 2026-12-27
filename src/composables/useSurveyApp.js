@@ -41,7 +41,7 @@ export function useSurveySession() {
   return injectOrThrow(SURVEY_SESSION, "useSurveySession");
 }
 
-// isOnline, pendingWALCount, textSize, progressPercent, isRecording, isAudioPaused and canRecord, as refs
+// isOnline, pendingWALCount, textSize, progressPercent, isRecording, isAudioPaused, canRecord and hasNoQuestions, as refs
 export function useOmniqueryContext() {
   return injectOrThrow(OMNIQUERY_CONTEXT, "useOmniqueryContext");
 }
@@ -71,6 +71,7 @@ export function useSurveyApp() {
     isUnassigned,
     sections,
     activeSection,
+    hasNoQuestions,
     activeQuestions,
     sectionGrids,
     questionsByCode,
@@ -438,7 +439,7 @@ export function useSurveyApp() {
   function onExit() {
     if (isGuest.value) {
       showExitDialog.value = true;
-    } else if (activeTemplate.value) {
+    } else if (activeTemplate.value && !hasNoQuestions.value) {
       showExitDialog.value = true;
     } else if (activeProjectId.value) {
       closeProjectPage();
@@ -450,7 +451,7 @@ export function useSurveyApp() {
   function onHome() {
     if (isGuest.value) {
       showExitDialog.value = true;
-    } else if (activeTemplate.value) {
+    } else if (activeTemplate.value && !hasNoQuestions.value) {
       showExitDialog.value = true;
     } else {
       goHome();
@@ -714,7 +715,7 @@ export function useSurveyApp() {
 
   // The microphone records for the draft being filled, and only while one is: not on the project
   // page or the success screen (#37)
-  const canRecord = computed(() => Boolean(activeTemplate.value) && !isSubmitted.value);
+  const canRecord = computed(() => Boolean(activeTemplate.value) && !hasNoQuestions.value && !isSubmitted.value);
   const recordingDraftId = computed(() => (canRecord.value ? currentDraftId.value || "" : ""));
 
   // Leaving the draft by any route (Home, Back, another survey, a resumed draft, submitting) releases
@@ -793,6 +794,7 @@ export function useSurveyApp() {
     isRecording,
     isAudioPaused,
     canRecord,
+    hasNoQuestions,
     triggerSync,
   };
 
@@ -824,6 +826,7 @@ export function useSurveyApp() {
     showCatalog,
     sections,
     activeSection,
+    hasNoQuestions,
     activeSectionTitle,
     activeQuestions,
     sectionGrids,

@@ -86,7 +86,7 @@ msgstr ""
 
 #: src/App.vue:44
 msgid "All surveys"
-msgstr ""
+msgstr "सभी सर्वेक्षण"
 
 #. Label of the allow_manual_override (Check) field in DocType 'OmniQuery
 #. Question'
@@ -2890,3 +2890,15 @@ msgstr "पहले वह प्रश्न भरें जिस पर य
 #: src/utils/cascadingOptions.js
 msgid "There are no choices for {0}."
 msgstr "{0} के लिए कोई विकल्प नहीं है।"
+
+#: src/views/NoQuestions.vue
+msgid "This survey has no questions yet"
+msgstr "इस सर्वेक्षण में अभी कोई प्रश्न नहीं है"
+
+#: src/views/NoQuestions.vue
+msgid "Ask your project manager to add its questions. You can fill in another survey meanwhile."
+msgstr "अपने परियोजना प्रबंधक से इसमें प्रश्न जोड़ने को कहें। तब तक आप दूसरा सर्वेक्षण भर सकते हैं।"
+
+#: src/views/NoQuestions.vue
+msgid "Ask the person who sent you this link to check the survey."
+msgstr "जिसने आपको यह लिंक भेजा है, उनसे सर्वेक्षण की जाँच करने को कहें।"
