@@ -7,6 +7,7 @@ import {
 	removeSurvey,
 	openProject,
 	startSurvey,
+	holdSchema,
 } from "../support/omniquery.js";
 
 const SECTION = { section_code: "SEC_1", section_title: "Basic section" };
@@ -60,22 +61,14 @@ for (const { project, title, leave } of SURVEYS) {
 		await startSurvey(page, project); // saves it on the device
 		await openProject(page, project);
 
-		let answer;
-		const held = new Promise((resolve) => (answer = resolve));
-		await page.route(/omniquery\.api\.survey\.get_schema/, async (route) => {
-			await held;
-			await route.continue();
-		});
-		const answered = page.waitForResponse(/omniquery\.api\.survey\.get_schema/);
+		const answer = await holdSchema(page);
 		await page.getByRole("button", { name: "Start Survey" }).click();
 		await expect(page.locator("#section_heading")).toBeVisible();
 		await leave(page);
 		const catalog = page.getByRole("button", { name: /Project details/ }).first();
 		await expect(catalog).toBeVisible();
 
-		answer();
-		await (await answered).finished();
-		await page.waitForTimeout(1000); // nothing should happen, so there is nothing to wait for
+		await answer();
 		await expect(page.locator("#section_heading")).toHaveCount(0);
 		await expect(catalog).toBeVisible();
 		await expect(page).toHaveURL(/\/omniquery\/?$/);

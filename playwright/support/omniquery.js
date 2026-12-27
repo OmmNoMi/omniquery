@@ -48,3 +48,22 @@ export async function startSurvey(page, projectName) {
   await page.getByRole("button", { name: "Start Survey" }).click();
   await expect(page.locator("#section_heading")).toBeVisible();
 }
+
+// Holds the server's copy of a survey, as a slow connection does. The function it returns lets the
+// answer through and resolves once the page has had time to act on it.
+export async function holdSchema(page) {
+	const url = /omniquery\.api\.survey\.get_schema/;
+	let answer;
+	const held = new Promise((resolve) => (answer = resolve));
+	await page.route(url, async (route) => {
+		await held;
+		await route.continue();
+	});
+	const answered = page.waitForResponse(url);
+	return async () => {
+		answer();
+		await (await answered).finished();
+		await page.waitForTimeout(1000); // the page should not change, so there is nothing to wait for
+		await page.unroute(url);
+	};
+}

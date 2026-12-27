@@ -69,7 +69,7 @@ describe("draft persistence (#34)", () => {
   });
 
   it("resumes the draft saved last", async () => {
-    await db.templates.put({ template_name: "TMPL-DRAFT", ...template });
+    await db.templates.put({ template_name: "TMPL-DRAFT", title: template.title, schema: template });
     const draft = (uid, responses, updated) =>
       db.responses.put({ response_uid: uid, template_name: "TMPL-DRAFT", status: "Draft", responses, created_at: minutesAgo(60), updated_at: updated, synced: NOT_SYNCED });
     await draft("DRAFT-OLD", { q1: "Alpha", q2: "Beta", q3: "Gamma" }, minutesAgo(10));

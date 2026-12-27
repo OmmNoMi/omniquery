@@ -279,8 +279,63 @@ export function useSurvey() {
     latestLoad++;
   }
 
-  // Resolves to the survey, null when this device cannot get it, or undefined when the surveyor left
-  // or opened another survey meanwhile: a late answer then changes nothing on the page
+  // The draft to resume: the one asked for, or this survey's most recent. None without answers.
+  async function draftToResume(surveyId, draftId) {
+    let draft = null;
+    try {
+      if (draftId) {
+        draft = await db.responses.get(draftId);
+      } else {
+        const matchingDrafts = await db.responses
+          .where("template_name")
+          .equals(surveyId)
+          .and((d) => mine(d) && d.status === "Draft")
+          .toArray();
+        matchingDrafts.sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0));
+        draft = matchingDrafts[0];
+      }
+    } catch (e) {
+      console.warn("Could not read the saved draft:", e);
+    }
+    return draft && mine(draft) && Object.keys(draft.responses || {}).length > 0 ? draft : null;
+  }
+
+  // The survey and its answers go on the page together, so nothing typed there is replaced later
+  function showSurvey(schema, draft) {
+    activeTemplate.value = inDisplayOrder(schema);
+    currentDraftId.value = draft ? draft.response_uid : generateSurveyId();
+    responses.value = draft ? { ...draft.responses } : {};
+    activeSectionIndex.value = draft ? draftSectionIndex(draft) : 0;
+  }
+
+  // The server's copy of the survey already open: new questions, the surveyor's answers and place kept
+  function refreshSurvey(schema) {
+    const place = { active_section_code: activeSection.value?.section_code, active_section_index: activeSectionIndex.value };
+    activeTemplate.value = inDisplayOrder(schema);
+    activeSectionIndex.value = draftSectionIndex(place);
+  }
+
+  // Gets the server's copy, hands it to `show`, and saves it on the device for offline use
+  async function downloadSchema(surveyId, show) {
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    try {
+      const payload = await fetchRemoteSchema(surveyId);
+      if (!payload) return;
+      const schema = payload.schema || payload;
+      schema.template_name = schema.template_name || payload.template_name || surveyId;
+      schema.title = schema.title || payload.title || surveyId;
+      schema.response_title_format = schema.response_title_format || payload.response_title_format || "{respondent_name} - {village_gp} ({enterprise_name})";
+      show(schema);
+      await cacheTemplateLocally(surveyId, schema, payload);
+    } catch (e) {
+      console.warn("Could not refresh remote schema, using local cache:", e);
+    }
+  }
+
+  // Resolves once the survey is open: at once from the copy on this device, which the server's then
+  // refreshes, or when the server answers if that copy has no questions or there is none. Null when this device cannot get it, or undefined
+  // when the surveyor left or opened another survey meanwhile: a late answer then changes nothing
+  // on the page.
   async function loadTemplate(surveyId, options = {}) {
     if (!surveyId) return null;
     const load = ++latestLoad;
@@ -288,79 +343,26 @@ export function useSurvey() {
     const isStartNew = options === false || (typeof options === "object" && options.startNew);
     const targetDraftId = typeof options === "object" ? options.draftId : null;
 
-    // 1. Instant offline retrieval from IndexedDB
-    const cached = await getCachedTemplate(surveyId);
-    if (abandoned()) return undefined;
-    if (cached) {
-      activeTemplate.value = inDisplayOrder(cached);
-      activeSectionIndex.value = 0;
-    }
-
-    // 2. If online, optionally refresh from server
-    if (typeof navigator === "undefined" || navigator.onLine) {
-      try {
-        const payload = await fetchRemoteSchema(surveyId);
-        if (payload) {
-          const schema = payload.schema || payload;
-          schema.template_name = schema.template_name || payload.template_name || surveyId;
-          schema.title = schema.title || payload.title || surveyId;
-          schema.response_title_format = schema.response_title_format || payload.response_title_format || "{respondent_name} - {village_gp} ({enterprise_name})";
-          if (!abandoned()) {
-            activeTemplate.value = inDisplayOrder(schema);
-            activeSectionIndex.value = 0;
-          }
-          await cacheTemplateLocally(surveyId, schema, payload);
-        }
-      } catch (e) {
-        console.warn("Could not refresh remote schema, using local cache:", e);
-      }
-    }
+    // a new survey leaves the saved drafts as they are
+    const [cached, draft] = await Promise.all([getCachedTemplate(surveyId), isStartNew ? null : draftToResume(surveyId, targetDraftId)]);
     if (abandoned()) return undefined;
 
-    if (!isStartNew) {
-      try {
-        let draft = null;
-        if (targetDraftId) {
-          const target = await db.responses.get(targetDraftId);
-          if (target && mine(target)) draft = target;
-        } else {
-          // Retrieve most recent draft for this template
-          const matchingDrafts = await db.responses
-            .where("template_name")
-            .equals(surveyId)
-            .and((d) => mine(d) && d.status === "Draft")
-            .toArray();
-
-          if (matchingDrafts && matchingDrafts.length > 0) {
-            matchingDrafts.sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0));
-            draft = matchingDrafts[0];
-          }
-        }
-        if (abandoned()) return undefined;
-
-        if (draft && draft.responses && Object.keys(draft.responses).length > 0) {
-          currentDraftId.value = draft.response_uid;
-          responses.value = { ...draft.responses };
-          activeSectionIndex.value = draftSectionIndex(draft);
-        } else {
-          currentDraftId.value = generateSurveyId();
-          responses.value = {};
-          activeSectionIndex.value = 0;
-        }
-      } catch (e) {
-        if (abandoned()) return undefined;
-        currentDraftId.value = generateSurveyId();
-        responses.value = {};
-        activeSectionIndex.value = 0;
-      }
-    } else {
-      // Start a fresh, new survey without affecting existing saved drafts
-      currentDraftId.value = generateSurveyId();
-      responses.value = {};
-      activeSectionIndex.value = 0;
+    if (cached) showSurvey(cached, draft);
+    if (cached?.questions?.length) {
+      downloadSchema(surveyId, (schema) => {
+        if (!abandoned()) refreshSurvey(schema);
+      });
+      return activeTemplate.value;
     }
 
-    return activeTemplate.value;
+    // no copy, or one without questions: there is nothing to answer until the server's arrives
+    let opened = cached ? activeTemplate.value : null;
+    await downloadSchema(surveyId, (schema) => {
+      if (abandoned()) return;
+      showSurvey(schema, draft);
+      opened = activeTemplate.value;
+    });
+    return abandoned() ? undefined : opened;
   }
 
   async function saveDraftLocally(progress = 0) {
@@ -437,7 +439,9 @@ export function useSurvey() {
   // that the saved index pointed at. A draft saved before #169 has only the index.
   function draftSectionIndex(draft) {
     const index = sections.value.findIndex((section) => section.section_code === draft.active_section_code);
-    return index >= 0 ? index : draft.active_section_index || 0;
+    if (index >= 0) return index;
+    // the section may be gone from a newer version, so stay within the ones there are
+    return Math.min(draft.active_section_index || 0, Math.max(sections.value.length - 1, 0));
   }
 
   function isQuestionVisible(question) {
