@@ -46,6 +46,10 @@ def get_context(context):
 	ctx.translations = translations
 	ctx.lang = user_lang
 
+	# get_singles_dict, not get_single_value, which throws on a site that has not migrated the field yet
+	settings = frappe.db.get_singles_dict("OmniQuery Settings", cast=True)
+	ctx.scroll_changes_numbers = bool(settings.get("scroll_changes_numbers"))
+
 	ctx.current_user = frappe.session.user
 	ctx.user_roles = frappe.get_roles(ctx.current_user)
 	# the PWA greets the surveyor by name (#51). Every value above and below goes into the page's

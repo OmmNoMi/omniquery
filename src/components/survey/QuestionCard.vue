@@ -226,17 +226,30 @@
         </div>
       </div>
 
-      <!-- 6. Year Selector -->
-      <div v-else-if="isYearControl" class="flex flex-wrap gap-2">
+      <!-- 6. Year Selector: one Tab stop, with the choice grid's keys -->
+      <div
+        v-else-if="isYearControl"
+        role="radiogroup"
+        :aria-labelledby="'q_label_' + question.question_code"
+        v-bind="choiceGroupAttrs"
+        class="flex flex-wrap gap-2"
+      >
         <Button
-          v-for="year in yearOptions"
-          :key="year"
-          v-bind="choiceButtonProps(modelValue === year)"
+          v-for="(option, index) in normalizedOptions"
+          :key="option.value"
+          :ref="(el) => { if (el) optionButtonRefs[index] = el; }"
+          v-bind="choiceButtonProps(isOptionSelected(option.value))"
           size="md"
-          :aria-pressed="modelValue === year"
-          @click="$emit('update:modelValue', year)"
+          role="radio"
+          :aria-checked="isOptionSelected(option.value)"
+          :tabindex="getOptionTabindex(index)"
+          @click="onOptionClick(option.value)"
+          @focus="activeOptionIndex = index"
+          @keydown.enter.prevent="onOptionEnter"
+          @keydown.space.prevent="onOptionSpace(option.value)"
+          @keydown="onOptionKeydown($event, index)"
         >
-          {{ year }}
+          {{ option.label }}
         </Button>
       </div>
 
@@ -878,6 +891,16 @@ const isMultiSelect = computed(() => {
   );
 });
 
+const isYearControl = computed(() => {
+  const variant = props.question.control_variant || "";
+  return variant === "Year" || props.question.temporal_granularity === "Year";
+});
+
+const yearOptions = computed(() => {
+  const current = new Date().getFullYear();
+  return [current, current - 1, current - 2, current - 3, current - 4];
+});
+
 const isChoiceControl = computed(() => {
   if (isSwitchControl.value) return true;
   if (isRatingControl.value || isRangeControl.value || isCurrencyControl.value || isYearControl.value) {
@@ -889,6 +912,7 @@ const isChoiceControl = computed(() => {
 
 // a dependent question (Block under District) offers only the parent answer's choices (#24)
 const normalizedOptions = computed(() => {
+  if (isYearControl.value) return yearOptions.value.map((year) => ({ value: year, label: String(year) }));
   if (isSwitchControl.value && !hasOptions(props.question.options)) {
     return [
       { value: true, label: __("Yes") },
@@ -1186,16 +1210,6 @@ function onGlobalChoiceMode(e) {
     localMode.value = e.detail;
   }
 }
-
-const isYearControl = computed(() => {
-  const variant = props.question.control_variant || "";
-  return variant === "Year" || props.question.temporal_granularity === "Year";
-});
-
-const yearOptions = computed(() => {
-  const current = new Date().getFullYear();
-  return [current, current - 1, current - 2, current - 3, current - 4];
-});
 
 const isLocationControl = computed(() => isLocationQuestion(props.question));
 const hasFix = computed(() => isFix(props.modelValue));

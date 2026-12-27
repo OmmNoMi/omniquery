@@ -8,6 +8,10 @@ export const catalogRoute = () => ({ type: "catalog" });
 export const projectRoute = (projectId) => ({ type: "project", projectId });
 export const surveyRoute = (surveyName) => ({ type: "survey", surveyName });
 
+// Where in a survey an entry is, once the surveyor has moved between sections: the interview, the
+// section, and how many of its entries come before this one
+export const sectionRoute = (surveyName, { draftId, section, step }) => ({ ...surveyRoute(surveyName), draftId, section, step });
+
 export function routeUrl(route) {
   if (route.type === "project") return `${BASE}/project/${encodeURIComponent(route.projectId)}`;
   if (route.type === "survey") return `${BASE}/${encodeURIComponent(route.surveyName)}`;
@@ -45,5 +49,15 @@ export function bootRoute(boot = window.frappe || {}, pathname = window.location
 }
 
 // Opening a page adds an entry; landing on one only records its route on the entry it is already on
-export const pushRoute = (route) => window.history.pushState(route, "", routeUrl(route));
+export function pushRoute(route) {
+  window.history.pushState(route, "", routeUrl(route));
+  window.history.scrollRestoration = "auto";
+}
+// A survey's next section: its own entry, so Back returns to the section before, at the same address.
+// The surveyor lands on a section's first question, so the browser must not scroll back to where they
+// left it. Set before the push, it covers the section being left and the new one, which takes it over.
+export function pushSection(route) {
+  window.history.scrollRestoration = "manual";
+  window.history.pushState(route, "", window.location.href);
+}
 export const replaceRoute = (route) => window.history.replaceState(route, "", window.location.href);

@@ -280,7 +280,7 @@ export function useSurvey() {
   }
 
   // The draft to resume: the one asked for, or this survey's most recent. None without answers.
-  async function draftToResume(surveyId, draftId) {
+  async function draftToResume(surveyId, draftId, leftDraftId) {
     let draft = null;
     try {
       if (draftId) {
@@ -292,7 +292,8 @@ export function useSurvey() {
           .and((d) => mine(d) && d.status === "Draft")
           .toArray();
         matchingDrafts.sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0));
-        draft = matchingDrafts[0];
+        // Back returns to the draft it left, if that is still one, before a newer draft
+        draft = matchingDrafts.find((d) => d.response_uid === leftDraftId) || matchingDrafts[0];
       }
     } catch (e) {
       console.warn("Could not read the saved draft:", e);
@@ -344,7 +345,7 @@ export function useSurvey() {
     const targetDraftId = typeof options === "object" ? options.draftId : null;
 
     // a new survey leaves the saved drafts as they are
-    const [cached, draft] = await Promise.all([getCachedTemplate(surveyId), isStartNew ? null : draftToResume(surveyId, targetDraftId)]);
+    const [cached, draft] = await Promise.all([getCachedTemplate(surveyId), isStartNew ? null : draftToResume(surveyId, targetDraftId, options?.leftDraftId)]);
     if (abandoned()) return undefined;
 
     if (cached) showSurvey(cached, draft);

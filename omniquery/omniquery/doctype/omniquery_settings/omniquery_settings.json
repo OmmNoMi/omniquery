@@ -11,6 +11,8 @@
   "cb_general",
   "max_audio_duration_mins",
   "audio_format",
+  "survey_form_section",
+  "scroll_changes_numbers",
   "disaster_recovery_section",
   "dr_retention_days",
   "cb_dr",
@@ -55,6 +57,18 @@
    "fieldtype": "Select",
    "label": "Default Audio Format",
    "options": "Opus (WebM)\nAAC (MP4)"
+  },
+  {
+   "fieldname": "survey_form_section",
+   "fieldtype": "Section Break",
+   "label": "Survey Form"
+  },
+  {
+   "default": "0",
+   "description": "Off: scrolling over a number box scrolls the page and the number stays as it is. On: the box shows the browser's small up and down arrows, and scrolling over it while it is selected can change the number.",
+   "fieldname": "scroll_changes_numbers",
+   "fieldtype": "Check",
+   "label": "Scrolling Changes Numbers"
   },
   {
    "fieldname": "disaster_recovery_section",
@@ -107,7 +121,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-09-29 14:00:00.000000",
+ "modified": "2026-12-27 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Settings",

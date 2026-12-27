@@ -12,7 +12,8 @@ import { copyText } from "../utils/copyText";
 import { buildResponsePayload, draftStored, isAnswered, responseItems } from "../utils/responsePayload";
 import { staleDependentAnswers } from "../utils/cascadingOptions";
 import { layoutQuestions } from "../utils/questionLayout";
-import { bootRoute, catalogRoute, projectRoute, pushRoute, replaceRoute, routeFromPath, routeFromState, surveyRoute } from "../utils/route";
+import { useRevealInPage } from "./useRevealInPage";
+import { bootRoute, catalogRoute, projectRoute, pushRoute, pushSection, replaceRoute, routeFromPath, routeFromState, sectionRoute, surveyRoute } from "../utils/route";
 
 const LOGIN_URL = "/login?redirect-to=/omniquery";
 
@@ -295,12 +296,22 @@ export function useSurveyApp() {
   // Resolves to whether it opened a survey the surveyor is still on
   async function showRoute(route) {
     stopOpening();
+    // Back from the success screen: the next survey opened is not the one just submitted
+    if (isSubmitted.value) {
+      activeTemplate.value = null;
+      isSubmitted.value = false;
+    }
     if (route.type === "project") {
       activeProjectId.value = route.projectId;
       activeTemplate.value = null;
     } else if (route.type === "survey") {
       activeProjectId.value = "";
-      return Boolean(await loadTemplate(route.surveyName));
+      if (!(await loadTemplate(route.surveyName, { leftDraftId: route.draftId }))) return false;
+      // the interview this entry was left in, saved as a draft, goes back to the entry's section
+      const resumed = Boolean(route.draftId) && route.draftId === currentDraftId.value;
+      sectionStep = resumed ? route.step : 0;
+      if (resumed) walkToSection(route.section);
+      return true;
     } else {
       activeProjectId.value = "";
       activeTemplate.value = null;
@@ -312,7 +323,10 @@ export function useSurveyApp() {
   async function init() {
     isLoading.value = true;
     await loadAvailableTemplates();
-    const route = bootRoute();
+    // a page reloaded partway through a survey keeps its entry's section
+    const booted = bootRoute();
+    const kept = routeFromState(window.history.state);
+    const route = kept?.draftId && kept.surveyName === booted.surveyName ? kept : booted;
     replaceRoute(route); // so Back to this first entry shows it, with the survey name the server resolved
     const surveyOpened = route.type !== "catalog" && (await showRoute(route));
     isLoading.value = false;
@@ -397,6 +411,12 @@ export function useSurveyApp() {
   }
 
   const reducedMotion = usePreferredReducedMotion();
+  const revealInPage = useRevealInPage();
+
+  // the control a question card is answered with
+  const answerControl = (card) =>
+    card.querySelector("input[data-search-input]") ||
+    card.querySelector("input:not([type=hidden]):not([disabled]), select, textarea, button[role='radio'][aria-checked='true'], button[role='checkbox'][aria-checked='true'], button[role='radio'], button[role='checkbox'], [role='combobox'], [tabindex='0']");
 
   // fromCode: the card just answered, when moving on from one. A surveyor who has gone somewhere else
   // before the move comes stays there, or their next key press lands in another question.
@@ -408,11 +428,7 @@ export function useSurveyApp() {
       const moved = focused && focused !== document.body && focused !== focusedThen;
       if (fromCode && moved && !document.getElementById("qc_" + fromCode)?.contains(focused)) return;
       el.scrollIntoView({ behavior: reducedMotion.value === "reduce" ? "auto" : "smooth", block: "start" });
-      const searchInput = el.querySelector("input[data-search-input]");
-      const target = searchInput || el.querySelector("input:not([type=hidden]):not([disabled]), select, textarea, button[role='radio'][aria-checked='true'], button[role='checkbox'][aria-checked='true'], button[role='radio'], button[role='checkbox'], [role='combobox'], [tabindex='0']");
-      if (target && typeof target.focus === "function") {
-        target.focus({ preventScroll: true });
-      }
+      answerControl(el)?.focus({ preventScroll: true });
     },
     100,
     { immediate: false }
@@ -427,14 +443,10 @@ export function useSurveyApp() {
   // question that still needs the surveyor, where its error shows (#155).
   function onFocusModeFinishSection() {
     const isLast = activeSectionIndex.value >= sections.value.length - 1;
-    const passed = isLast ? validateCurrentSection() : nextSection();
+    const passed = isLast ? validateCurrentSection() : goToNextSection();
     scheduleDraftSaveAndSync();
-    if (passed) {
-      if (isLast) isFocusMode.value = false;
-      return;
-    }
-    const at = firstPendingIndex();
-    if (at >= 0) focusQuestionIndex.value = at;
+    if (!passed) showFirstPendingQuestion();
+    else if (isLast) isFocusMode.value = false;
   }
 
   // Focus mode shows activeQuestions[focusQuestionIndex]. When that list changes within a section
@@ -587,6 +599,7 @@ export function useSurveyApp() {
       return;
     }
     pushRoute(surveyRoute(surveyName));
+    sectionStep = 0;
     showSurveyStart();
   }
 
@@ -684,15 +697,92 @@ export function useSurveyApp() {
     if (code) scrollAndHighlightQuestion(code);
   }
 
+  // The first question that stops the surveyor moving on, on the page or in focus mode
+  function showFirstPendingQuestion() {
+    if (!isFocusMode.value) return scrollToFirstPendingQuestion();
+    const at = firstPendingIndex();
+    if (at >= 0) focusQuestionIndex.value = at;
+  }
+
+  // Sections and the browser's Back and Forward. Next adds a history entry, so Back returns to the
+  // section before instead of leaving the survey. Previous goes back over that entry rather than
+  // adding one, so the entries always run in section order and Back never goes to a later section.
+  // sectionStep is how many of this survey's entries come before the one shown.
+  let sectionStep = 0;
+
+  const placeInSurvey = () =>
+    sectionRoute(routeFromState(window.history.state)?.surveyName || activeTemplate.value.name || activeTemplate.value.template_name, {
+      draftId: currentDraftId.value,
+      section: activeSection.value?.section_code,
+      step: sectionStep,
+    });
+
+  function goToNextSection() {
+    const left = placeInSurvey();
+    if (!nextSection()) return false;
+    replaceRoute(left);
+    sectionStep += 1;
+    pushSection(placeInSurvey());
+    showSectionStart();
+    return true;
+  }
+
+  function goToPreviousSection() {
+    if (!prevSection()) return;
+    if (sectionStep > 0) {
+      sectionStep -= 1;
+      window.history.back(); // onPopState finds the section already shown
+    } else {
+      replaceRoute(placeInSurvey()); // a draft resumed partway has no entry for an earlier section
+    }
+    showSectionStart();
+  }
+
+  // Goes section by section, as the surveyor would: forward only past sections that pass validation
+  function walkToSection(code) {
+    const target = sections.value.findIndex((section) => section.section_code === code);
+    if (target < 0) return true;
+    while (activeSectionIndex.value > target && prevSection());
+    while (activeSectionIndex.value < target) if (!nextSection()) return false;
+    return true;
+  }
+
+  // Back or Forward within the interview on screen: its answers stay as they are
+  function showSectionEntry(route) {
+    const from = activeSectionIndex.value;
+    const arrived = route.step === sectionStep || walkToSection(route.section);
+    sectionStep = route.step;
+    replaceRoute(placeInSurvey()); // a section since hidden, or not reached, is not where this is
+    if (activeSectionIndex.value !== from) {
+      scheduleDraftSaveAndSync();
+      if (arrived) showSectionStart();
+    }
+    if (!arrived) showFirstPendingQuestion();
+  }
+
+  // Where a surveyor lands when the section changes: at the top of the page, on the first question,
+  // not on the Next button they pressed. A section with nothing to answer puts them on its heading.
+  // Focus mode has its own first question.
+  async function showSectionStart() {
+    await nextTick();
+    if (isFocusMode.value) return;
+    const controls = Array.from(document.querySelectorAll("[data-question-card]"), (card) => answerControl(card) || card.querySelector("button:not([disabled])"));
+    const target = controls.find(Boolean) || document.getElementById("section_heading");
+    target?.focus({ preventScroll: true });
+    // after the focus: a card scrolls itself to the top on focus, which hides the section's name
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    revealInPage(target);
+  }
+
   // The draft is saved after the move: the save reads the section index as it starts, and a draft
   // saved before it would reopen on the section the surveyor has left (#155).
   function handlePrevSection() {
-    prevSection();
+    goToPreviousSection();
     scheduleDraftSaveAndSync();
   }
 
   function handleNextSection() {
-    const ok = nextSection();
+    const ok = goToNextSection();
     scheduleDraftSaveAndSync();
     if (!ok) {
       scrollToFirstPendingQuestion();
@@ -724,6 +814,9 @@ export function useSurveyApp() {
     try {
       await saveOfflineRecord();
       isSubmitted.value = true;
+      // back to the survey's first entry, so Back from the success screen leaves it
+      if (sectionStep > 0) window.history.go(-sectionStep);
+      sectionStep = 0;
     } catch (err) {
       console.error("Failed to submit survey:", err);
       submissionError.value = __("The interview could not be saved on this device. Storage may be full. Please try again.");
@@ -823,6 +916,10 @@ export function useSurveyApp() {
   // The entry's own route; one with none (a link from outside the app) is read from its path
   const onPopState = async (event) => {
     const route = routeFromState(event.state) || routeFromPath(window.location.pathname);
+    if (route.draftId && route.draftId === currentDraftId.value && activeTemplate.value) {
+      if (!isSubmitted.value) return showSectionEntry(route);
+      if (!route.step) return; // submitForm went back to the first entry
+    }
     if (await showRoute(route)) showSurveyStart();
   };
 

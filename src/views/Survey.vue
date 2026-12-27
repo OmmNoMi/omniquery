@@ -30,6 +30,7 @@
           :notApplicable="item.questions && item.questions.every(q => !s.isQuestionVisible(q))"
           @update-response="({ code, value }) => s.setResponse(code, value)"
           @answered="s.onQuestionAnswered($event)"
+          @next="s.goToNextQuestion($event)"
         />
         <MatrixQuestionCard
           v-else-if="item.type === 'matrix'"

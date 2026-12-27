@@ -73,3 +73,21 @@ class TestPortalPageBoot(unittest.TestCase):
 				html, _booted = self.render_as("Guest", app_path)
 				self.assertEqual(booted(html, name), HOSTILE_ID)
 				self.assertNotIn("</script><script>alert", html)
+
+	def test_scrolling_changes_numbers_only_when_the_setting_is_on(self):
+		def marked():
+			html, _booted = self.render_as("Guest")
+			return "data-scroll-changes-numbers" in html[: html.index("<head>")]
+
+		saved = frappe.db.get_singles_dict("OmniQuery Settings").get("scroll_changes_numbers")
+		try:
+			for value, expected in ((1, True), (0, False)):
+				frappe.db.set_single_value("OmniQuery Settings", "scroll_changes_numbers", value)
+				self.assertEqual(marked(), expected)
+			# a site that has not saved, or not migrated, the setting has it off
+			frappe.db.delete("Singles", {"doctype": "OmniQuery Settings", "field": "scroll_changes_numbers"})
+			self.assertFalse(marked())
+		finally:
+			# rendering commits, so put it back by hand
+			frappe.db.set_single_value("OmniQuery Settings", "scroll_changes_numbers", saved or 0)
+			frappe.db.commit()

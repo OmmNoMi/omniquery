@@ -45,6 +45,7 @@
         :key="q.question_code"
         :id="'qc_' + q.question_code"
         :data-subquestion-code="q.question_code"
+        @keydown="onRowKeydown($event, q)"
         class="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition border-l-4"
         :class="[
           focusedQuestionCode === q.question_code
@@ -109,7 +110,7 @@
             </Button>
           </div>
 
-          <!-- Numeric Stepper / Input -->
+          <!-- Numeric Stepper / Input: the box is the row's one Tab stop, as in a matrix cell -->
           <div
             v-else-if="isNumericQuestion(q)"
             class="flex items-center gap-1.5 justify-end"
@@ -118,13 +119,18 @@
               variant="outline"
               size="md"
               :icon="Minus"
-              :label="__('Decrease')"
+              :label="`${__('Decrease')}: ${getCleanSubLabel(q)}`"
+              tabindex="-1"
               @click="stepNumber(q.question_code, -1)"
             />
             <TextInput
               type="number"
+              :aria-labelledby="'sub_label_' + q.question_code"
+              :aria-invalid="Boolean(validationErrors[q.question_code])"
+              :aria-errormessage="validationErrors[q.question_code] ? 'sub_err_' + q.question_code : undefined"
               :modelValue="responses[q.question_code]"
-              @update:modelValue="(val) => onUpdateValue(q.question_code, val)"
+              @update:modelValue="(val) => setValue(q.question_code, val)"
+              enterkeyhint="next"
               :placeholder="__('0')"
               size="md"
               variant="outline"
@@ -134,7 +140,8 @@
               variant="outline"
               size="md"
               :icon="Plus"
-              :label="__('Increase')"
+              :label="`${__('Increase')}: ${getCleanSubLabel(q)}`"
+              tabindex="-1"
               @click="stepNumber(q.question_code, 1)"
             />
           </div>
@@ -148,7 +155,8 @@
               :aria-invalid="Boolean(validationErrors[q.question_code])"
               :aria-errormessage="validationErrors[q.question_code] ? 'sub_err_' + q.question_code : undefined"
               :modelValue="responses[q.question_code]"
-              @update:modelValue="(val) => onUpdateValue(q.question_code, val)"
+              @update:modelValue="(val) => setValue(q.question_code, val)"
+              enterkeyhint="next"
               :placeholder="isPhoneQuestion(q) ? __('Enter 10-digit mobile number') : __('Enter value')"
               size="md"
               variant="outline"
@@ -195,6 +203,7 @@ import { useRevealInPage } from "../../composables/useRevealInPage";
 import { choiceOptions, choicesWaitMessage, dependsOnQuestion, hasOptions, parentAnswer } from "../../utils/cascadingOptions";
 import { choiceGroupState } from "../../utils/choiceGroup";
 import { isAnswered } from "../../utils/responsePayload";
+import { stepOfKey } from "../../utils/numberStep";
 import { isPhoneQuestion } from "../../utils/phone";
 import { errorText } from "../../utils/requiredMessage";
 import { splitQuestionNumber } from "../../utils/questionLayout";
@@ -223,7 +232,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["update-response", "answered"]);
+const emit = defineEmits(["update-response", "answered", "next"]);
 const { __, getOptionLabel, getQuestionLabel } = useTranslation();
 
 const answeredCount = computed(() => props.group.questions.filter((q) => isAnswered(props.responses[q.question_code])).length);
@@ -310,51 +319,67 @@ function onChoiceKeydown(e, q, optIdx, options) {
     const nextIdx = (optIdx + 1) % options.length;
     const nextOpt = options[nextIdx];
     optionButton(q.question_code, nextIdx)?.focus({ preventScroll: true });
-    onUpdateValue(q.question_code, nextOpt.value);
+    setValue(q.question_code, nextOpt.value);
   } else if (e.key === "ArrowLeft") {
     e.preventDefault();
     e.stopPropagation();
     const prevIdx = (optIdx - 1 + options.length) % options.length;
     const prevOpt = options[prevIdx];
     optionButton(q.question_code, prevIdx)?.focus({ preventScroll: true });
-    onUpdateValue(q.question_code, prevOpt.value);
-  } else if (["ArrowDown", "ArrowUp"].includes(e.key)) {
-    const qList = props.group.questions || [];
-    const curQIdx = qList.findIndex((item) => item.question_code === q.question_code);
-    if (curQIdx !== -1) {
-      const nextQIdx = e.key === "ArrowDown" ? curQIdx + 1 : curQIdx - 1;
-      if (nextQIdx >= 0 && nextQIdx < qList.length) {
-        e.preventDefault();
-        e.stopPropagation();
-        const nextQ = qList[nextQIdx];
-        focusedQuestionCode.value = nextQ.question_code;
-        // Focus selected or first option in target row
-        const targetOpts = getQuestionOptions(nextQ);
-        const selIdx = targetOpts.findIndex((o) => o.value === props.responses[nextQ.question_code]);
-        const focusIdx = selIdx >= 0 ? selIdx : 0;
-        const targetBtn = optionButton(nextQ.question_code, focusIdx);
-        if (targetBtn) {
-          targetBtn.focus({ preventScroll: true });
-          revealInPage(targetBtn);
-        }
-      }
-    }
-  } else if (e.key === " " || e.key === "Enter") {
+    setValue(q.question_code, prevOpt.value);
+  } else if (e.key === " ") {
     e.preventDefault();
     e.stopPropagation();
     onUpdateValue(q.question_code, options[optIdx].value);
   }
 }
 
-function onUpdateValue(code, val) {
+// Up and Down move between the rows, whatever each row asks for, and Enter moves on: to the next row,
+// then the next question (goToNextQuestion). A number box would otherwise change its number on Up/Down;
+// Left and Right do that, as its − and + do.
+function onRowKeydown(e, q) {
+  if (["ArrowDown", "ArrowUp"].includes(e.key)) {
+    e.preventDefault();
+    e.stopPropagation();
+    moveToRow(props.group.questions.indexOf(q), e.key === "ArrowDown" ? 1 : -1);
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    e.stopPropagation();
+    emit("next", q);
+  } else if (isNumericQuestion(q) && stepOfKey(e)) {
+    e.preventDefault();
+    e.stopPropagation();
+    stepNumber(q.question_code, stepOfKey(e));
+  }
+}
+
+// to the row's one Tab stop, past a row that has none yet (a Block still waiting on its District)
+function moveToRow(from, step) {
+  for (let i = from + step; props.group.questions[i]; i += step) {
+    const row = document.getElementById("qc_" + props.group.questions[i].question_code);
+    const control = row?.querySelector("input, [role=radio][tabindex='0']");
+    if (!control) continue;
+    control.focus({ preventScroll: true });
+    revealInPage(control);
+    return;
+  }
+}
+
+// Typing, stepping and arrowing through choices only set the answer: "answered" moves the surveyor on,
+// which after the first digit of 12 would put the 2 in the next row
+function setValue(code, val) {
   emit("update-response", { code, value: val });
+}
+
+function onUpdateValue(code, val) {
+  setValue(code, val);
   emit("answered", { code, value: val });
 }
 
 function stepNumber(code, delta) {
   const current = Number(props.responses[code]) || 0;
   const nextVal = Math.max(0, current + delta);
-  onUpdateValue(code, nextVal);
+  setValue(code, nextVal);
 }
 
 const cardRef = ref(null);
