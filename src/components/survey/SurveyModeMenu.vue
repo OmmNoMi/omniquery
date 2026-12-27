@@ -37,7 +37,7 @@
         align="center"
         :side-offset="6"
         @close-auto-focus="onCloseAutoFocus"
-        class="dropdown-content z-50 w-64 rounded-6 bg-surface-elevation-2 p-1.5 shadow-2xl ring-1 ring-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+        class="z-50 w-64 rounded-6 bg-surface-elevation-2 p-1.5 shadow-2xl ring-1 ring-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
       >
         <DropdownMenuLabel class="flex h-7 items-center px-2 text-sm-medium text-ink-gray-5">
           {{ __("Survey options") }}

@@ -1,14 +1,15 @@
 <template>
   <!-- its height is --app-header-height (main.css), which every sticky element below it uses as its top -->
-  <header class="sticky top-0 z-40 h-[var(--app-header-height)] bg-[#d0ded3] dark:bg-[#142019] border-b border-[#b8cdbf] dark:border-[#1f3026] shadow-xs">
-    <div class="max-w-3xl mx-auto px-3 sm:px-4 h-full flex items-center justify-between">
+  <header class="sticky top-0 z-40 h-[var(--app-header-height)] app-bar border-b">
+    <div class="app-bar-content h-full">
       <!-- Left: Back Chevron & OmniQuery Wordmark -->
       <div class="flex items-center gap-2 shrink-0">
         <!-- Home / Exit Form Button (when in survey) -->
         <Button
           v-if="showBack"
           @click="$emit('exit')"
-          class="w-8 h-8 rounded-full flex items-center justify-center bg-[#e6efe8] dark:bg-[#1c2c22] hover:bg-white dark:hover:bg-[#253a2d] active:scale-95 text-slate-800 dark:text-emerald-100 border border-[#b8cdbf] dark:border-[#2a4033] transition"
+          v-bind="barButtonProps()"
+          class="!w-8 !h-8 !px-0 rounded-full active:scale-95"
           :label="__('Return to Home')"
           :title="__('Return to Home')"
         >
@@ -28,7 +29,7 @@
           <img
             :src="'/assets/omniquery/icons/desktop_icons/solid/omniquery.svg'"
             alt=""
-            class="w-7 h-7 rounded-6 shadow-xs"
+            class="w-7 h-7 rounded-6"
           />
           <span class="font-extrabold text-base text-slate-900 dark:text-white tracking-tight">OmniQuery</span>
         </a>
@@ -39,7 +40,7 @@
         <!-- Chip 1: Overall Progress in Percentage -->
         <div
           v-if="showBack && !hasNoQuestions"
-          class="px-2.5 py-1 rounded-full text-xs-bold bg-[#e6efe8] dark:bg-[#1c2c22] border border-[#b8cdbf] dark:border-[#2a4033] text-slate-800 dark:text-emerald-100 flex items-center gap-1 shadow-2xs select-none"
+          class="app-bar-chip flex items-center gap-1 rounded-full px-2.5 py-1 text-xs-bold select-none"
           :title="__('Overall Form Progress')"
         >
           <span class="text-[11px] font-mono font-black text-emerald-700 dark:text-emerald-300">{{ progressPercent }}%</span>
@@ -49,12 +50,13 @@
         <Button
           v-if="!isGuest && pendingWALCount > 0"
           @click="$emit('open-wal')"
-          class="px-2.5 py-1 rounded-full text-xs-bold bg-[#fffbeb] dark:bg-amber-950/70 border border-amber-300 dark:border-amber-600 text-amber-900 dark:text-amber-200 flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-95 transition select-none hover:bg-amber-100 dark:hover:bg-amber-900/60"
+          v-bind="barButtonProps('warning')"
+          class="rounded-full select-none active:scale-95"
           :title="`${pendingWALCount} ${__('Pending Offline Responses')} - ${__('Click to view & sync')}`"
           :label="`${pendingWALCount} ${__('Pending Offline Responses')}`"
         >
           <Zap class="w-3.5 h-3.5 leading-none" />
-          <span class=" text-xs-bold leading-none text-amber-900 dark:text-amber-200">{{ pendingWALCount }}</span>
+          <span class="text-xs-bold leading-none">{{ pendingWALCount }}</span>
         </Button>
 
         <!-- Chip 2: Microphone Recording Button (only for logged-in surveyors filling a survey) -->
@@ -62,19 +64,15 @@
           v-if="canRecord && !isGuest"
           ref="micRef"
           @click="$emit('toggle-audio')"
-          class="relative w-8 h-8 rounded-full flex items-center justify-center transition active:scale-95 shadow-2xs cursor-pointer"
-          :class="[
-            isRecording && !isAudioPaused
-              ? 'bg-white dark:bg-[#1c2c22] text-slate-800 dark:text-white border border-[#b8cdbf] dark:border-[#2a4033] hover:bg-slate-50'
-              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800'
-          ]"
+          v-bind="barButtonProps(isRecording && !isAudioPaused ? undefined : 'danger')"
+          class="relative !w-8 !h-8 !px-0 rounded-full active:scale-95"
           :title="isRecording && !isAudioPaused ? __('Mute microphone') : __('Unmute / record microphone')"
           :label="isRecording && !isAudioPaused ? __('Mute microphone') : __('Unmute / record microphone')"
         >
           <!-- Mic Active Icon -->
           <svg
             v-if="isRecording && !isAudioPaused"
-            class="w-4 h-4 text-slate-700 dark:text-white"
+            class="w-4 h-4"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -88,7 +86,7 @@
           <!-- Mic Muted Icon -->
           <svg
             v-else
-            class="w-4 h-4 text-rose-600 dark:text-rose-400"
+            class="w-4 h-4"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -104,26 +102,27 @@
           <!-- Red Recording Dot -->
           <span
             v-if="isRecording && !isAudioPaused"
-            class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#d0ded3] dark:border-[#142019] bg-rose-600 animate-pulse"
+            class="app-bar-dot bg-rose-600 animate-pulse"
             :title="__('Recording Live')"
           />
           <span
             v-else
-            class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#d0ded3] dark:border-[#142019] bg-slate-400"
+            class="app-bar-dot bg-slate-400"
             :title="__('Muted')"
           />
         </Button>
 
         <!-- Guest Login Button -->
-        <a
+        <Button
           v-if="isGuest"
           href="/login?redirect-to=/omniquery"
-          class="px-3.5 py-1.5 rounded-7 bg-slate-900 hover:bg-slate-800 text-white text-xs-bold flex items-center gap-1.5 shadow-xs transition active:scale-95 no-underline"
+          target="_self"
+          variant="solid"
+          size="md"
+          :iconLeft="KeyRound"
+          :label="__('Login')"
           :title="__('Sign in with your OmniQuery surveyor or admin account')"
-        >
-          <KeyRound class="w-3.5 h-3.5" />
-          <span>{{ __('Login') }}</span>
-        </a>
+        />
 
         <!-- User Avatar Icon with Live Green Dot (Logged-in surveyor only) -->
         <Button
@@ -139,7 +138,7 @@
           <!-- Green Dot Indicator Positioned on the User Icon -->
           <span
             :class="[
-              'absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#d0ded3] dark:border-[#142019]',
+              'app-bar-dot',
               isOnline ? 'bg-emerald-500' : 'bg-amber-400'
             ]"
             :title="isOnline ? 'Online' : 'Offline'"
@@ -148,7 +147,7 @@
           <!-- Pending WAL Alert Badge -->
           <span
             v-if="pendingWALCount > 0"
-            class="absolute -top-1 -right-1 w-4 h-4 bg-amber-400 text-slate-950 text-[10px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs"
+            class="absolute -top-1 -right-1 w-4 h-4 bg-amber-400 text-slate-950 text-[10px] font-black rounded-full flex items-center justify-center animate-pulse"
           >
             !
           </span>
@@ -235,6 +234,7 @@ import { unrefElement } from "@vueuse/core";
 import { Button, Dialog, TabButtons } from "frappe-ui";
 import { DialogDescription, DialogTitle } from "reka-ui";
 import { Zap, KeyRound, Globe, Languages, Palette, Sun, Moon, Monitor, LayoutGrid, ChevronDown, Package, X } from "lucide-vue-next";
+import { barButtonProps } from "../../utils/brandButton";
 import { useTranslation } from "../../composables/useTranslation";
 import { useUserRoles } from "../../composables/useUserRoles";
 import { useSession } from "../../composables/useSession";

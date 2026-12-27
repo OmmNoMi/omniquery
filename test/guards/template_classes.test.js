@@ -29,23 +29,7 @@ const MARKERS = /^(?:group|peer)(?:\/[\w-]+)?$/;
 
 // The dead classes each file has today, by name and count: #145 tracks fixing them (and ROADMAP.md).
 // New code adds none, a class can't be swapped for another one, and a fixed class comes off the list.
-export const DEAD_CLASS_ALLOWLIST = {
-  "src/App.vue": { "shadow-xs": 1 },
-  "src/components/common/FRangeSlider.vue": { "shadow-inner": 1, "shadow-xs": 1 },
-  "src/components/dashboard/FilledFormsModal.vue": { "animate-fade-in": 2, "rounded-3xl": 1, "shadow-2xs": 1, "shadow-xs": 3 },
-  "src/components/dashboard/ProjectHeaderCard.vue": { "shadow-xs": 1 },
-  "src/components/dashboard/SurveyorDashboard.vue": { "shadow-2xs": 5, "shadow-xs": 4 },
-  "src/components/header/CompactHeader.vue": { "shadow-2xs": 3, "shadow-xs": 4 },
-  "src/components/project/ProjectPage.vue": { "animate-fade-in": 1, "rounded-3xl": 2, "shadow-xs": 2 },
-  "src/components/project/ProjectSurveyList.vue": { "rounded-3xl": 2 },
-  "src/components/survey/GroupedQuestionCard.vue": { "shadow-2xs": 5, "shadow-xs": 2 },
-  "src/components/survey/MatrixQuestionCard.vue": { "shadow-2xs": 5, "shadow-xs": 2 },
-  "src/components/survey/QuestionCard.vue": { "shadow-2xs": 4, "shadow-xs": 1 },
-  "src/components/survey/SectionCard.vue": { "pb-safe": 1, "shadow-2xs": 1, "shadow-xs": 1 },
-  "src/components/survey/SurveyModeMenu.vue": { "dropdown-content": 1 },
-  "src/views/Catalog.vue": { "shadow-2xs": 1, "shadow-xs": 2 },
-  "src/views/Success.vue": { "shadow-2xs": 1, "shadow-xs": 1 },
-};
+export const DEAD_CLASS_ALLOWLIST = {};
 
 // Class names in a .vue file's template that `known` doesn't have: ["shadow-xs", ...]
 export function deadClasses(source, known) {

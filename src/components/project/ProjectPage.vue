@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-4 animate-fade-in pb-12">
+  <div class="space-y-4 pb-12">
     <!-- 1. Top Navigation Bar & Breadcrumb -->
     <div class="flex items-center justify-between gap-3 pt-1">
       <Button
@@ -11,29 +11,26 @@
       />
 
       <div class="flex items-center gap-2">
-        <span
-          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs-bold border"
-          :class="isOnline ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300' : 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'"
-        >
-          <span class="w-2 h-2 rounded-full" :class="isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'" />
-          <span>{{ isOnline ? __('Online') : __('Offline Mode') }}</span>
-        </span>
+        <Badge v-bind="pillProps(isOnline ? 'green' : 'amber')">
+          <template #prefix><span class="w-2 h-2 rounded-full" :class="isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'" /></template>
+          {{ isOnline ? __('Online') : __('Offline Mode') }}
+        </Badge>
       </div>
     </div>
 
     <!-- 2. Hero Project Card (Frappe New-Age Software Aesthetic) -->
-    <div class="p-5 sm:p-7 rounded-3xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs border border-slate-200/90 dark:border-slate-800 relative space-y-4 min-w-0">
+    <div data-project-header class="card p-5 sm:p-7 relative space-y-4 min-w-0">
       <!-- Top Row Badges -->
       <div class="flex items-center justify-between gap-2 flex-wrap min-w-0">
         <div class="flex items-center gap-2 flex-wrap min-w-0">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs-bold font-mono shrink-0">
-            <Landmark class="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-            <span>{{ projectMeta.name || projectId }}</span>
-          </span>
+          <Badge v-bind="pillProps('green')" class="font-mono shrink-0">
+            <template #prefix><Landmark /></template>
+            {{ projectMeta.name || projectId }}
+          </Badge>
           <!-- the project's own status, sent with its templates, so the badge does not change on load (#16) -->
-          <span v-if="projectMeta.status" class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs-bold border border-slate-200 dark:border-slate-700 shrink-0">
+          <Badge v-if="projectMeta.status" v-bind="pillProps('gray')" class="shrink-0">
             {{ __(projectMeta.status) }}
-          </span>
+          </Badge>
         </div>
 
         <!-- the workspace's title only, never its raw id (#16) -->
@@ -45,7 +42,7 @@
 
       <!-- Project Title & Subtitle -->
       <div class="space-y-1 min-w-0">
-        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight break-words">
+        <h1 class="text-2xl sm:text-3xl sm:font-black lg:text-4xl lg:font-black font-black text-slate-900 dark:text-white tracking-tight leading-tight break-words">
           {{ projectTitle }}
         </h1>
         <p v-if="projectMeta.grantor_organization" class="text-xs-semibold sm:text-sm-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
@@ -60,7 +57,7 @@
       </p>
 
       <!-- Key Metadata Pills Row -->
-      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap text-xs min-w-0">
+      <div class="pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3 flex-wrap text-xs min-w-0">
         <div class="flex items-center gap-4 flex-wrap text-slate-600 dark:text-slate-300">
           <div class="flex items-center gap-1.5 font-bold">
             <ClipboardList class="w-3.5 h-3.5 text-emerald-600" />
@@ -74,23 +71,28 @@
 
         <!-- the project's helpline, shown once: a number to call and an address to write to (#17) -->
         <div v-if="hasHelpline" class="flex items-center gap-2 flex-wrap min-w-0">
-          <a
+          <Button
             v-if="projectMeta.helpline_phone"
             :href="'tel:' + projectMeta.helpline_phone"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-7 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs-bold transition shadow-xs cursor-pointer shrink-0 no-underline"
+            target="_self"
+            v-bind="primaryButtonProps"
+            size="md"
+            :iconLeft="Phone"
           >
-            <Phone class="w-3.5 h-3.5" />
-            <span>{{ __('Supervisor Helpline') }}</span>
+            {{ __('Supervisor Helpline') }}
             <span class="font-mono">{{ projectMeta.helpline_phone }}</span>
-          </a>
-          <a
+          </Button>
+          <Button
             v-if="projectSupportEmail"
             :href="'mailto:' + projectSupportEmail"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-7 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-xs-bold transition cursor-pointer min-w-0 no-underline"
+            target="_self"
+            v-bind="softButtonProps"
+            size="md"
+            class="min-w-0 max-w-full"
+            :iconLeft="Mail"
           >
-            <Mail class="w-3.5 h-3.5 shrink-0" />
-            <span class="break-all">{{ projectSupportEmail }}</span>
-          </a>
+            <span class="block truncate" :title="projectSupportEmail">{{ projectSupportEmail }}</span>
+          </Button>
         </div>
       </div>
     </div>
@@ -109,7 +111,7 @@
     >
       <template #tab-panel="{ tab }">
         <ProjectSurveyList v-if="tab.value === 'surveys'" v-bind="surveyList" />
-        <div v-else class="p-5 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div v-else class="card p-5 sm:p-6 space-y-4">
           <div class="flex items-center gap-2 text-slate-800 dark:text-slate-100 font-extrabold text-sm">
             <Scroll class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>{{ __('Standard Operating Procedures') }}</span>
@@ -126,9 +128,11 @@
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
-import { Button, Tabs, call } from "frappe-ui";
+import { Badge, Button, Tabs, call } from "frappe-ui";
 import { ArrowLeft, Landmark, Building2, ClipboardList, ShieldCheck, Phone, Mail, Scroll } from "lucide-vue-next";
 import ProjectSurveyList from "./ProjectSurveyList.vue";
+import { primaryButtonProps, softButtonProps } from "../../utils/brandButton";
+import { pillProps } from "../../utils/pill";
 import { useTranslation } from "../../composables/useTranslation";
 import { useRevealInPage } from "../../composables/useRevealInPage";
 import { projectHelp } from "../../utils/projectHelp";

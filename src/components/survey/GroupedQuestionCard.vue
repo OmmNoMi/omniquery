@@ -9,30 +9,21 @@
     :style="{ '--card-header-height': `${cardHeaderHeight}px` }"
     @focusin="onFocusIn"
     @focusout="onFocusOut"
-    :class="[
-      'p-4 sm:p-5 rounded-8 border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 cursor-default',
-      hasGroupError
-        ? 'bg-rose-50/30 dark:bg-rose-950/20 border-rose-300 dark:border-rose-700 border-l-4 border-l-rose-500 shadow-xs ring-1 ring-rose-500/20'
-        : isFocused
-          ? 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 border-l-4 border-l-emerald-600 dark:border-l-emerald-500 shadow-md ring-1 ring-emerald-500/10'
-          : isGroupCompleted
-            ? 'bg-[#edf3ef] dark:bg-[#18251f] border-[#d2dfd6] dark:border-[#27382e] shadow-2xs'
-            : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700'
-    ]"
+    :class="questionCardClass({ error: hasGroupError, focused: isFocused, completed: isGroupCompleted })"
   >
     <!-- Group Header (Pinned / Sticky during scroll so user always knows the main question) -->
-    <div ref="cardHeader" data-card-header class="sticky top-[var(--app-header-height)] z-20 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 mb-3 p-4 sm:p-5 rounded-t-8 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-2 flex-wrap shadow-xs">
+    <div ref="cardHeader" data-card-header class="question-card-header sticky top-[var(--app-header-height)] z-20">
       <div class="flex items-start gap-2.5 min-w-0 flex-1">
         <!-- Question Number / Group Badge -->
         <span
           v-if="parsedGroupMeta.number"
-          class="px-2 py-0.5 rounded-5 text-xs-bold font-mono shrink-0 mt-0.5 border border-slate-200 dark:border-slate-700 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shadow-2xs inline-flex items-center"
+          class="question-number"
         >
           <span>{{ parsedGroupMeta.number }}</span>
         </span>
 
         <div>
-          <h3 class="text-base-bold sm:text-lg-bold text-slate-900 dark:text-white leading-snug">
+          <h3 class="question-title">
             {{ parsedGroupMeta.text }}
           </h3>
           <p v-if="group.description" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -42,13 +33,13 @@
       </div>
 
       <!-- Item Counter Pill -->
-      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
+      <Badge v-bind="pillProps('gray')" class="shrink-0">
         {{ answeredCount }} / {{ group.questions.length }} {{ __('filled') }}
-      </span>
+      </Badge>
     </div>
 
     <!-- Unified Table / Grid Layout -->
-    <div class="rounded-7 border border-slate-200 dark:border-slate-700/80 overflow-hidden bg-slate-50/50 dark:bg-slate-800/40 divide-y divide-slate-200 dark:divide-slate-700/70">
+    <div class="inset-box overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/70">
       <div
         v-for="q in group.questions"
         :key="q.question_code"
@@ -57,8 +48,8 @@
         class="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition border-l-4"
         :class="[
           focusedQuestionCode === q.question_code
-            ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-l-emerald-600 shadow-2xs'
-            : 'border-l-transparent hover:bg-white/60 dark:hover:bg-slate-800/80'
+            ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-l-emerald-600'
+            : 'border-l-transparent hover:bg-white dark:hover:bg-slate-800'
         ]"
       >
         <!-- Sub-Question Label -->
@@ -69,7 +60,7 @@
               :class="[
                 'w-5 h-5 rounded-5 text-[11px] font-mono font-bold flex items-center justify-center shrink-0 transition',
                 focusedQuestionCode === q.question_code
-                  ? 'bg-emerald-600 text-white shadow-2xs'
+                  ? 'bg-emerald-600 text-white'
                   : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
               ]"
             >
@@ -169,29 +160,23 @@
     </div>
 
     <!-- Card Footer: Left = Type (Table), Right = Status Badge -->
-    <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+    <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100 dark:border-slate-700">
       <!-- Input Type Badge (Bottom-Left) -->
-      <span class="inline-flex items-center px-2 py-0.5 rounded-5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shrink-0">
+      <Badge v-bind="pillProps('gray')" class="shrink-0">
         {{ __('Table') }}
-      </span>
+      </Badge>
 
       <!-- Bottom-Right Status Badge -->
       <div class="min-h-[22px] flex items-center">
         <!-- Not Applicable Badge -->
-        <span
-          v-if="notApplicable"
-          class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 px-2.5 py-0.5 rounded-full"
-        >
-          <Ban class="w-3.5 h-3.5" />
-          <span>{{ __('Not Applicable') }}</span>
-        </span>
-        <span
-          v-else-if="isGroupCompleted && !isInputFocused"
-          class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/50 px-2.5 py-0.5 rounded-full"
-        >
-          <Check class="w-3.5 h-3.5" />
-          <span>{{ __('All items filled') }}</span>
-        </span>
+        <Badge v-if="notApplicable" v-bind="pillProps('gray')">
+          <template #prefix><Ban /></template>
+          {{ __('Not Applicable') }}
+        </Badge>
+        <Badge v-else-if="isGroupCompleted && !isInputFocused" v-bind="pillProps('green')">
+          <template #prefix><Check /></template>
+          {{ __('All items filled') }}
+        </Badge>
       </div>
     </div>
   </div>
@@ -200,9 +185,11 @@
 <script setup>
 import { computed, ref, useTemplateRef } from "vue";
 import { unrefElement, useElementSize } from "@vueuse/core";
-import { Button, TextInput } from "frappe-ui";
+import { Badge, Button, TextInput } from "frappe-ui";
 import { Check, Ban, Minus, Plus } from "lucide-vue-next";
 import { choiceButtonProps } from "../../utils/choiceButton";
+import { pillProps } from "../../utils/pill";
+import { questionCardClass } from "../../utils/questionCard";
 import { useTranslation } from "../../composables/useTranslation";
 import { useRevealInPage } from "../../composables/useRevealInPage";
 import { choiceOptions, choicesWaitMessage, dependsOnQuestion, hasOptions, parentAnswer } from "../../utils/cascadingOptions";

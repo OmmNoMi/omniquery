@@ -15,18 +15,7 @@
     @touchend="onTouchEnd"
     @touchcancel="onTouchCancel"
     @contextmenu.prevent="openConfigModal"
-    :class="[
-      'p-4 sm:p-5 rounded-8 border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 cursor-default',
-      notApplicable
-        ? 'bg-slate-50/70 dark:bg-slate-900/60 border-dashed border-slate-300 dark:border-slate-700 opacity-75'
-        : errorMessage
-          ? 'bg-rose-50/30 dark:bg-rose-950/20 border-rose-300 dark:border-rose-700 border-l-4 border-l-rose-500 shadow-xs ring-1 ring-rose-500/20'
-          : isFocused
-            ? 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 border-l-4 border-l-emerald-600 dark:border-l-emerald-500 shadow-md ring-1 ring-emerald-500/10'
-            : isCompleted
-              ? 'bg-[#edf3ef] dark:bg-[#18251f] border-[#d2dfd6] dark:border-[#27382e] shadow-2xs'
-              : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700'
-    ]"
+    :class="questionCardClass({ notApplicable, error: errorMessage, focused: isFocused, completed: isCompleted })"
   >
     <ParentGridCard :grid="parentQuestion" />
 
@@ -36,7 +25,7 @@
         <!-- Question Number Badge -->
         <span
           v-if="parsedQuestionMeta.number"
-          class="px-2 py-0.5 rounded-5 text-xs-bold font-mono shrink-0 mt-0.5 border border-slate-200 dark:border-slate-700 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shadow-2xs inline-flex items-center"
+          class="question-number"
         >
           <span>{{ parsedQuestionMeta.number }}</span>
         </span>
@@ -44,7 +33,7 @@
         <label
           :id="'q_label_' + question.question_code"
           :for="'q_input_' + question.question_code"
-          class="text-base-bold sm:text-lg-bold text-slate-900 dark:text-white leading-snug cursor-pointer"
+          class="question-title cursor-pointer"
         >
           {{ parsedQuestionMeta.text }}
           <span v-if="question.is_mandatory" class="text-rose-500 font-extrabold ml-0.5" aria-hidden="true">*</span>
@@ -181,7 +170,7 @@
               @keydown.space.prevent="onOptionSpace(option.value)"
               @keydown="onOptionKeydown($event, index)"
               v-bind="choiceButtonProps(isOptionSelected(option.value))"
-              class="w-full !h-auto !justify-start text-left px-3 py-3 sm:px-3.5 sm:py-3.5 rounded-7 gap-3 group active:scale-[0.98] shadow-2xs"
+              class="w-full !h-auto !justify-start text-left px-3 py-3 sm:px-3.5 sm:py-3.5 rounded-7 gap-3 group active:scale-[0.98]"
             >
               <!-- Left: Shape Indicator with Keyboard Hint (1, 2, 3...) INSIDE. In Button's prefix slot:
                    its default slot is a truncating span, which would stack the indicator above the text -->
@@ -253,7 +242,7 @@
         <!-- frappe-ui's Alert is the live region (role="alert"); Retry GPS below asks again -->
         <Alert v-if="gpsAlert" theme="red" :title="gpsAlert.title" :description="gpsAlert.description" />
         <div role="status">
-          <p v-if="hasFix" class="flex items-center gap-1.5 rounded-7 border border-emerald-200 bg-emerald-50 p-3 text-sm-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+          <p v-if="hasFix" class="flex items-center gap-1.5 tint-green p-3 text-sm-semibold text-emerald-900 dark:text-emerald-200">
             <Check class="size-4 shrink-0" aria-hidden="true" />
             <span>{{ __('Location captured') }}: {{ formatFix(modelValue) }}</span>
           </p>
@@ -358,28 +347,24 @@
     <!-- Card Footer: Status Badge (Right). While the surveyor types, the badge is hidden but keeps its
          room: a row that came on leaving the field pushed the next card down under the finger, and
          the tap that left the field was lost. -->
-    <div v-if="cardStatus === 'not-applicable' || cardStatus === 'answered'" class="flex items-center justify-end mt-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+    <div v-if="cardStatus === 'not-applicable' || cardStatus === 'answered'" class="flex items-center justify-end mt-3 pt-2 border-t border-slate-100 dark:border-slate-700">
       <!-- Status Badge (Bottom-Right) -->
       <div class="min-h-[22px] flex items-center">
         <!-- Not Applicable Badge -->
-        <span
+        <Badge
           v-if="cardStatus === 'not-applicable'"
-          class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 px-2.5 py-0.5 rounded-full"
           :title="__('Skipped due to condition on another question')"
+          v-bind="pillProps('gray')"
         >
-          <Ban class="w-3.5 h-3.5" />
-          <span>{{ __('Not Applicable') }}</span>
-        </span>
+          <template #prefix><Ban /></template>
+          {{ __('Not Applicable') }}
+        </Badge>
 
         <!-- Answered Badge -->
-        <span
-          v-else
-          :class="{ invisible: isInputFocused }"
-          class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/50 px-2.5 py-0.5 rounded-full"
-        >
-          <Check class="w-3.5 h-3.5" />
-          <span>{{ __('Answered') }}</span>
-        </span>
+        <Badge v-else :class="{ invisible: isInputFocused }" v-bind="pillProps('green')">
+          <template #prefix><Check /></template>
+          {{ __('Answered') }}
+        </Badge>
       </div>
     </div>
 
@@ -391,12 +376,12 @@
         </DialogDescription>
         <!-- Question Title & Description -->
         <div>
-          <h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug">
+          <h3 class="text-base sm:text-lg sm:font-black font-black text-slate-900 dark:text-white leading-snug">
             {{ questionLabel }}
           </h3>
           <p
             v-if="questionDescription"
-            class="mt-2 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-7 border border-slate-200/60 dark:border-slate-800 leading-relaxed flex items-start gap-1.5"
+            class="mt-2 text-xs text-slate-600 dark:text-slate-400 inset-box p-3 leading-relaxed flex items-start gap-1.5"
           >
             <Info class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
             <span>{{ questionDescription }}</span>
@@ -404,7 +389,7 @@
         </div>
 
         <!-- Display Format Switcher (Choice Control) -->
-        <div v-if="isChoiceControl && !isSwitchControl" class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-8 border border-slate-200/70 dark:border-slate-700/60 space-y-2.5">
+        <div v-if="isChoiceControl && !isSwitchControl" class="inset-box p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <div class="text-xs-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
@@ -415,9 +400,9 @@
                 {{ __('Choose how options appear on your screen') }}
               </div>
             </div>
-            <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 px-2.5 py-0.5 rounded-full">
+            <Badge v-bind="pillProps('green')">
               {{ __('Default:') }} {{ templateDefaultModeLabel }}
-            </span>
+            </Badge>
           </div>
           <TabButtons
             :aria-labelledby="`q_cfg_${question.question_code}_display_style`"
@@ -431,7 +416,7 @@
         </div>
 
         <!-- Range Format Switcher (Buttons vs Slider) -->
-        <div v-if="isRangeControl" class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-8 border border-slate-200/70 dark:border-slate-700/60 space-y-2">
+        <div v-if="isRangeControl" class="inset-box p-3.5 space-y-2">
           <div>
             <div class="text-xs-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
               <Sliders class="w-3.5 h-3.5 text-slate-500" />
@@ -453,7 +438,7 @@
         </div>
 
         <!-- Technical Question Specifications -->
-        <div class="rounded-8 border border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 overflow-hidden divide-y divide-slate-200/60 dark:divide-slate-800 text-xs">
+        <div class="inset-box overflow-hidden divide-y divide-slate-200/60 dark:divide-slate-800 text-xs">
           <div class="flex items-center justify-between px-3.5 py-2.5">
             <span class="text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
               <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="9"></line><line x1="9" y1="13" x2="15" y2="13"></line><line x1="9" y1="17" x2="13" y2="17"></line></svg>
@@ -511,7 +496,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from "vue";
 import { unrefElement } from "@vueuse/core";
-import { Alert, Button, Dialog, TabButtons, Textarea, TextInput } from "frappe-ui";
+import { Alert, Badge, Button, Dialog, TabButtons, Textarea, TextInput } from "frappe-ui";
 import { DialogDescription } from "reka-ui";
 import {
   X,
@@ -535,6 +520,8 @@ import FCombobox from "../common/FCombobox.vue";
 import FRangeSlider from "../common/FRangeSlider.vue";
 import ParentGridCard from "./ParentGridCard.vue";
 import { choiceButtonProps } from "../../utils/choiceButton";
+import { pillProps } from "../../utils/pill";
+import { questionCardClass } from "../../utils/questionCard";
 import { primaryButtonProps } from "../../utils/brandButton";
 import { formatFix, isFix, isLocationQuestion } from "../../utils/location";
 import { choiceGroupState } from "../../utils/choiceGroup";

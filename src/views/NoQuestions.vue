@@ -1,12 +1,12 @@
 <template>
-  <div class="p-6 sm:p-8 text-center bg-white dark:bg-slate-900 rounded-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+  <div class="p-6 sm:p-8 card text-center space-y-4">
     <div>
       <p class="text-xs-semibold sm:text-sm-semibold text-slate-600 dark:text-slate-400">{{ s.headerTitle }}</p>
       <!-- the section heading's id: a survey that opens puts focus here (showSurveyStart, #20) -->
       <h2
         id="section_heading"
         tabindex="-1"
-        class="mt-1 text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug rounded-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+        class="mt-1 text-lg sm:text-2xl sm:font-extrabold font-extrabold text-slate-900 dark:text-white leading-snug rounded-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
       >
         {{ s.__('This survey has no questions yet') }}
       </h2>

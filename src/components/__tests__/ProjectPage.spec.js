@@ -7,7 +7,6 @@ const { call } = vi.hoisted(() => ({ call: vi.fn() }));
 // frappe-ui's own Tabs, so the tests drive its real tablist, roving tabindex and arrow keys (#17)
 vi.mock("frappe-ui", async (importOriginal) => ({
   ...(await importOriginal()),
-  Button: { name: "Button", props: ["label"], emits: ["click"], template: "<button @click=\"$emit('click')\"><slot>{{ label }}</slot></button>" },
   call,
 }));
 
@@ -54,7 +53,7 @@ describe("ProjectPage help (#14, #51)", () => {
     expect(wrapper.text()).toContain("Baseline");
     expect(wrapper.html()).not.toMatch(/tel:|mailto:|1800/);
     // and no empty helpline box, which would still take a gap in the header
-    const emptyBoxes = wrapper.find(".rounded-3xl").findAll("div").filter((d) => d.element.childElementCount === 0 && !d.text());
+    const emptyBoxes = wrapper.find("[data-project-header]").findAll("div").filter((d) => d.element.childElementCount === 0 && !d.text());
     expect(emptyBoxes.map((d) => d.html())).toEqual([]);
   });
 
@@ -198,7 +197,7 @@ describe("ProjectPage surveys (#15)", () => {
 
 describe("ProjectPage header (#16)", () => {
   const WORKSPACE = "WS-SAMPLE";
-  const headerCard = (wrapper) => wrapper.find(".rounded-3xl").text();
+  const headerCard = (wrapper) => wrapper.find("[data-project-header]").text();
   // get_project_details still on its way, so the header shows what the cached templates know
   function pendingDetails() {
     let resolve;

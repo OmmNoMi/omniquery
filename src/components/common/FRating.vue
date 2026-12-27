@@ -32,10 +32,10 @@
       <Button
         v-if="modelValue"
         @click="clear"
-        class="ml-2 text-xs-medium text-slate-500 hover:text-slate-700 underline"
-      >
-        {{ __('Clear') }}
-      </Button>
+        variant="ghost"
+        class="ml-2"
+        :label="__('Clear')"
+      />
     </div>
     <div v-if="modelValue" class="text-sm-semibold text-amber-700">
       {{ verbalLabel }}

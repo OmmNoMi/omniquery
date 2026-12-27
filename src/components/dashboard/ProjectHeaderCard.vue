@@ -58,7 +58,7 @@
           v-for="(proj, idx) in projectList"
           :key="proj.id"
           :data-project-index="idx"
-          class="snap-start shrink-0 w-full min-w-0 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-8 p-4 sm:p-5 shadow-xs border border-slate-200/90 dark:border-slate-800 relative space-y-3 transition-all duration-200"
+          class="snap-start shrink-0 w-full min-w-0 card p-4 sm:p-5 relative space-y-3 transition-all duration-200"
           :class="[
             projectList.length > 1 ? 'px-8 sm:px-12' : '',
             selectedProject === proj.id || (selectedProject === 'ALL' && idx === 0)
@@ -69,23 +69,23 @@
           <!-- Top Row: Active Badge & Workspace Context -->
           <div class="flex items-center justify-between gap-2 flex-wrap min-w-0">
             <div class="flex items-center gap-1.5 min-w-0 flex-1">
-              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">
-                <Landmark class="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
-                <span>{{ __('Active Project') }}</span>
-              </span>
+              <Badge v-bind="pillProps('green')" class="shrink-0">
+                <template #prefix><Landmark /></template>
+                {{ __('Active Project') }}
+              </Badge>
               <span v-if="proj.showWorkspace" class="text-xs-medium text-slate-500 dark:text-slate-400 truncate min-w-0">
                 · {{ proj.workspace_title }}
               </span>
             </div>
 
-            <div v-if="projectList.length > 1" class="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-5 border border-emerald-200 dark:border-emerald-800 shrink-0">
+            <Badge v-if="projectList.length > 1" v-bind="pillProps('green')" class="font-mono shrink-0">
               {{ idx + 1 }} / {{ projectList.length }}
-            </div>
+            </Badge>
           </div>
 
           <!-- Project Title & Grantor Organization -->
           <div class="space-y-1 min-w-0">
-            <h1 class="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-snug break-words">
+            <h1 class="text-base sm:text-lg sm:font-black font-black text-slate-900 dark:text-white tracking-tight leading-snug break-words">
               {{ proj.project_name }}
               <span v-if="proj.showId" class="text-xs-medium font-mono text-slate-500 dark:text-slate-400">{{ proj.id }}</span>
             </h1>
@@ -129,7 +129,7 @@
           </div>
 
           <!-- Bottom Action Row: On-Card Interactive Switcher + Training Materials -->
-          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap min-w-0">
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap min-w-0">
             <!-- Carousel Switcher Controls directly on Card -->
             <div v-if="projectList.length > 1" class="flex items-center gap-1.5">
               <Button
@@ -189,8 +189,9 @@
 
 <script setup>
 import { computed, ref, onMounted, nextTick } from "vue";
-import { Button } from "frappe-ui";
+import { Badge, Button } from "frappe-ui";
 import { Landmark, ClipboardList, Download, BookOpen, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-vue-next";
+import { pillProps } from "../../utils/pill";
 import { useTranslation } from "../../composables/useTranslation";
 import { templatesOfProject } from "../../utils/projectTemplates";
 import { addsFact, textKey } from "../../utils/text";

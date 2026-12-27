@@ -26,10 +26,7 @@ import { contrastRatio, themeColour } from "./contrast";
 const appDir = path.resolve(__dirname, "../..");
 const rel = (file) => path.relative(appDir, file);
 
-export const BUTTON_COLOR_ALLOWLIST = {
-  "src/components/common/FRating.vue": 1,
-  "src/components/header/CompactHeader.vue": 3,
-};
+export const BUTTON_COLOR_ALLOWLIST = {};
 
 const PALETTE =
   "white|black|transparent|current|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|surface|ink|outline";
@@ -176,7 +173,7 @@ describe("A selected answer choice reads in sunlight", () => {
 // dark rule lies over the light one, as in the browser. A disabled Button keeps frappe-ui's look.
 export function brandButtonColours(css, name, dark = false) {
   const body = (selector) => css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.():]/g, "\\$&")}\\s*\\{([^}]*)\\}`))?.[1] || "";
-  const base = `button.${name}:not(:disabled)`;
+  const base = `:is(button, a).${name}:not(:disabled)`;
   const bodies = (suffix) => [body(base + suffix), dark ? body(`.dark ${base}${suffix}`) : ""];
   const prop = (rules, key) => themeColour(rules.map((r) => r.match(new RegExp(`(?:^|[;\\s])${key}:\\s*([^;]+);`))?.[1]).filter(Boolean).pop());
   const rest = bodies("");
@@ -194,7 +191,7 @@ describe("OmniQuery's green buttons read in light and dark", () => {
   });
 
   it("keeps the focus ring off the solid green button, where it would not show", () => {
-    const rule = css.match(/\nbutton\.button-primary:focus-visible\s*\{([^}]*)\}/)?.[1] || "";
+    const rule = css.match(/\n:is\(button, a\)\.button-primary:focus-visible\s*\{([^}]*)\}/)?.[1] || "";
     expect(rule).toMatch(/outline: 2px solid var\(--outline-gray-3\)/);
     expect(rule).toMatch(/outline-offset: [2-9]px/);
   });

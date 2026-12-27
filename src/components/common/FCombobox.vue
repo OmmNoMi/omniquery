@@ -41,7 +41,7 @@
     <!-- Dropdown Popover Panel -->
     <div
       v-if="isOpen"
-      class="absolute left-0 right-0 z-50 mt-1.5 rounded-8 shadow-2xl border p-2 transition-all bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+      class="absolute left-0 right-0 z-50 mt-1.5 card shadow-2xl p-2 text-slate-900 dark:text-white"
       role="listbox"
       :aria-multiselectable="multiple ? 'true' : 'false'"
     >

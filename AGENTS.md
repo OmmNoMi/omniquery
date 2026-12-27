@@ -252,6 +252,15 @@ cost real time to learn. Add to it when you learn something new.
   on frappe-ui's controls, define a look once as a class in `src/styles/main.css` and apply it through a
   helper: `primaryButtonProps` (green, a card's main action) and `softButtonProps` (pale green) from
   `src/utils/brandButton.js`, `choiceButtonProps` for an answer choice.
+  Cards are `.card`, `.inset-box` and `.tint-*`; a status pill is a Badge with `pillProps(tone)`; a
+  question's card takes `questionCardClass(state)`; header buttons take `barButtonProps`.
+  `test/guards/looks.test.js` fails on one written out by hand in a template.
+- frappe-ui's text sizes set a weight too: write `font-bold sm:text-lg sm:font-bold`, or a wide screen
+  shows the heading in regular weight.
+- Don't run `run-tests` and `run-ui-tests` on one site at the same time: both insert records, and they fail
+  with `QueryDeadlockError` on `tabseries`.
+- `@apply bg-white` copies every rule that mentions `.bg-white`, `!important` ones too. Write a dark-mode
+  fix for a utility as `html.dark [class~="bg-white"]`, or it also overrides our own looks.
 - `Button` defaults to `variant: 'subtle'`, `theme: 'gray'`, whose `bg-surface-gray-2` and
   `text-ink-gray-8` win over custom `bg-*`/`text-*` classes. Pick the look with `variant`
   (solid, subtle, outline, ghost), `size` and the `icon`/`iconLeft`/`iconRight` props, not colour classes.

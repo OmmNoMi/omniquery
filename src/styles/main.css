@@ -88,6 +88,96 @@ body {
   box-sizing: border-box;
 }
 
+/* Our surfaces, each defined here once and used by name in the templates. They sit in the components
+   layer, so a template can still add its own padding, hover or layout utilities. Keep colours out of
+   the templates: a new look belongs here. test/guards/looks.test.js checks it. */
+@layer components {
+  /* the white card every screen is built from */
+  .card {
+    @apply rounded-8 border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800;
+  }
+  /* a card that opens something when it is tapped */
+  .card-link {
+    @apply transition hover:border-emerald-400 hover:shadow-md dark:hover:border-emerald-600;
+  }
+  /* a quieter box inside a card */
+  .inset-box {
+    @apply rounded-7 border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900;
+  }
+  /* a coloured box: green done, amber waiting, red needs a person, blue for information */
+  .tint-green {
+    @apply rounded-7 border border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40;
+  }
+  .tint-amber {
+    @apply rounded-7 border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40;
+  }
+  .tint-red {
+    @apply rounded-7 border border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40;
+  }
+  .tint-blue {
+    @apply rounded-7 border border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-900/30;
+  }
+  /* a number on the dashboard that opens its list; add a tint or .inset-box for its colour */
+  .stat-tile {
+    @apply min-w-0 cursor-pointer select-none space-y-1 p-3 text-left transition hover:shadow-md active:scale-[0.98] sm:p-3.5;
+  }
+
+  /* A question's card. Its state class comes from questionCardClass (src/utils/questionCard.js). */
+  .question-card {
+    @apply cursor-default rounded-8 border p-4 transition-all duration-150 sm:p-5;
+  }
+  .question-card-idle {
+    @apply border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-600;
+  }
+  .question-card-focused {
+    @apply border-slate-300 bg-white shadow-md ring-1 ring-emerald-500/10 dark:border-slate-600 dark:bg-slate-800;
+  }
+  .question-card-completed {
+    @apply border-[#d2dfd6] bg-[#edf3ef] dark:border-[#27382e] dark:bg-[#18251f];
+  }
+  .question-card-error {
+    @apply border-l-4 border-rose-300 border-l-rose-500 bg-rose-50/30 ring-1 ring-rose-500/20 dark:border-rose-700 dark:border-l-rose-500 dark:bg-rose-950/20;
+  }
+  .question-card-not-applicable {
+    @apply border-dashed border-slate-300 bg-slate-50/70 opacity-75 dark:border-slate-700 dark:bg-slate-900/60;
+  }
+  /* a green left edge: the section you are in, the question you are on. After the states above, whose border colour it replaces. */
+  .card-current {
+    @apply border-l-4 border-l-emerald-600 dark:border-l-emerald-500;
+  }
+
+  /* the title row of a grouped or matrix card, which sticks under the page header */
+  .question-card-header {
+    @apply -mx-4 -mt-4 mb-3 flex flex-wrap items-start justify-between gap-2 rounded-t-8 border-b border-slate-200 bg-white/95 p-4 backdrop-blur-md dark:border-slate-700 dark:bg-slate-800/95 sm:-mx-5 sm:-mt-5 sm:p-5;
+  }
+  .question-title {
+    @apply text-base-bold leading-snug text-slate-900 dark:text-white sm:text-lg-bold;
+  }
+  .question-number {
+    @apply mt-0.5 inline-flex shrink-0 items-center rounded-5 border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-xs-bold text-slate-700 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200;
+  }
+
+  /* The sage bar across the top and the bottom of the app. Its content keeps to the page's column:
+     the same width and gutters as <main> in App.vue. */
+  .app-bar {
+    @apply border-[#b8cdbf] bg-[#d0ded3] dark:border-[#1f3026] dark:bg-[#142019];
+  }
+  .app-bar-content {
+    @apply mx-auto flex w-full max-w-3xl items-center justify-between px-3 sm:px-6;
+  }
+  .app-bar-chip {
+    @apply border border-[#b8cdbf] bg-[#e6efe8] text-slate-800 dark:border-[#2a4033] dark:bg-[#1c2c22] dark:text-emerald-100;
+  }
+  /* a status dot on a round button in the bar, cut out with the bar's own colour */
+  .app-bar-dot {
+    @apply absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#d0ded3] dark:border-[#142019];
+  }
+  /* clears the phone's home indicator */
+  .app-bar-bottom {
+    padding-bottom: max(0.625rem, env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* A strip that scrolls sideways without drawing a scrollbar: the project carousel (which has arrow
    buttons) and the project tab strip (#142). Touch and trackpad scrolling still work. A utility, so variants
    reach it (`[&>[role=tablist]]:no-scrollbar`). test/guards/template_classes.test.js fails on a class
@@ -170,36 +260,146 @@ button.choice-selected:is(:hover, :active) {
 }
 
 /* Our green Button looks (src/utils/brandButton.js), over frappe-ui's solid and outline variants.
+   A Button with an href is a link, hence the a.
    A disabled or loading Button keeps frappe-ui's own gray. White on emerald-600 is 3.8:1, so the
    green starts at 700. */
-button.button-primary:not(:disabled) {
+:is(button, a).button-primary:not(:disabled) {
   background-color: theme("colors.emerald.700");
   color: theme("colors.white");
 }
-button.button-primary:not(:disabled):is(:hover, :active) {
+:is(button, a).button-primary:not(:disabled):is(:hover, :active) {
   background-color: theme("colors.emerald.800");
 }
 /* a green ring touching a green button cannot be seen, so it stands off it */
-button.button-primary:focus-visible {
+:is(button, a).button-primary:focus-visible {
   outline: 2px solid var(--outline-gray-3);
   outline-offset: 2px;
   box-shadow: none;
 }
-button.button-soft:not(:disabled) {
+:is(button, a).button-soft:not(:disabled) {
   background-color: theme("colors.emerald.50");
   border-color: theme("colors.emerald.600");
   color: theme("colors.emerald.800");
 }
-button.button-soft:not(:disabled):is(:hover, :active) {
+:is(button, a).button-soft:not(:disabled):is(:hover, :active) {
   background-color: theme("colors.emerald.100");
 }
-.dark button.button-soft:not(:disabled) {
+.dark :is(button, a).button-soft:not(:disabled) {
   background-color: theme("colors.emerald.950");
   border-color: theme("colors.emerald.500");
   color: theme("colors.emerald.200");
 }
-.dark button.button-soft:not(:disabled):is(:hover, :active) {
+.dark :is(button, a).button-soft:not(:disabled):is(:hover, :active) {
   background-color: theme("colors.emerald.900");
+}
+
+/* Buttons that sit on the sage bar: the bar's chip, and an amber or red one when something needs
+   attention (barButtonProps in src/utils/brandButton.js). */
+button.button-bar:not(:disabled) {
+  background-color: #e6efe8;
+  border-color: #b8cdbf;
+  color: theme("colors.slate.800");
+}
+button.button-bar:not(:disabled):is(:hover, :active) {
+  background-color: theme("colors.white");
+}
+.dark button.button-bar:not(:disabled) {
+  background-color: #1c2c22;
+  border-color: #2a4033;
+  color: theme("colors.emerald.100");
+}
+.dark button.button-bar:not(:disabled):is(:hover, :active) {
+  background-color: #253a2d;
+}
+button.button-bar-warning:not(:disabled) {
+  background-color: theme("colors.amber.50");
+  border-color: theme("colors.amber.300");
+  color: theme("colors.amber.900");
+}
+button.button-bar-warning:not(:disabled):is(:hover, :active) {
+  background-color: theme("colors.amber.100");
+}
+.dark button.button-bar-warning:not(:disabled) {
+  background-color: theme("colors.amber.950");
+  border-color: theme("colors.amber.600");
+  color: theme("colors.amber.200");
+}
+.dark button.button-bar-warning:not(:disabled):is(:hover, :active) {
+  background-color: theme("colors.amber.900");
+}
+button.button-bar-danger:not(:disabled) {
+  background-color: theme("colors.rose.50");
+  border-color: theme("colors.rose.300");
+  color: theme("colors.rose.700");
+}
+button.button-bar-danger:not(:disabled):is(:hover, :active) {
+  background-color: theme("colors.rose.100");
+}
+.dark button.button-bar-danger:not(:disabled) {
+  background-color: theme("colors.rose.950");
+  border-color: theme("colors.rose.800");
+  color: theme("colors.rose.300");
+}
+.dark button.button-bar-danger:not(:disabled):is(:hover, :active) {
+  background-color: theme("colors.rose.900");
+}
+
+/* Status pills (pillProps in src/utils/pill.js): frappe-ui's Badge in our colours. Outside the
+   components layer, because Badge brings its own colour utilities. */
+.pill {
+  border-width: 1px;
+  padding-inline: 0.5rem;
+  font-weight: 700;
+}
+.pill-green {
+  background-color: theme("colors.emerald.50");
+  border-color: theme("colors.emerald.200");
+  color: theme("colors.emerald.800");
+}
+.pill-amber {
+  background-color: theme("colors.amber.50");
+  border-color: theme("colors.amber.200");
+  color: theme("colors.amber.800");
+}
+.pill-red {
+  background-color: theme("colors.rose.50");
+  border-color: theme("colors.rose.200");
+  color: theme("colors.rose.700");
+}
+.pill-blue {
+  background-color: theme("colors.blue.50");
+  border-color: theme("colors.blue.200");
+  color: theme("colors.blue.700");
+}
+.pill-gray {
+  background-color: theme("colors.slate.100");
+  border-color: theme("colors.slate.200");
+  color: theme("colors.slate.700");
+}
+.dark .pill-green {
+  background-color: theme("colors.emerald.950");
+  border-color: theme("colors.emerald.800");
+  color: theme("colors.emerald.300");
+}
+.dark .pill-amber {
+  background-color: theme("colors.amber.950");
+  border-color: theme("colors.amber.800");
+  color: theme("colors.amber.300");
+}
+.dark .pill-red {
+  background-color: theme("colors.rose.950");
+  border-color: theme("colors.rose.800");
+  color: theme("colors.rose.300");
+}
+.dark .pill-blue {
+  background-color: theme("colors.blue.900");
+  border-color: theme("colors.blue.800");
+  color: theme("colors.blue.200");
+}
+.dark .pill-gray {
+  background-color: theme("colors.slate.700");
+  border-color: theme("colors.slate.600");
+  color: theme("colors.slate.200");
 }
 
 /* Scoped Typography Scale: Only scales survey question text, labels, inputs and options without resizing UI wrappers */
@@ -232,38 +432,61 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Dark Mode Theme Invariants */
+/* frappe-ui's dark surfaces and lines are neutral grays, which look like another app's next to our
+   slate. These are the same steps in slate, so its Buttons, menus, dialogs and fields match our cards.
+   gray-2 to gray-4, a quiet Button's face, are lighter than frappe-ui's to show on a slate-800 card. */
+[data-theme="dark"] {
+  --surface-base: oklch(0.205 0.041 265);
+  --surface-gray-1: oklch(0.239 0.041 263);
+  --surface-gray-2: oklch(0.341 0.043 258);
+  --surface-gray-3: oklch(0.379 0.044 257);
+  --surface-gray-4: oklch(0.418 0.044 257);
+  --surface-gray-5: oklch(0.457 0.043 257);
+  --surface-elevation-1: oklch(0.239 0.041 263);
+  --surface-elevation-2: oklch(0.26 0.041 261);
+  --surface-elevation-3: oklch(0.341 0.043 258);
+  --outline-base: oklch(0.205 0.041 265);
+  --outline-gray-1: oklch(0.26 0.041 261);
+  --outline-gray-2: oklch(0.341 0.043 258);
+  --outline-gray-3: oklch(0.379 0.044 257);
+  --outline-gray-4: oklch(0.457 0.043 257);
+  --outline-elevation-1: oklch(0.281 0.041 260);
+  --outline-elevation-2: oklch(0.341 0.043 258);
+}
+
+/* Dark Mode Theme Invariants, for the light utilities templates still use. [class~=] and not .bg-white:
+   @apply copies every rule of a class it uses, so our looks above would get these !important colours. */
 html.dark body {
   background-color: #0b1120;
   color: #f8fafc;
 }
 
-html.dark .bg-slate-100 {
+html.dark [class~="bg-slate-100"] {
   background-color: #0b1120 !important;
 }
 
-html.dark .bg-white {
+html.dark [class~="bg-white"] {
   background-color: #1e293b !important;
   color: #f8fafc !important;
   border-color: #334155 !important;
 }
 
-html.dark .text-slate-900,
-html.dark .text-slate-800 {
+html.dark [class~="text-slate-900"],
+html.dark [class~="text-slate-800"] {
   color: #f8fafc !important;
 }
 
-html.dark .text-slate-700,
-html.dark .text-slate-600 {
+html.dark [class~="text-slate-700"],
+html.dark [class~="text-slate-600"] {
   color: #cbd5e1 !important;
 }
 
-html.dark .text-slate-500 {
+html.dark [class~="text-slate-500"] {
   color: #94a3b8 !important;
 }
 
-html.dark .border-slate-200,
-html.dark .border-slate-300 {
+html.dark [class~="border-slate-200"],
+html.dark [class~="border-slate-300"] {
   border-color: #334155 !important;
 }
 
@@ -275,7 +498,7 @@ html.dark textarea {
   border-color: #475569 !important;
 }
 
-html.dark .bg-slate-50 {
+html.dark [class~="bg-slate-50"] {
   background-color: #1e293b !important;
   border-color: #334155 !important;
 }
