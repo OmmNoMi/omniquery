@@ -30,6 +30,9 @@ export async function removeSurvey(api, projectName, templateTitle) {
     const { data: responses } = await api.get_list("OmniQuery Response", ["name", "docstatus"], [["survey_template", "=", t.name]]);
     for (const r of responses) {
       if (r.docstatus === 1) await api.call("frappe.client.cancel", { doctype: "OmniQuery Response", name: r.name });
+      // a submitted interview has an audit log that links to it
+      const { data: logs } = await api.get_list("OmniQuery Sync Audit Log", ["name"], [["survey_response", "=", r.name]]);
+      for (const log of logs) await api.remove_doc("OmniQuery Sync Audit Log", log.name);
       await api.remove_doc("OmniQuery Response", r.name);
     }
     if (t.docstatus === 1) await api.call("frappe.client.cancel", { doctype: "OmniQuery Template", name: t.name });

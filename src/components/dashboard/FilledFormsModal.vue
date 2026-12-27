@@ -281,7 +281,7 @@
                   </span>
                 </div>
                 <p class="text-[11px] text-rose-800/90 dark:text-rose-300 font-mono">
-                  {{ resp.quarantine_reason || __('Multiple sync failures. Please check survey values before retrying.') }}
+                  {{ __(resp.quarantine_reason) || __('Multiple sync failures. Please check survey values before retrying.') }}
                 </p>
                 <div class="pt-1 flex items-center gap-2">
                   <Button

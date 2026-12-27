@@ -1,14 +1,17 @@
 <template>
   <div class="p-6 sm:p-8 card text-center space-y-4">
-    <div class="w-16 h-16 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto text-4xl-bold">
+    <div v-if="s.submissionRefusal" class="w-16 h-16 tint-red rounded-full flex items-center justify-center mx-auto">
+      <AlertTriangle class="w-8 h-8 text-rose-700 dark:text-rose-400" />
+    </div>
+    <div v-else class="w-16 h-16 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto text-4xl-bold">
       <Check class="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
     </div>
     <div>
       <h2 class="text-2xl sm:text-3xl sm:font-extrabold font-extrabold text-slate-900 dark:text-white">
-        {{ s.isGuest ? __('Thank you') : __('Survey submitted') }}
+        {{ s.submissionRefusal ? __('Interview not accepted') : s.isGuest ? __('Thank you') : __('Survey submitted') }}
       </h2>
       <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto mt-1">
-        {{ s.isGuest ? __('Thank you for taking the time to complete this survey. Your response has been submitted successfully.') : __('Response recorded successfully in offline queue.') }}
+        {{ s.submissionRefusal ? __('The server refused this interview. All the answers are still on this device.') : s.isGuest ? __('Thank you for taking the time to complete this survey. Your response has been submitted successfully.') : __('Response recorded successfully in offline queue.') }}
       </p>
     </div>
 
@@ -32,14 +35,21 @@
         <code class="font-mono text-xs sm:text-sm sm:font-extrabold font-extrabold text-emerald-700 dark:text-emerald-400 select-all tracking-tight break-all">
           {{ s.submittedResponseId || __('Generating...') }}
         </code>
-        <Badge v-bind="pillProps(s.isSubmissionSynced ? 'green' : 'amber')" class="shrink-0">
-          <template #prefix><component :is="s.isSubmissionSynced ? Check : Zap" /></template>
-          {{ s.isSubmissionSynced ? __('Synced') : __('Queued') }}
+        <Badge v-bind="pillProps(status.theme)" class="shrink-0">
+          <template #prefix><component :is="status.icon" /></template>
+          {{ status.label }}
         </Badge>
       </div>
 
+      <!-- Refused: a sync pass skips it until it is sent again from here or from Filled Forms -->
+      <Alert v-if="s.submissionRefusal" theme="red" :title="__('Why it was refused')" :description="__(s.submissionRefusal.reason) || __('The server gave no reason.')">
+        <template v-if="s.isOnline" #actions>
+          <Button v-bind="primaryButtonProps" size="md" :loading="s.isSyncingSubmission" :label="__('Send again')" @click="s.handleSyncSubmittedNow()" />
+        </template>
+      </Alert>
+
       <!-- Direct Sync Action if in offline queue -->
-      <div v-if="!s.isSubmissionSynced" class="flex items-center justify-between gap-2 tint-amber px-3 py-2 text-xs">
+      <div v-else-if="!s.isSubmissionSynced" class="flex items-center justify-between gap-2 tint-amber px-3 py-2 text-xs">
         <span class="text-amber-800 dark:text-amber-300 font-medium">
           {{ s.isOnline ? __('Waiting to upload to server') : __('Stored locally. Will auto-sync when online') }}
         </span>
@@ -84,8 +94,9 @@
 </template>
 
 <script setup>
-import { Badge, Button } from "frappe-ui";
-import { Check, ClipboardList, Plus, Zap } from "lucide-vue-next";
+import { computed } from "vue";
+import { Alert, Badge, Button } from "frappe-ui";
+import { AlertTriangle, Check, ClipboardList, Plus, Zap } from "lucide-vue-next";
 import { primaryButtonProps } from "../utils/brandButton";
 import { pillProps } from "../utils/pill";
 import { useTranslation } from "../composables/useTranslation";
@@ -93,4 +104,9 @@ import { useSurveySession } from "../composables/useSurveyApp";
 
 const s = useSurveySession();
 const { __ } = useTranslation();
+
+const status = computed(() => {
+  if (s.submissionRefusal) return { theme: "red", icon: AlertTriangle, label: __("Refused") };
+  return s.isSubmissionSynced ? { theme: "green", icon: Check, label: __("Synced") } : { theme: "amber", icon: Zap, label: __("Queued") };
+});
 </script>

@@ -410,6 +410,7 @@ export function createWAL() {
           status: entry.status,
           timestamp: entry.timestamp,
           attempts: entry.attempts || 0,
+          quarantine_reason: entry.quarantine_reason || entry.last_error || "",
           idempotency_key: payload.idempotency_key || entry.wal_id,
           survey_template: payload.survey_template || "",
           template_version: payload.template_version || 1,
