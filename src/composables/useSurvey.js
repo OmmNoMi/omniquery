@@ -273,13 +273,24 @@ export function useSurvey() {
     }
   }
 
+  // Each load takes the next number, so one that waited on the server can tell it is no longer wanted
+  let latestLoad = 0;
+  function cancelLoad() {
+    latestLoad++;
+  }
+
+  // Resolves to the survey, null when this device cannot get it, or undefined when the surveyor left
+  // or opened another survey meanwhile: a late answer then changes nothing on the page
   async function loadTemplate(surveyId, options = {}) {
     if (!surveyId) return null;
+    const load = ++latestLoad;
+    const abandoned = () => load !== latestLoad;
     const isStartNew = options === false || (typeof options === "object" && options.startNew);
     const targetDraftId = typeof options === "object" ? options.draftId : null;
 
     // 1. Instant offline retrieval from IndexedDB
     const cached = await getCachedTemplate(surveyId);
+    if (abandoned()) return undefined;
     if (cached) {
       activeTemplate.value = inDisplayOrder(cached);
       activeSectionIndex.value = 0;
@@ -294,14 +305,17 @@ export function useSurvey() {
           schema.template_name = schema.template_name || payload.template_name || surveyId;
           schema.title = schema.title || payload.title || surveyId;
           schema.response_title_format = schema.response_title_format || payload.response_title_format || "{respondent_name} - {village_gp} ({enterprise_name})";
-          activeTemplate.value = inDisplayOrder(schema);
-          activeSectionIndex.value = 0;
+          if (!abandoned()) {
+            activeTemplate.value = inDisplayOrder(schema);
+            activeSectionIndex.value = 0;
+          }
           await cacheTemplateLocally(surveyId, schema, payload);
         }
       } catch (e) {
         console.warn("Could not refresh remote schema, using local cache:", e);
       }
     }
+    if (abandoned()) return undefined;
 
     if (!isStartNew) {
       try {
@@ -322,6 +336,7 @@ export function useSurvey() {
             draft = matchingDrafts[0];
           }
         }
+        if (abandoned()) return undefined;
 
         if (draft && draft.responses && Object.keys(draft.responses).length > 0) {
           currentDraftId.value = draft.response_uid;
@@ -333,6 +348,7 @@ export function useSurvey() {
           activeSectionIndex.value = 0;
         }
       } catch (e) {
+        if (abandoned()) return undefined;
         currentDraftId.value = generateSurveyId();
         responses.value = {};
         activeSectionIndex.value = 0;
@@ -600,6 +616,7 @@ export function useSurvey() {
     loadActiveDrafts,
     loadAvailableTemplates,
     loadTemplate,
+    cancelLoad,
     saveDraftLocally,
     discardDraft,
     generateSurveyId,
