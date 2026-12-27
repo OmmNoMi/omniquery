@@ -42,6 +42,9 @@
         </template>
       </Alert>
 
+      <!-- The server will not take this draft, so the interview would be refused at the end as well -->
+      <Alert v-if="s.draftRefusalAlert" class="mb-4" theme="red" :title="s.draftRefusalAlert.title" :description="s.draftRefusalAlert.description" />
+
       <!-- The submit could not be stored on the device; the answers are still on screen (#32) -->
       <Alert v-if="s.submissionError" class="mb-4" theme="red" :title="s.__('Interview not saved')" :description="s.submissionError">
         <template #actions>

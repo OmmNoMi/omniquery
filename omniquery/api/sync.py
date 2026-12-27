@@ -333,13 +333,10 @@ def sync_draft(data=None):
 		or (idempotency_key if frappe.db.exists("OmniQuery Response", idempotency_key) else None)
 	)
 
-	user_roles = set(frappe.get_roles(current_user))
-	is_admin_or_mgr = "System Manager" in user_roles or "Administrator" in user_roles or current_user == "Administrator"
-
 	if doc_name:
-		existing_owner = frappe.db.get_value("OmniQuery Response", doc_name, "owner")
-		if existing_owner and existing_owner != current_user and not is_admin_or_mgr:
-			return {"status": "REJECTED", "error": "Unauthorized attempt to overwrite existing response owned by another user"}
+		if started_by_another(doc_name, current_user):
+			log_refusal(idempotency_key, STARTED_BY_ANOTHER, sub, template_name)
+			return {"status": "REJECTED", "error": STARTED_BY_ANOTHER}
 
 		resp_doc = frappe.get_doc("OmniQuery Response", doc_name)
 		if resp_doc.survey_status != "Draft":
@@ -434,6 +431,25 @@ def log_field_error(idempotency_key, error_message, raw_payload_str, fields):
 		frappe.db.commit()
 	except Exception:
 		frappe.log_error(f"Field Error Log write failed for {idempotency_key}", frappe.get_traceback())
+
+
+# the app shows this to the surveyor, and translates it (useTranslation.js)
+STARTED_BY_ANOTHER = "This interview was started under another sign-in, so the server cannot accept it from yours. Your answers are kept on this device. Ask your manager for help."
+
+
+def started_by_another(response, user):
+	"""Whether `response` belongs to someone else, so `user` may not write to it. Administrators may."""
+	owner = frappe.db.get_value("OmniQuery Response", response, "owner")
+	return bool(owner) and owner != user and user != "Administrator" and "System Manager" not in frappe.get_roles(user)
+
+
+def log_refusal(idempotency_key, reason, sub, template_name):
+	"""Tell managers about an interview refused to its sender. It goes in the Field Error Log, which only
+	adds rows: the Sync Audit Log has one row per key, and that one belongs to the response's owner."""
+	log_field_error(idempotency_key, reason, frappe.as_json(sub), {
+		"survey_template": template_name, "template_version": sub.get("template_version") or 1,
+		"surveyor": frappe.session.user,
+	})
 
 
 @frappe.whitelist(allow_guest=True)
@@ -533,11 +549,9 @@ def push_submissions(submissions, surveyor=None, raw_data=None):
 		)
 
 		if doc_name:
-			existing_owner = frappe.db.get_value("OmniQuery Response", doc_name, "owner")
-			user_roles = set(frappe.get_roles(current_user))
-			is_admin_or_mgr = "System Manager" in user_roles or "Administrator" in user_roles or current_user == "Administrator"
-			if existing_owner and existing_owner != current_user and not is_admin_or_mgr:
-				err_msg = "Unauthorized attempt to overwrite existing response owned by another user"
+			if started_by_another(doc_name, current_user):
+				err_msg = STARTED_BY_ANOTHER
+				log_refusal(idempotency_key, err_msg, sub, template_name)
 				results.append({"idempotency_key": reply_key, "status": "REJECTED", "error": err_msg})
 				continue
 

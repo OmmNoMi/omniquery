@@ -63,7 +63,7 @@ export function useSurveyApp() {
 
   const { __, getQuestionLabel, getSectionTitle, setSupportedLanguages } = useTranslation();
   const { textSize, cycleTextSize, setTextSize } = useTextScale();
-  const { isOnline, pendingWALCount, needsLogin, queueWAL, syncWAL, forceSyncAll, syncPendingAudio } = useWAL();
+  const { isOnline, pendingWALCount, quarantinedWALCount, needsLogin, queueWAL, syncWAL, forceSyncAll, syncPendingAudio, getWalQueueItems, retryQuarantinedEntry } = useWAL();
   const { gpsStatus, gpsReport, captureGPS, resetGPS } = useGPS();
   const { state: audioState, isRecording, isPaused: isAudioPaused, toggleAudio, stopRecording, discardAudio, saveAudioForResponse } = useAudioRecorder();
 
@@ -220,17 +220,38 @@ export function useSurveyApp() {
   const { start: resetCopiedCode } = useTimeoutFn(() => (hasCopiedCode.value = false), 2000, { immediate: false });
   const isSubmissionSynced = ref(false);
   const isSyncingSubmission = ref(false);
+  // the submitted interview's queue entry once it is held for review: { wal_id, reason }
+  const submissionRefusal = ref(null);
+
+  // What became of the submitted interview, from its own queue entry and row: a pass also sends other
+  // interviews, so its count says nothing about this one
+  async function readSubmissionState() {
+    const id = submittedResponseId.value;
+    if (!id) return;
+    const [row, items] = await Promise.all([db.responses.get(id), getWalQueueItems()]);
+    if (id !== submittedResponseId.value) return;
+    const entry = items.find((item) => item.idempotency_key === id);
+    isSubmissionSynced.value = !entry && row?.synced === SYNCED;
+    submissionRefusal.value = entry?.status === "quarantined" ? { wal_id: entry.wal_id, reason: entry.quarantine_reason } : null;
+  }
+
+  // the queue's own passes, and Retry Sync in Filled Forms, change it while the last page is open
+  watch([pendingWALCount, quarantinedWALCount], () => {
+    if (isSubmitted.value) readSubmissionState().catch((e) => console.warn("Could not read the submitted interview:", e));
+  });
 
   async function handleSyncSubmittedNow() {
     if (isSyncingSubmission.value || !isOnline.value) return;
     isSyncingSubmission.value = true;
     try {
-      const res = await syncWAL();
-      // a pass that finds the interview already sent counts 0, so the response's own row decides
-      const row = await db.responses.get(submittedResponseId.value);
-      if (res?.syncedCount > 0 || row?.synced === SYNCED) {
-        isSubmissionSynced.value = true;
+      // a pass sends only pending entries, so a refused interview has to go back in the queue first
+      if (submissionRefusal.value) await retryQuarantinedEntry(submissionRefusal.value.wal_id);
+      else await syncWAL();
+      await readSubmissionState();
+      if (isSubmissionSynced.value) {
         toast.success(__("Survey synced to server successfully!"));
+      } else if (submissionRefusal.value) {
+        toast.error(__("The server refused this interview again."));
       } else {
         toast.warning(__("Not uploaded yet. The interview is kept on this device and will be sent later."));
       }
@@ -513,6 +534,24 @@ export function useSurveyApp() {
 
   let draftSyncTimer = null;
   const isSyncingDraft = ref(false);
+  // the draft the server will not take: { id, reason }. Told while the survey is being filled, not
+  // only once it is submitted
+  const refusedDraft = ref(null);
+  const draftRefusalAlert = computed(() => {
+    if (!refusedDraft.value || isSubmitted.value || !activeTemplate.value || refusedDraft.value.id !== currentDraftId.value) return null;
+    return { title: __("The server is not accepting this interview"), description: __(refusedDraft.value.reason) };
+  });
+
+  // The alert is at the top of the page, so the first refusal also shows a toast where the surveyor is
+  function noteDraftReply(responseId, res) {
+    if (res?.status !== "REJECTED") {
+      if (refusedDraft.value?.id === responseId) refusedDraft.value = null;
+      return;
+    }
+    const isNew = refusedDraft.value?.id !== responseId;
+    refusedDraft.value = { id: responseId, reason: res.error || "" };
+    if (isNew && draftRefusalAlert.value) toast.error(draftRefusalAlert.value.title);
+  }
 
   // the survey on screen, or nothing once it is submitted
   function openDraft() {
@@ -531,6 +570,7 @@ export function useSurveyApp() {
     try {
       isSyncingDraft.value = true;
       const res = await syncCall("omniquery.api.sync.sync_draft", { draft: payload });
+      noteDraftReply(responseId, res);
       if (!draftStored(res)) {
         console.warn("Draft not stored on the server:", res);
         return false;
@@ -625,6 +665,8 @@ export function useSurveyApp() {
     const tmplName = activeTemplate.value.name || activeTemplate.value.template_name;
     const draftKey = currentDraftId.value || generateSurveyId();
     submittedResponseId.value = draftKey;
+    isSubmissionSynced.value = false;
+    submissionRefusal.value = null;
     submittedTimestamp.value = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
     const payload = buildResponsePayload({
@@ -658,17 +700,13 @@ export function useSurveyApp() {
     // throws when the queue cannot be written: submitForm then keeps the survey open (#32)
     await queueWAL("OmniQuery Response", payload, false);
     if (isOnline.value) {
-      const res = await syncWAL();
-      if (res && res.syncedCount > 0) {
-        isSubmissionSynced.value = true;
+      await syncWAL();
+      await readSubmissionState();
+      if (isSubmissionSynced.value) {
         // syncPendingAudio logs its own failures and leaves the audio queued
         await syncPendingAudio(draftKey);
         toast.success(__("Survey synced to server successfully!"));
-      } else {
-        isSubmissionSynced.value = false;
       }
-    } else {
-      isSubmissionSynced.value = false;
     }
   }
 
@@ -970,6 +1008,7 @@ export function useSurveyApp() {
     microphoneAlert,
     dismissMicrophoneAlert: discardAudio,
     sessionAlert,
+    draftRefusalAlert,
     signIn,
     submissionError,
     activeTemplate,
@@ -1010,6 +1049,7 @@ export function useSurveyApp() {
     hasCopiedCode,
     isSubmissionSynced,
     isSyncingSubmission,
+    submissionRefusal,
     progressPercent,
     displayQuestionItems,
     isFullForm,

@@ -5,6 +5,7 @@ import { effectScope, nextTick } from "vue";
 // What the surveyor sees when an interview cannot be stored (#32) or uploaded for a lost session
 // (#33). Only the server is faked, at frappe-ui's call(); the app, its views and IndexedDB are real.
 let batchPush;
+let draftReply;
 vi.mock("frappe-ui", async (importOriginal) => {
   const actual = await importOriginal();
   return {
@@ -12,6 +13,7 @@ vi.mock("frappe-ui", async (importOriginal) => {
     call: vi.fn(async (method, args) => {
       if (method === "omniquery.api.survey.get_bootstrap_data") return { is_unassigned: false, templates: [] };
       if (method === "omniquery.api.sync.batch_push") return batchPush(args.submissions);
+      if (method === "omniquery.api.sync.sync_draft") return draftReply;
       return {};
     }),
   };
@@ -47,6 +49,7 @@ describe("App alerts for an interview that did not get through", () => {
     useTranslation().setLanguage("en");
     await Promise.all([db.wal.clear(), db.responses.clear(), db.templates.clear()]);
     batchPush = vi.fn(async (subs) => ({ results: subs.map((s) => ({ idempotency_key: s.idempotency_key, status: "SUCCESS" })) }));
+    draftReply = { status: "SUCCESS" };
     window.history.replaceState({}, "", "/omniquery");
     window.scrollTo = vi.fn();
     wrapper = mount(App, { attachTo: document.body });
@@ -162,5 +165,82 @@ describe("App alerts for an interview that did not get through", () => {
 
     expect(s.isSubmitted).toBe(true);
     expect(text()).not.toContain("Session expired");
+  });
+
+  describe("an interview the server refuses", () => {
+    const REASON = "Started by someone else";
+    const refuse = (subs) => ({ results: subs.map((s) => ({ idempotency_key: s.idempotency_key, status: "REJECTED", error: REASON })) });
+
+    it("says so with the reason on the last page, and Send again sends that interview", async () => {
+      const s = await fillSurvey();
+      batchPush.mockImplementationOnce(async (subs) => refuse(subs));
+      await s.submitForm();
+      await vi.waitFor(() => expect(text()).toContain("Interview not accepted"));
+      expect(document.body.querySelector('[role="alert"]').textContent).toContain(REASON);
+      expect(text()).not.toContain("Queued");
+      expect(text()).not.toContain("Survey submitted");
+
+      batchPush.mockClear();
+      button("Send again").click();
+      await vi.waitFor(() => expect(text()).toContain("Synced"));
+      expect(batchPush.mock.calls[0][0].map((sub) => sub.idempotency_key)).toEqual(["OQS-TEST-SUBMIT"]);
+      expect(text()).not.toContain("Interview not accepted");
+      expect(await db.wal.count()).toBe(0);
+    });
+
+    it("stays refused, with the reason, when it is refused again", async () => {
+      const s = await fillSurvey();
+      batchPush.mockImplementation(async (subs) => refuse(subs));
+      await s.submitForm();
+      await s.handleSyncSubmittedNow();
+      await flushPromises();
+      expect(batchPush).toHaveBeenCalledTimes(2);
+      expect(s.submissionRefusal.reason).toBe(REASON);
+      expect(s.isSubmissionSynced).toBe(false);
+    });
+
+    it("is not called synced because another interview went in the same pass", async () => {
+      const s = await fillSurvey();
+      await db.wal.add({ wal_id: "other", status: "pending", attempts: 0, timestamp: "2026-12-27T00:00:00Z", payload_json: JSON.stringify({ idempotency_key: "OTHER", items: [] }) });
+      batchPush.mockImplementation(async (subs) => ({
+        results: subs.map((sub) => (sub.idempotency_key === "OTHER" ? { idempotency_key: "OTHER", status: "SUCCESS" } : refuse([sub]).results[0])),
+      }));
+      await s.submitForm();
+      expect(s.isSubmissionSynced).toBe(false);
+      expect(s.submissionRefusal.reason).toBe(REASON);
+    });
+
+    it("shows a refusal that a background pass meets while the last page is open", async () => {
+      const s = await fillSurvey();
+      batchPush.mockRejectedValueOnce(Object.assign(new Error("offline"), { status: 0 }));
+      await s.submitForm();
+      expect(s.submissionRefusal).toBe(null);
+      batchPush.mockImplementation(async (subs) => refuse(subs));
+      const scope = effectScope();
+      await scope.run(() => useWAL()).syncWAL();
+      scope.stop();
+      await vi.waitFor(() => expect(text()).toContain("Interview not accepted"));
+    });
+
+    it("is told while the survey is being filled, once, until the server takes the draft", async () => {
+      const error = vi.spyOn(toast, "error");
+      const s = await fillSurvey();
+      draftReply = { status: "REJECTED", error: REASON };
+      const alert = () => document.body.querySelector('main [role="alert"]')?.textContent || "";
+      const answer = async (value) => {
+        s.responses = { q_name: value };
+        await new Promise((resolve) => setTimeout(resolve, 1700)); // the save and draft pauses
+        await flushPromises();
+      };
+      await answer("Sunita D");
+      expect(alert()).toContain("The server is not accepting this interview");
+      expect(alert()).toContain(REASON);
+      await answer("Sunita De");
+      expect(error).toHaveBeenCalledTimes(1);
+
+      draftReply = { status: "SUCCESS" };
+      await answer("Sunita Devi");
+      expect(alert()).toBe("");
+    }, 10000);
   });
 });
