@@ -16,7 +16,7 @@
     @touchcancel="onTouchCancel"
     @contextmenu.prevent="openConfigModal"
     :class="[
-      'p-4 sm:p-5 rounded-2xl border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 cursor-default',
+      'p-4 sm:p-5 rounded-8 border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 cursor-default',
       notApplicable
         ? 'bg-slate-50/70 dark:bg-slate-900/60 border-dashed border-slate-300 dark:border-slate-700 opacity-75'
         : errorMessage
@@ -36,7 +36,7 @@
         <!-- Question Number Badge -->
         <span
           v-if="parsedQuestionMeta.number"
-          class="px-2 py-0.5 rounded-md text-xs font-mono font-bold shrink-0 mt-0.5 border border-slate-200 dark:border-slate-700 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shadow-2xs inline-flex items-center"
+          class="px-2 py-0.5 rounded-5 text-xs-bold font-mono shrink-0 mt-0.5 border border-slate-200 dark:border-slate-700 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shadow-2xs inline-flex items-center"
         >
           <span>{{ parsedQuestionMeta.number }}</span>
         </span>
@@ -44,7 +44,7 @@
         <label
           :id="'q_label_' + question.question_code"
           :for="'q_input_' + question.question_code"
-          class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug cursor-pointer"
+          class="text-base-bold sm:text-lg-bold text-slate-900 dark:text-white leading-snug cursor-pointer"
         >
           {{ parsedQuestionMeta.text }}
           <span v-if="question.is_mandatory" class="text-rose-500 font-extrabold ml-0.5" aria-hidden="true">*</span>
@@ -108,7 +108,7 @@
         <p
           v-if="choicesWait"
           data-choices-wait
-          class="flex items-start gap-2 rounded-lg border border-dashed border-outline-gray-2 bg-surface-gray-1 px-3 py-3 text-sm text-ink-gray-7"
+          class="flex items-start gap-2 rounded-6 border border-dashed border-outline-gray-2 bg-surface-gray-1 px-3 py-3 text-sm text-ink-gray-7"
         >
           <Info class="mt-0.5 size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
           <span>{{ choicesWait }}</span>
@@ -181,7 +181,7 @@
               @keydown.space.prevent="onOptionSpace(option.value)"
               @keydown="onOptionKeydown($event, index)"
               v-bind="choiceButtonProps(isOptionSelected(option.value))"
-              class="w-full !h-auto !justify-start text-left px-3 py-3 sm:px-3.5 sm:py-3.5 rounded-xl gap-3 group active:scale-[0.98] shadow-2xs"
+              class="w-full !h-auto !justify-start text-left px-3 py-3 sm:px-3.5 sm:py-3.5 rounded-7 gap-3 group active:scale-[0.98] shadow-2xs"
             >
               <!-- Left: Shape Indicator with Keyboard Hint (1, 2, 3...) INSIDE. In Button's prefix slot:
                    its default slot is a truncating span, which would stack the indicator above the text -->
@@ -217,10 +217,10 @@
 
               <!-- Option Text & Description: wraps (whitespace-normal undoes the slot's truncate) -->
               <div class="min-w-0 whitespace-normal">
-                <span class="text-sm sm:text-base font-bold leading-snug block">
+                <span class="text-sm-bold sm:text-base-bold leading-snug block">
                   {{ option.label }}
                 </span>
-                <span v-if="option.description" class="text-xs opacity-80 block mt-0.5 font-normal">
+                <span v-if="option.description" class="text-xs opacity-80 block mt-0.5">
                   {{ option.description }}
                 </span>
               </div>
@@ -251,9 +251,9 @@
       <!-- 7. Location -->
       <div v-else-if="isLocationControl" class="flex flex-col gap-2">
         <!-- frappe-ui's Alert is the live region (role="alert"); Retry GPS below asks again -->
-        <Alert v-if="gpsAlert" theme="red" :title="gpsAlert.title" :description="gpsAlert.description" :dismissable="false" />
+        <Alert v-if="gpsAlert" theme="red" :title="gpsAlert.title" :description="gpsAlert.description" />
         <div role="status">
-          <p v-if="hasFix" class="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+          <p v-if="hasFix" class="flex items-center gap-1.5 rounded-7 border border-emerald-200 bg-emerald-50 p-3 text-sm-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
             <Check class="size-4 shrink-0" aria-hidden="true" />
             <span>{{ __('Location captured') }}: {{ formatFix(modelValue) }}</span>
           </p>
@@ -350,7 +350,7 @@
       v-if="errorMessage"
       :id="'q_err_' + question.question_code"
       role="alert"
-      class="mt-2 text-xs font-semibold text-rose-600"
+      class="mt-2 text-xs-semibold text-rose-600"
     >
       {{ shownError }}
     </p>
@@ -384,8 +384,7 @@
     </div>
 
     <!-- frappe-ui Dialog: focus trap, focus return, scroll lock and topmost-only Escape -->
-    <Dialog v-model="showConfigModal" :options="{ title: __('Question Settings'), size: 'md' }">
-      <template #body-content>
+    <Dialog v-model:open="showConfigModal" :title="__('Question Settings')" size="md">
       <div class="space-y-4">
         <DialogDescription as="p" class="text-xs text-slate-500 dark:text-slate-400 truncate">
           {{ question.question_code }} · {{ question.is_mandatory ? __('Mandatory') : __('Optional') }}
@@ -397,7 +396,7 @@
           </h3>
           <p
             v-if="questionDescription"
-            class="mt-2 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200/60 dark:border-slate-800 leading-relaxed flex items-start gap-1.5"
+            class="mt-2 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-7 border border-slate-200/60 dark:border-slate-800 leading-relaxed flex items-start gap-1.5"
           >
             <Info class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
             <span>{{ questionDescription }}</span>
@@ -405,10 +404,10 @@
         </div>
 
         <!-- Display Format Switcher (Choice Control) -->
-        <div v-if="isChoiceControl && !isSwitchControl" class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200/70 dark:border-slate-700/60 space-y-2.5">
+        <div v-if="isChoiceControl && !isSwitchControl" class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-8 border border-slate-200/70 dark:border-slate-700/60 space-y-2.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <div class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+              <div class="text-xs-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <Smartphone class="w-3.5 h-3.5 text-slate-500" />
                 <span :id="`q_cfg_${question.question_code}_display_style`">{{ __('Display Style') }}</span>
               </div>
@@ -422,9 +421,9 @@
           </div>
           <TabButtons
             :aria-labelledby="`q_cfg_${question.question_code}_display_style`"
-            :buttons="[
-              { label: __('Button Grid'), value: 'grid', icon: LayoutGrid },
-              { label: __('Dropdown'), value: 'combobox', icon: ChevronDown },
+            :options="[
+              { label: __('Button Grid'), value: 'grid', iconLeft: LayoutGrid },
+              { label: __('Dropdown'), value: 'combobox', iconLeft: ChevronDown },
             ]"
             :modelValue="effectiveMode"
             @update:modelValue="setDisplayMode"
@@ -432,9 +431,9 @@
         </div>
 
         <!-- Range Format Switcher (Buttons vs Slider) -->
-        <div v-if="isRangeControl" class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200/70 dark:border-slate-700/60 space-y-2">
+        <div v-if="isRangeControl" class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-8 border border-slate-200/70 dark:border-slate-700/60 space-y-2">
           <div>
-            <div class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+            <div class="text-xs-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
               <Sliders class="w-3.5 h-3.5 text-slate-500" />
               <span :id="`q_cfg_${question.question_code}_range_format`">{{ __('Range Presentation') }}</span>
             </div>
@@ -444,9 +443,9 @@
           </div>
           <TabButtons
             :aria-labelledby="`q_cfg_${question.question_code}_range_format`"
-            :buttons="[
-              { label: __('Button Pills'), value: 'buttons', icon: CircleDot },
-              { label: __('Slider Bar'), value: 'slider', icon: Sliders },
+            :options="[
+              { label: __('Button Pills'), value: 'buttons', iconLeft: CircleDot },
+              { label: __('Slider Bar'), value: 'slider', iconLeft: Sliders },
             ]"
             :modelValue="rangeFormat"
             @update:modelValue="setRangeFormat"
@@ -454,7 +453,7 @@
         </div>
 
         <!-- Technical Question Specifications -->
-        <div class="rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 overflow-hidden divide-y divide-slate-200/60 dark:divide-slate-800 text-xs">
+        <div class="rounded-8 border border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 overflow-hidden divide-y divide-slate-200/60 dark:divide-slate-800 text-xs">
           <div class="flex items-center justify-between px-3.5 py-2.5">
             <span class="text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
               <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="9"></line><line x1="9" y1="13" x2="15" y2="13"></line><line x1="9" y1="17" x2="13" y2="17"></line></svg>
@@ -493,7 +492,6 @@
           </div>
         </div>
       </div>
-      </template>
 
       <template #actions>
         <div class="w-full flex items-center justify-between">
@@ -512,6 +510,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from "vue";
+import { unrefElement } from "@vueuse/core";
 import { Alert, Button, Dialog, TabButtons, Textarea, TextInput } from "frappe-ui";
 import { DialogDescription } from "reka-ui";
 import {
@@ -598,16 +597,16 @@ const isInputFocused = ref(false);
 const showConfigModal = ref(false);
 
 const localMode = ref(null);
-// frappe-ui Buttons; each sets its rootRef, the button element, only after the ref callback runs, so read it at use
+// frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
 const optionButtonRefs = ref([]);
-const optionButton = (index) => optionButtonRefs.value[index]?.rootRef;
+const optionButton = (index) => unrefElement(optionButtonRefs.value[index]);
 const gridSearchQuery = ref("");
 const searchInputRef = ref(null);
 
 // Focuses the quick search box, with the caret after what is typed. frappe-ui TextInput exposes its
-// input element as `el`; the component itself has no focus(). Returns whether there was a box to focus.
+// input element as `inputElement`. Returns whether there was a box to focus.
 function focusSearch() {
-  const input = searchInputRef.value?.el;
+  const input = searchInputRef.value?.inputElement;
   if (!input) return false;
   input.focus({ preventScroll: true });
   input.setSelectionRange(input.value.length, input.value.length);
@@ -1166,7 +1165,7 @@ function onGridKeydown(e) {
   if (["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.key)) {
     e.preventDefault();
     e.stopPropagation();
-    let curIdx = optionButtonRefs.value.findIndex((btn) => btn?.rootRef === document.activeElement);
+    let curIdx = optionButtonRefs.value.findIndex((btn) => unrefElement(btn) === document.activeElement);
     if (curIdx === -1) {
       curIdx = displayedGridOptions.value.findIndex((opt) => isOptionSelected(opt.value));
     }

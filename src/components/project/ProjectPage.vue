@@ -12,7 +12,7 @@
 
       <div class="flex items-center gap-2">
         <span
-          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border"
+          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs-bold border"
           :class="isOnline ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300' : 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'"
         >
           <span class="w-2 h-2 rounded-full" :class="isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'" />
@@ -26,18 +26,18 @@
       <!-- Top Row Badges -->
       <div class="flex items-center justify-between gap-2 flex-wrap min-w-0">
         <div class="flex items-center gap-2 flex-wrap min-w-0">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-mono font-bold shrink-0">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs-bold font-mono shrink-0">
             <Landmark class="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
             <span>{{ projectMeta.name || projectId }}</span>
           </span>
           <!-- the project's own status, sent with its templates, so the badge does not change on load (#16) -->
-          <span v-if="projectMeta.status" class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold border border-slate-200 dark:border-slate-700 shrink-0">
+          <span v-if="projectMeta.status" class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs-bold border border-slate-200 dark:border-slate-700 shrink-0">
             {{ __(projectMeta.status) }}
           </span>
         </div>
 
         <!-- the workspace's title only, never its raw id (#16) -->
-        <span v-if="showWorkspace" class="text-xs text-slate-500 dark:text-slate-400 font-medium truncate flex items-center gap-1">
+        <span v-if="showWorkspace" class="text-xs-medium text-slate-500 dark:text-slate-400 truncate flex items-center gap-1">
           <Building2 class="w-3.5 h-3.5 text-slate-400" />
           <span>{{ projectMeta.workspace_title }}</span>
         </span>
@@ -45,10 +45,10 @@
 
       <!-- Project Title & Subtitle -->
       <div class="space-y-1 min-w-0">
-        <h1 class="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-tight break-words">
+        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight break-words">
           {{ projectTitle }}
         </h1>
-        <p v-if="projectMeta.grantor_organization" class="text-xs sm:text-sm text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
+        <p v-if="projectMeta.grantor_organization" class="text-xs-semibold sm:text-sm-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
           <Landmark class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
           <span>{{ projectMeta.grantor_organization }}</span>
         </p>
@@ -77,7 +77,7 @@
           <a
             v-if="projectMeta.helpline_phone"
             :href="'tel:' + projectMeta.helpline_phone"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs transition shadow-xs cursor-pointer shrink-0 no-underline"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-7 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs-bold transition shadow-xs cursor-pointer shrink-0 no-underline"
           >
             <Phone class="w-3.5 h-3.5" />
             <span>{{ __('Supervisor Helpline') }}</span>
@@ -86,7 +86,7 @@
           <a
             v-if="projectSupportEmail"
             :href="'mailto:' + projectSupportEmail"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-xs transition cursor-pointer min-w-0 no-underline"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-7 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-xs-bold transition cursor-pointer min-w-0 no-underline"
           >
             <Mail class="w-3.5 h-3.5 shrink-0" />
             <span class="break-all">{{ projectSupportEmail }}</span>
@@ -97,15 +97,18 @@
 
     <!-- 3. The project's surveys, with its SOPs in a second tab when it has some. frappe-ui Tabs gives
          the tablist, roving tabindex and arrow keys (#17); its strip stays in view, under the sticky
-         header, while the list scrolls. -->
+         header, while the list scrolls. It scrolls sideways when the tabs don't fit, which would clip
+         the selected tab's line where frappe-ui draws it (on the border), so the line sits just above.
+         A phone drops the icons to make room. The tabs' side padding keeps the focus ring off the text. -->
     <Tabs
       v-if="tabs.length > 1"
-      v-model="activeTabIndex"
+      v-model="activeTab"
       :tabs="tabs"
-      class="!overflow-visible [&>[role=tablist]]:sticky [&>[role=tablist]]:top-[var(--app-header-height)] [&>[role=tablist]]:z-20 [&>[role=tablist]]:bg-slate-100/95 dark:[&>[role=tablist]]:bg-slate-950/95 [&>[role=tablist]]:backdrop-blur-md [&>[role=tablist]]:no-scrollbar [&>[role=tabpanel]]:pt-4"
+      class="[&>[role=tablist]]:sticky [&>[role=tablist]]:top-[var(--app-header-height)] [&>[role=tablist]]:z-20 [&>[role=tablist]]:bg-slate-100/95 dark:[&>[role=tablist]]:bg-slate-950/95 [&>[role=tablist]]:backdrop-blur-md [&>[role=tablist]]:overflow-x-auto [&>[role=tablist]]:overflow-y-hidden [&>[role=tablist]]:no-scrollbar [&>[role=tablist]]:gap-4 [&_[role=tab]]:px-1 [&_[data-slot=tab-indicator]]:!translate-y-0 max-sm:[&_[role=tab]_svg]:hidden [&>[role=tabpanel]]:pt-4"
+      @focusin="showFocusedTab"
     >
       <template #tab-panel="{ tab }">
-        <ProjectSurveyList v-if="tab.id === 'surveys'" v-bind="surveyList" />
+        <ProjectSurveyList v-if="tab.value === 'surveys'" v-bind="surveyList" />
         <div v-else class="p-5 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <div class="flex items-center gap-2 text-slate-800 dark:text-slate-100 font-extrabold text-sm">
             <Scroll class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -127,6 +130,7 @@ import { Button, Tabs, call } from "frappe-ui";
 import { ArrowLeft, Landmark, Building2, ClipboardList, ShieldCheck, Phone, Mail, Scroll } from "lucide-vue-next";
 import ProjectSurveyList from "./ProjectSurveyList.vue";
 import { useTranslation } from "../../composables/useTranslation";
+import { useRevealInPage } from "../../composables/useRevealInPage";
 import { projectHelp } from "../../utils/projectHelp";
 import { templatesOfProject } from "../../utils/projectTemplates";
 import { addsFact } from "../../utils/text";
@@ -226,19 +230,17 @@ const surveyList = computed(() => ({
 
 // The tabs this project has. The SOPs tab comes and goes with the project's SOPs.
 const tabs = computed(() => [
-  { id: "surveys", label: `${__("Surveys in this Project")} (${projectSurveys.value.length})`, icon: ClipboardList },
-  ...(projectMeta.value.sop_sections ? [{ id: "sops", label: __("Field SOPs & Protocols"), icon: Scroll }] : []),
+  { value: "surveys", label: `${__("Surveys in this Project")} (${projectSurveys.value.length})`, iconLeft: ClipboardList },
+  ...(projectMeta.value.sop_sections ? [{ value: "sops", label: __("Field SOPs & Protocols"), iconLeft: Scroll }] : []),
 ]);
 
-// frappe-ui Tabs selects by index. Keep the choice by id, so a tab that goes away (the SOPs, once the
-// details load without them) falls back to the surveys rather than to an empty or wrong panel.
+// The chosen tab's value. When that tab goes away (the SOPs, once the details load without them),
+// frappe-ui Tabs moves the choice to the first tab.
 const activeTab = ref("surveys");
-const activeTabIndex = computed({
-  get: () => Math.max(0, tabs.value.findIndex((t) => t.id === activeTab.value)),
-  set: (i) => {
-    activeTab.value = tabs.value[i]?.id || "surveys";
-  },
-});
+
+// Arrow keys move focus without scrolling (reka-ui), so a tab past the strip's edge is brought in here
+const reveal = useRevealInPage();
+const showFocusedTab = ({ target }) => target.matches?.("[role=tab]") && reveal(target);
 
 async function fetchProjectMeta() {
   if (!props.projectId) return;

@@ -2,20 +2,20 @@
   <!-- frappe-ui Dialog (reka): focus trap, focus return, inert background, scroll lock and an Escape
     that closes only the topmost layer, so the mode menu or Question Settings close before focus mode (#42) -->
   <Dialog
-    :modelValue="dialogOpen"
-    :options="{ size: '2xl' }"
-    @update:modelValue="(open) => !open && emit('close')"
+    :open="dialogOpen"
+    size="2xl"
+    bare
+    @update:open="(open) => !open && emit('close')"
   >
-    <template #body>
     <!-- One surface on the app's theme. On a phone it fills the screen (main.css, [data-focus-mode]),
       so the form behind it is out of sight and Previous and Next sit at the bottom edge, where a thumb
       reaches them -->
-    <div data-focus-mode class="flex max-h-[calc(100dvh-6rem)] flex-col bg-surface-modal">
+    <div data-focus-mode class="flex max-h-[calc(100dvh-6rem)] flex-col bg-surface-elevation-2">
       <header class="shrink-0 space-y-2.5 border-b border-outline-gray-1 px-4 pb-3 pt-3">
         <div class="flex items-start gap-2">
           <div class="min-w-0 flex-1">
             <!-- a long section title wraps to a second line rather than being cut off -->
-            <DialogDescription as="p" class="line-clamp-2 break-words text-base font-semibold text-ink-gray-9">{{ sectionTitle }}</DialogDescription>
+            <DialogDescription as="p" class="line-clamp-2 break-words text-base-semibold text-ink-gray-9">{{ sectionTitle }}</DialogDescription>
             <p class="flex flex-wrap gap-x-1.5 text-sm text-ink-gray-6">
               <DialogTitle as="span">{{ __("Focus mode") }}</DialogTitle>
               <span aria-hidden="true">/</span>
@@ -90,23 +90,22 @@
       <footer class="grid shrink-0 grid-cols-2 gap-2 border-t border-outline-gray-1 px-3 py-3">
         <Button
           variant="solid"
-          size="xl"
+          size="lg"
           :label="currentIndex === questions.length - 1 ? __('Finish') : __('Next')"
           :iconRight="ArrowRight"
-          class="order-2 w-full"
+          class="button-xl order-2 w-full rounded-6"
           @click="nextQuestion"
         />
         <Button
-          size="xl"
+          size="lg"
           :label="__('Previous')"
           :iconLeft="ArrowLeft"
           :disabled="currentIndex === 0"
-          class="order-1 w-full"
+          class="button-xl order-1 w-full rounded-6"
           @click="prevQuestion"
         />
       </footer>
     </div>
-    </template>
   </Dialog>
 </template>
 

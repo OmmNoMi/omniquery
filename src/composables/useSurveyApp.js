@@ -1,6 +1,6 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, provide, inject, reactive } from "vue";
 import { call, toast } from "frappe-ui";
-import { useClipboard, usePreferredReducedMotion, useTimeoutFn, watchDebounced } from "@vueuse/core";
+import { usePreferredReducedMotion, useTimeoutFn, watchDebounced } from "@vueuse/core";
 import { db, mine, SYNCED, NOT_SYNCED } from "../services/db";
 import { useSurvey } from "./useSurvey";
 import { useWAL, syncCall } from "./useWAL";
@@ -8,6 +8,7 @@ import { useGPS } from "./useGPS";
 import { useTextScale } from "./useTextScale";
 import { useTranslation } from "./useTranslation";
 import { useAudioRecorder } from "./useAudioRecorder";
+import { copyText } from "../utils/copyText";
 import { buildResponsePayload, draftStored, isAnswered, responseItems } from "../utils/responsePayload";
 import { staleDependentAnswers } from "../utils/cascadingOptions";
 import { layoutQuestions } from "../utils/questionLayout";
@@ -212,8 +213,9 @@ export function useSurveyApp() {
   // why the last submit failed, shown over the survey with a Try again
   const submissionError = ref("");
   const submittedTimestamp = ref("");
-  // VueUse falls back to execCommand where the Clipboard API is missing or refused
-  const { copy: copyText, copied: hasCopiedCode } = useClipboard({ legacy: true, copiedDuring: 2000 });
+  // shows "Copied" on the button for two seconds
+  const hasCopiedCode = ref(false);
+  const { start: resetCopiedCode } = useTimeoutFn(() => (hasCopiedCode.value = false), 2000, { immediate: false });
   const isSubmissionSynced = ref(false);
   const isSyncingSubmission = ref(false);
 
@@ -241,6 +243,8 @@ export function useSurveyApp() {
     if (!submittedResponseId.value) return;
     try {
       await copyText(submittedResponseId.value);
+      hasCopiedCode.value = true;
+      resetCopiedCode();
       toast.success(__("Response code copied"));
     } catch (e) {
       toast.error(__("Could not copy: {0}", [e.message || e]));

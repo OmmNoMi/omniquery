@@ -3,7 +3,7 @@
     <!-- Selected Value Hero Badge -->
     <!-- unanswered (#21): grey, and no value until the surveyor picks one; 0 is an answer -->
     <div
-      class="flex items-center justify-between border-2 rounded-2xl px-5 py-3.5 shadow-xs"
+      class="flex items-center justify-between border-2 rounded-8 px-5 py-3.5 shadow-xs"
       :class="answered
         ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/80'
         : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/80'"
@@ -15,10 +15,10 @@
         {{ __('Selected Value') }}
       </span>
       <div class="flex items-baseline space-x-1.5">
-        <span v-if="answered" class="text-2xl sm:text-3xl font-black text-emerald-950 dark:text-emerald-100">
+        <span v-if="answered" class="text-3xl sm:text-4xl font-black text-emerald-950 dark:text-emerald-100">
           {{ modelValue }}
         </span>
-        <span v-else class="text-base sm:text-lg font-bold text-slate-600 dark:text-slate-300">
+        <span v-else class="text-base-bold sm:text-lg-bold text-slate-600 dark:text-slate-300">
           {{ __('Not answered') }}
         </span>
         <span v-if="unit && answered" class="text-sm sm:text-base font-black text-emerald-700 dark:text-emerald-400">
@@ -55,7 +55,7 @@
       </div>
 
       <!-- Values Held Below Track (Clickable Ticks) -->
-      <div class="flex justify-between items-center text-xs font-bold text-slate-500 dark:text-slate-400 px-1 select-none">
+      <div class="flex justify-between items-center text-xs-bold text-slate-500 dark:text-slate-400 px-1 select-none">
         <Button
           v-for="val in steps"
           :key="val"
@@ -86,9 +86,9 @@
         @click="selectValue(val)"
         @keydown="handleKeydown"
         v-bind="choiceButtonProps(numericValue === val)"
-        size="xl"
+        size="lg"
         :label="String(val)"
-        class="w-full rounded-xl active:scale-95"
+        class="button-xl w-full rounded-7 active:scale-95"
       />
     </div>
   </div>
@@ -96,6 +96,7 @@
 
 <script setup>
 import { ref, computed, nextTick } from "vue";
+import { unrefElement } from "@vueuse/core";
 import { Button, TextInput } from "frappe-ui";
 import { useTranslation } from "../../composables/useTranslation";
 import { choiceButtonProps } from "../../utils/choiceButton";
@@ -148,7 +149,7 @@ const props = defineProps({
 const emit = defineEmits(["update:modelValue", "esc"]);
 const { __ } = useTranslation();
 
-// frappe-ui Buttons; each sets its rootRef, the button element, only after the ref callback runs, so read it at use
+// frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
 const btnRefs = ref({});
 
 function setBtnRef(val, el) {
@@ -187,7 +188,7 @@ function onSliderKeydown(e) {
 function selectValue(val) {
   emit("update:modelValue", val);
   nextTick(() => {
-    btnRefs.value[val]?.rootRef?.focus();
+    unrefElement(btnRefs.value[val])?.focus();
   });
 }
 

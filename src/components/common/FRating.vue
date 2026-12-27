@@ -15,7 +15,7 @@
         :tabindex="modelValue === star || (modelValue === 0 && star === 1) ? 0 : -1"
         @click="selectStar(star)"
         @keydown="handleKeydown"
-        class="p-2 text-3xl transition-transform active:scale-125 rounded-lg cursor-pointer"
+        class="p-2 text-4xl transition-transform active:scale-125 rounded-6 cursor-pointer"
         :label="__('{0} of {1}', [star, maxStars])"
       >
         <Star
@@ -32,12 +32,12 @@
       <Button
         v-if="modelValue"
         @click="clear"
-        class="ml-2 text-xs font-medium text-slate-500 hover:text-slate-700 underline"
+        class="ml-2 text-xs-medium text-slate-500 hover:text-slate-700 underline"
       >
         {{ __('Clear') }}
       </Button>
     </div>
-    <div v-if="modelValue" class="text-sm font-semibold text-amber-700">
+    <div v-if="modelValue" class="text-sm-semibold text-amber-700">
       {{ verbalLabel }}
     </div>
   </div>
@@ -45,6 +45,7 @@
 
 <script setup>
 import { computed, ref, nextTick } from "vue";
+import { unrefElement } from "@vueuse/core";
 import { Button } from "frappe-ui";
 import { Star } from "lucide-vue-next";
 import { useTranslation } from "../../composables/useTranslation";
@@ -71,7 +72,7 @@ const props = defineProps({
 const emit = defineEmits(["update:modelValue"]);
 const { __ } = useTranslation();
 
-// frappe-ui Buttons; each sets its rootRef, the button element, only after the ref callback runs, so read it at use
+// frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
 const starRefs = ref({});
 
 function setStarRef(star, el) {
@@ -96,7 +97,7 @@ const verbalLabel = computed(() => {
 function selectStar(star) {
   emit("update:modelValue", star);
   nextTick(() => {
-    starRefs.value[star]?.rootRef?.focus();
+    unrefElement(starRefs.value[star])?.focus();
   });
 }
 

@@ -89,6 +89,7 @@ async function settle() {
     if (document.body.textContent.includes("Loading surveys")) throw new Error("still loading");
   });
   await flushPromises();
+  await new Promise(requestAnimationFrame); // frappe-ui looks for [autofocus] a frame after a dialog opens
 }
 
 describe("App shell (#46)", () => {
@@ -144,6 +145,7 @@ describe("App shell (#46)", () => {
     wrapper.vm.s.showWALDrawer = true;
     await nextTick();
     expect(drawerOpen(), "drawer opens").toBe(true);
+    await settle();
 
     const viewSaved = Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent.includes("View saved responses"));
     viewSaved.click();

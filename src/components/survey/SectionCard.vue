@@ -1,14 +1,14 @@
 <template>
   <div class="space-y-4">
     <!-- Section Introduction Card -->
-    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs border-l-4 border-l-emerald-600">
+    <div class="bg-white dark:bg-slate-900 rounded-8 p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs border-l-4 border-l-emerald-600">
       <div class="flex items-center justify-between mb-2">
-        <span class="text-xs font-bold tracking-wider uppercase text-emerald-700 dark:text-emerald-400">
+        <span class="text-xs-bold tracking-wider uppercase text-emerald-700 dark:text-emerald-400">
           {{ __('Section') }} {{ currentIndex + 1 }} {{ __('of') }} {{ totalSections }}
         </span>
         <span
           v-if="isComplete"
-          class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 inline-flex items-center gap-1"
+          class="px-2.5 py-0.5 rounded-full text-xs-bold bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 inline-flex items-center gap-1"
         >
           <Check class="w-3 h-3" />
           <span>{{ __('Completed') }}</span>
@@ -18,7 +18,7 @@
       <h2
         id="section_heading"
         tabindex="-1"
-        class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white leading-snug rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+        class="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug rounded-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
       >
         {{ sectionTitle }}
       </h2>
@@ -78,7 +78,7 @@
           @toggle-full-form="$emit('toggle-full-form')"
           @toggle-focus-mode="$emit('toggle-focus-mode')"
         />
-        <div v-else class="order-2 text-xs font-bold text-slate-700 dark:text-slate-300 select-none px-3.5 py-1.5 rounded-xl bg-[#e6efe8] dark:bg-[#1c2c22] border border-[#b8cdbf] dark:border-[#2a4033] shadow-2xs">
+        <div v-else class="order-2 text-xs-bold text-slate-700 dark:text-slate-300 select-none px-3.5 py-1.5 rounded-7 bg-[#e6efe8] dark:bg-[#1c2c22] border border-[#b8cdbf] dark:border-[#2a4033] shadow-2xs">
           <span>{{ currentIndex + 1 }} / {{ totalSections }}</span>
         </div>
 

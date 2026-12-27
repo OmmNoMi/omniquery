@@ -75,3 +75,19 @@ for (const [width, height, theme] of [[375, 740, "light"], [375, 740, "dark"], [
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), "nothing runs off the side").toBeLessThanOrEqual(0);
   });
 }
+
+test("a focused text field has a ring, and focus mode's buttons are big enough to tap", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await startSurvey(page, PROJECT_NAME);
+  for (const field of ["#qc_q2 input", "#qc_q3 textarea", "#qc_q5 input"]) {
+    await page.locator(field).first().focus();
+    await expect(page.locator(field).first(), field).toHaveCSS("outline", "rgb(5, 150, 105) solid 2px");
+    // iOS zooms the page into a field with smaller text
+    expect(parseFloat(await page.locator(field).first().evaluate((el) => getComputedStyle(el).fontSize)), field).toBeGreaterThanOrEqual(16);
+  }
+  await page.locator("button[aria-haspopup=menu]").filter({ hasText: /Standard|Auto|Full|Focus/ }).last().click();
+  await page.getByRole("menuitemcheckbox", { name: "Focus form" }).click();
+  const next = page.locator("[data-focus-mode] footer").getByRole("button", { name: "Next" });
+  await expect(next).toBeVisible();
+  expect((await next.boundingBox()).height).toBeGreaterThanOrEqual(44);
+});

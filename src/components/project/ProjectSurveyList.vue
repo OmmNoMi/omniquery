@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-3">
-    <div v-if="surveys.length > 0" class="flex items-center justify-between text-xs px-1 font-bold text-slate-600 dark:text-slate-300 flex-wrap gap-2">
+    <div v-if="surveys.length > 0" class="flex items-center justify-between text-xs-bold px-1 text-slate-600 dark:text-slate-300 flex-wrap gap-2">
       <div class="flex items-center gap-2">
         <span>{{ __('Select a survey to start collecting field data') }}</span>
         <span>·</span>
@@ -21,7 +21,7 @@
 
     <div v-if="surveys.length === 0" class="p-8 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-2">
       <Inbox class="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
-      <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">{{ __('No published surveys found for this project') }}</h3>
+      <h3 class="text-sm-bold text-slate-800 dark:text-slate-200">{{ __('No published surveys found for this project') }}</h3>
       <p class="text-xs text-slate-500">{{ __('Please check with your field supervisor or reload your template list.') }}</p>
     </div>
 
@@ -36,7 +36,7 @@
             <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-extrabold text-xs border border-emerald-200/60 dark:border-emerald-800/60">
               {{ s.target_category || __('Survey') }}
             </span>
-            <span class="text-xs font-mono text-slate-500 dark:text-slate-400 font-semibold">
+            <span class="text-xs-semibold font-mono text-slate-500 dark:text-slate-400">
               v{{ s.version || '1.0' }}
             </span>
           </div>
@@ -55,7 +55,7 @@
           <div class="flex items-center gap-1.5">
             <span
               v-if="cachedTemplatesMap[s.name]"
-              class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400"
+              class="inline-flex items-center gap-1.5 text-xs-bold text-emerald-700 dark:text-emerald-400"
               :title="__('Survey questions and schema downloaded in device memory')"
             >
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -72,7 +72,7 @@
             />
             <span
               v-else
-              class="text-xs font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1"
+              class="text-xs-medium text-amber-700 dark:text-amber-400 flex items-center gap-1"
             >
               <AlertTriangle class="w-3.5 h-3.5 text-amber-500" />
               <span>{{ __('Requires Internet to Download') }}</span>

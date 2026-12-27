@@ -11,8 +11,9 @@ import { classTokens as tokens, elementClasses, getSourceFiles, namedImports, te
 //   focus: class does anything there.
 // - Any other element that removes the outline (outline-none) brings a 2px focus-visible ring in
 //   frappe-ui's ring colour, ring-outline-gray-3, so every ring in the app is one colour.
-// - src/styles/main.css re-points that frappe-ui token on :focus-visible to a colour with 3:1
-//   contrast on the app's light and dark surfaces: frappe-ui's own value is about 1.7:1.
+// - src/styles/main.css re-points that frappe-ui token, and every --focus-outline-* token
+//   frappe-ui's components draw with, on :focus-visible to one colour with 3:1 contrast on the app's
+//   light and dark surfaces: frappe-ui's own values are under 2:1.
 // Elements are read with Vue's own template compiler, so each element's classes are checked together.
 
 const appDir = path.resolve(__dirname, "../..");
@@ -57,10 +58,20 @@ export function jsFocusViolations(source) {
   );
 }
 
-// the colour main.css gives the frappe-ui ring token on :focus-visible, or null
-export function focusRingColour(css) {
-  const m = css.match(/(?:^|\n)\s*:focus-visible\s*\{[^}]*--outline-gray-3:\s*theme\(\s*["']colors\.([a-z]+)\.(\d+)["']\s*\)/);
+// the colour main.css gives a frappe-ui ring token on :focus-visible, or null; an outline token also
+// needs the 2px solid line
+export function focusRingColour(css, token = "--outline-gray-3") {
+  const rule = css.match(/(?:^|\n)\s*:focus-visible\s*\{([^}]*)\}/)?.[1] || "";
+  const line = token.startsWith("--focus-outline-") ? "2px solid " : "";
+  const m = rule.match(new RegExp(`${token}:\\s*${line}theme\\(\\s*["']colors\\.([a-z]+)\\.(\\d+)["']\\s*\\)`));
   return m ? colors[m[1]]?.[m[2]] || null : null;
+}
+
+// the outline tokens frappe-ui's own components draw their rings with: focus-ring, focus-ring-red, ...
+function frappeUiRingTokens() {
+  const sources = getSourceFiles(path.join(appDir, "node_modules/frappe-ui/src/components"), [".vue", ".ts"]).map((file) => fs.readFileSync(file, "utf8"));
+  const colours = sources.flatMap((source) => [...source.matchAll(/:focus-ring(?:-([a-z]+))?\b/g)].map((m) => m[1] || "default"));
+  return [...new Set(["default", ...colours])].sort().map((name) => `--focus-outline-${name}`);
 }
 
 // surfaces a focused element sits on: white and slate cards, the light page, the dark page and cards
@@ -90,6 +101,21 @@ describe("Focus rings (#43)", () => {
       .filter(([, ratio]) => ratio < 3)
       .map(([name, ratio]) => `${name}: ${ratio.toFixed(2)}:1`);
     expect(weak, `focus ring ${colour} is under 3:1 on:\n${weak.join("\n")}`).toEqual([]);
+  });
+
+  it("gives every ring frappe-ui 1.x draws itself that same colour", () => {
+    const css = fs.readFileSync(path.join(appDir, "src/styles/main.css"), "utf8");
+    const tokens = frappeUiRingTokens();
+    expect(tokens).toEqual(expect.arrayContaining(["--focus-outline-default", "--focus-outline-red"]));
+    const missing = (source) => tokens.filter((token) => focusRingColour(source, token) !== focusRingColour(source));
+    expect(missing(css), "set these on :focus-visible in src/styles/main.css").toEqual([]);
+    expect(missing(css.replace("--focus-outline-red: 2px", "--focus-outline-red: 1px"))).toEqual(["--focus-outline-red"]);
+  });
+
+  // frappe-ui 1.x text fields only darken their border on focus
+  it("gives text fields the ring back, over the forms plugin's transparent outline", () => {
+    const css = fs.readFileSync(path.join(appDir, "src/styles/main.css"), "utf8");
+    expect(css).toMatch(/:is\(input:not\(\[type="checkbox"\], \[type="radio"\]\), textarea, select\):focus-visible\s*\{\s*outline: var\(--focus-outline-default\);/);
   });
 
   // frappe-ui Tabs draws no focus ring of its own (#17), so main.css gives its tabs and panel one

@@ -11,10 +11,8 @@ import GroupedQuestionCard from "../survey/GroupedQuestionCard.vue";
 import { fakeScreen } from "../../test/matchMedia";
 import { useTranslation } from "../../composables/useTranslation";
 
-// A ref on a frappe-ui component holds the component, not its element: TextInput exposes its <input>
-// as `el`, and Button its <button> as `rootRef`. Calling focus() on the component throws.
-// Button's $el is not its <button> either: it is the text node Vue anchors the component's fragment
-// with, so `el.$el || el` stores a node that has no focus().
+// A ref on a frappe-ui component holds the component, not its element. TextInput has a focus() of
+// its own; Button has none, so unrefElement() reads its <button>.
 
 const press = (key) => focused().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 

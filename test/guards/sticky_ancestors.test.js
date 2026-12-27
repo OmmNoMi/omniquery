@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { getSourceFiles, templateTree, componentImports, elementClassNames, ruleDeclarations, utilityDeclarations } from "./sourceFiles";
+import { getSourceFiles, templateElements, templateTree, componentImports, elementClassNames, ruleDeclarations, utilityDeclarations } from "./sourceFiles";
 
 // A position: sticky element sticks to its nearest scroll container. `overflow-x: hidden` (with
 // overflow-y left visible) computes overflow-y to auto, so the element becomes a scroll container
@@ -126,13 +126,16 @@ export function stickyTraps(sources, effects, exempt = OWN_SCROLL_AREA) {
           [...around, slot].forEach((el) => check(component, el, what));
         }
       }
-      if (child && isComponentTag(node.tag) && !own.has(node.tag) && !elementClassNames(node).some(effects.forcesVisible)) {
+      if (child && isComponentTag(node.tag) && !own.has(node.tag) && !VISIBLE_ROOTS.includes(node.tag) && !elementClassNames(node).some(effects.forcesVisible)) {
         traps.add(`${at(file, node)} makes a child sticky, but its own root may scroll: add !overflow-visible`);
       }
     }
   }
   return [...traps];
 }
+
+// frappe-ui components known not to clip or scroll their root, checked against its source below
+const VISIBLE_ROOTS = ["Tabs"];
 
 // Sticky elements whose top isn't the header's height (the header itself sits at 0), and a sticky
 // <header> whose height doesn't come from --app-header-height: ["src/x.vue:3 <div> sm:top-[56px]"]
@@ -220,13 +223,19 @@ describe("Sticky headers stick to the page", async () => {
     expect(stickyTraps(new Map([app("overflow-x-hidden"), page, frame(""), card("overflow-x-hidden")]), effects, { "src/Card.vue": "own" })).toEqual([]);
   });
 
-  it("asks a frappe-ui component with a sticky child to force its root visible", () => {
-    const tabs = (cls) => fixture("Tabs.vue", `<div><Tabs class="${cls} [&>[role=tablist]]:sticky [&>[role=tablist]]:top-[${HEADER_TOP}]" /></div>`, `import { Tabs } from "frappe-ui";`);
-    expect(stickyTraps(new Map([tabs("!overflow-visible")]), effects, {})).toEqual([]);
-    expect(stickyTraps(new Map([tabs("overflow-visible")]), effects, {})).toEqual(["src/Tabs.vue:1 <Tabs> makes a child sticky, but its own root may scroll: add !overflow-visible"]);
-    expect(stickyTraps(new Map([tabs("!overflow-visible overflow-x-hidden")]), effects, {})).toEqual(["src/Tabs.vue:1 <Tabs> overflow-x-hidden holds src/Tabs.vue:1 <Tabs>"]);
-    // frappe-ui's Tabs root clips, which is why: if this changes, the rule can go
-    expect(fs.readFileSync(path.join(appDir, "node_modules/frappe-ui/src/components/Tabs/Tabs.vue"), "utf8")).toMatch(/<TabsRoot[^>]*class="[^"]*\boverflow-hidden\b/);
+  it("asks a frappe-ui component with a sticky child to force its root visible, unless its root never scrolls", () => {
+    const sticky = `[&>[role=tablist]]:sticky [&>[role=tablist]]:top-[${HEADER_TOP}]`;
+    const use = (tag, cls) => stickyTraps(new Map([fixture("Use.vue", `<div><${tag} class="${cls} ${sticky}" /></div>`, `import { ${tag} } from "frappe-ui";`)]), effects, {});
+    expect(use("Panels", "!overflow-visible")).toEqual([]);
+    expect(use("Panels", "overflow-visible")).toEqual(["src/Use.vue:1 <Panels> makes a child sticky, but its own root may scroll: add !overflow-visible"]);
+    expect(use("Tabs", "")).toEqual([]);
+    expect(use("Tabs", "overflow-x-hidden")).toEqual(["src/Use.vue:1 <Tabs> overflow-x-hidden holds src/Use.vue:1 <Tabs>"]);
+  });
+
+  it("knows frappe-ui's Tabs root sets no overflow", () => {
+    const [root] = templateElements(fs.readFileSync(path.join(appDir, "node_modules/frappe-ui/src/components/Tabs/Tabs.vue"), "utf8"));
+    expect(root.tag).toBe("TabsRoot");
+    expect(root.loc.source.split("<template")[0], "it clips again: take Tabs out of VISIBLE_ROOTS").not.toMatch(/overflow/);
   });
 
   it("finds sticky tops that aren't the header's height", () => {

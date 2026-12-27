@@ -73,21 +73,47 @@ for (const [width, height] of [[1280, 900], [375, 812]]) {
     await expect(sops).toBeFocused();
 
     // every tab sits fully inside the strip, which shows no scrollbar
-    const strip = await tablist.boundingBox();
-    for (const tab of [surveys, sops]) {
-      const box = await tab.boundingBox();
-      expect(box.x).toBeGreaterThanOrEqual(strip.x);
-      expect(box.x + box.width).toBeLessThanOrEqual(strip.x + strip.width + 0.5);
-    }
-    const { scrollWidth, clientWidth, scrollbar } = await tablist.evaluate((el) => ({
-      scrollWidth: el.scrollWidth,
-      clientWidth: el.clientWidth,
-      scrollbar: el.offsetHeight - el.clientHeight - parseFloat(getComputedStyle(el).borderBottomWidth),
-    }));
-    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
-    expect(scrollbar).toBe(0);
+    // (measured again until it holds: the page widens as it opens)
+    await expect(async () => {
+      const strip = await tablist.boundingBox();
+      for (const tab of [surveys, sops]) {
+        const box = await tab.boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(strip.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(strip.x + strip.width + 0.5);
+      }
+      const { scrollWidth, clientWidth, scrollbar } = await tablist.evaluate((el) => ({
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
+        scrollbar: el.offsetHeight - el.clientHeight - parseFloat(getComputedStyle(el).borderBottomWidth),
+      }));
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+      expect(scrollbar).toBe(0);
+    }).toPass({ timeout: 5000 });
   });
 }
+
+test("on a phone too narrow for the tabs, the strip scrolls to the one that has focus", async ({ page }) => {
+  await page.setViewportSize({ width: 280, height: 640 });
+  await openProject(page, PROJECT_NAME);
+  await page.getByRole("tab").first().focus();
+  await page.keyboard.press("ArrowRight");
+  const sops = page.getByRole("tab", { name: "Field SOPs & Protocols" });
+  await expect(sops).toBeFocused();
+  await expect(sops).toBeInViewport({ ratio: 1 });
+  // the selected tab's line is inside the strip, not cut off at its edge
+  const line = page.getByRole("tablist").locator("[data-slot=tab-indicator]");
+  await expect(async () => {
+    const strip = await page.getByRole("tablist").evaluate((el) => el.getBoundingClientRect().top + el.clientHeight);
+    const box = await line.boundingBox();
+    expect(box.y + box.height).toBeLessThanOrEqual(strip + 0.1);
+  }).toPass({ timeout: 5000 });
+  // the strip clips whatever is outside it, so the ring is drawn inside the tab
+  const ring = await sops.evaluate((el) => {
+    const { outlineColor, outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(el);
+    return `${outlineColor} ${outlineStyle} ${outlineWidth} ${outlineOffset}`;
+  });
+  expect(ring).toBe("rgb(5, 150, 105) solid 2px -2px");
+});
 
 for (const [width, height] of [[1280, 700], [375, 640]]) {
   test(`header and tab strip stay at the top while the page scrolls, at ${width}px (#141)`, async ({ page }) => {

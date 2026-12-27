@@ -10,7 +10,7 @@
     @focusout="onFocusOut"
     @keydown.esc="onCardEscape"
     :class="[
-      'p-4 sm:p-5 rounded-2xl border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 cursor-default',
+      'p-4 sm:p-5 rounded-8 border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 cursor-default',
       notApplicable
         ? 'bg-slate-50/70 dark:bg-slate-900/60 border-dashed border-slate-300 dark:border-slate-700 opacity-75'
         : errorMessage
@@ -23,18 +23,18 @@
     ]"
   >
     <!-- Header (Pinned / Sticky during scroll so user always knows the main question) -->
-    <div ref="cardHeader" data-card-header class="sticky top-[var(--app-header-height)] z-20 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 mb-3 p-4 sm:p-5 rounded-t-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-2 flex-wrap shadow-xs">
+    <div ref="cardHeader" data-card-header class="sticky top-[var(--app-header-height)] z-20 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 mb-3 p-4 sm:p-5 rounded-t-8 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-2 flex-wrap shadow-xs">
       <div class="flex items-start gap-2.5 min-w-0 flex-1">
         <!-- Question Number Badge -->
         <span
           v-if="parsedMeta.number"
-          class="px-2 py-0.5 rounded-md text-xs font-mono font-bold shrink-0 mt-0.5 border border-slate-200 dark:border-slate-700 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shadow-2xs inline-flex items-center"
+          class="px-2 py-0.5 rounded-5 text-xs-bold font-mono shrink-0 mt-0.5 border border-slate-200 dark:border-slate-700 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shadow-2xs inline-flex items-center"
         >
           <span>{{ parsedMeta.number }}</span>
         </span>
 
         <div>
-          <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
+          <h3 class="text-base-bold sm:text-lg-bold text-slate-900 dark:text-white leading-snug">
             {{ parsedMeta.text }}
             <span v-if="question.is_mandatory" class="text-rose-500 font-extrabold ml-0.5">*</span>
           </h3>
@@ -45,13 +45,13 @@
       </div>
 
       <!-- Right: Filled Count Pill -->
-      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
+      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
         {{ filledRowsCount }} / {{ matrixRows.length }} {{ __('filled') }}
       </span>
     </div>
 
     <!-- 4D Nested Matrix Instance Switcher (e.g. Years [2024 | 2025 | 2026] or Multiple Business Activities) -->
-    <div v-if="is4DMatrix" class="mb-3 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-1.5 flex-wrap">
+    <div v-if="is4DMatrix" class="mb-3 p-1.5 rounded-7 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-1.5 flex-wrap">
       <div class="flex items-center gap-1 flex-wrap">
         <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2">
           {{ __('Dimension') }}:
@@ -82,7 +82,7 @@
 
     <!-- 3D / 4D Matrix Content: the table from Tailwind's sm breakpoint up, else one card per row.
       Only one is rendered, so every cell exists once (#118) -->
-    <div v-if="showsTable" data-matrix-layout="table" class="rounded-xl border border-slate-200 dark:border-slate-700/80 overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
+    <div v-if="showsTable" data-matrix-layout="table" class="rounded-7 border border-slate-200 dark:border-slate-700/80 overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
       <table class="w-full text-left border-collapse">
         <thead>
           <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
@@ -98,7 +98,7 @@
             </th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs font-medium">
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs-medium">
           <tr
             v-for="(row, rIdx) in matrixRows"
             :key="row.id"
@@ -181,7 +181,7 @@
                 @update:modelValue="(val) => chooseCellValue(row.id, col.key, val)"
                 @keydown="onCellKeydown($event, rIdx, cIdx)"
                 :placeholder="__('-- Select --')"
-                class="w-full rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/60 focus:border-emerald-500"
+                class="w-full rounded-6 border border-slate-200 dark:border-slate-700 text-xs-medium text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/60 focus:border-emerald-500"
               />
 
               <!-- Standard Text Input -->
@@ -227,7 +227,7 @@
       <div
         v-for="(row, rIdx) in matrixRows"
         :key="row.id"
-        class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 space-y-2.5 shadow-2xs"
+        class="p-3.5 rounded-7 border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 space-y-2.5 shadow-2xs"
       >
         <!-- Row Header Badge -->
         <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-700/80 pb-1.5">
@@ -318,7 +318,7 @@
               @update:modelValue="(val) => chooseCellValue(row.id, col.key, val)"
               @keydown="onCellKeydown($event, rIdx, cIdx)"
               :placeholder="__('-- Select --')"
-              class="w-36 rounded-lg border border-slate-300 dark:border-slate-600 px-2 text-xs font-medium text-slate-900 dark:text-white bg-white dark:bg-slate-900 focus:border-emerald-500 shrink-0"
+              class="w-36 rounded-6 border border-slate-300 dark:border-slate-600 px-2 text-xs-medium text-slate-900 dark:text-white bg-white dark:bg-slate-900 focus:border-emerald-500 shrink-0"
             />
 
             <!-- Standard Text Input -->
@@ -341,7 +341,7 @@
       </div>
 
       <!-- Mobile Totals Summary Card -->
-      <div v-if="hasNumericColumns" class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+      <div v-if="hasNumericColumns" class="p-3 rounded-7 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
         <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
           {{ __('Matrix Summary Totals') }}
         </div>
@@ -349,7 +349,7 @@
           <div
             v-for="col in matrixColumns.filter(c => c.type === 'number' || c.type === 'currency')"
             :key="'m_tot_' + col.key"
-            class="flex flex-col bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-200/80 dark:border-slate-700/80"
+            class="flex flex-col bg-white dark:bg-slate-900 p-2 rounded-6 border border-slate-200/80 dark:border-slate-700/80"
           >
             <span class="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">{{ col.label }}</span>
             <span class="font-bold text-slate-900 dark:text-white">
@@ -363,7 +363,7 @@
     <!-- Card Footer -->
     <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
       <!-- Input Type Badge (Bottom-Left) -->
-      <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shrink-0">
+      <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shrink-0">
         <span>{{ is4DMatrix ? __('Nested Matrix (4D)') : __('Matrix (3D)') }}</span>
       </span>
 

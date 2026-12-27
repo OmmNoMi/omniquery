@@ -1,11 +1,11 @@
 <template>
   <!-- frappe-ui Dialog: focus trap, focus return, scroll lock and topmost-only Escape (#56) -->
   <Dialog
-    :modelValue="isOpen"
-    :options="{ size: '4xl' }"
-    @update:modelValue="(open) => !open && closeModal()"
+    :open="isOpen"
+    size="4xl"
+    bare
+    @update:open="(open) => !open && closeModal()"
   >
-    <template #body>
     <div class="bg-slate-100 dark:bg-slate-950 max-h-[calc(100dvh-6rem)] flex flex-col overflow-hidden select-none">
       <!-- 1. Full-Page Top App Bar -->
       <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 sm:px-6 flex items-center justify-between gap-3 shrink-0 shadow-xs">
@@ -32,7 +32,7 @@
 
         <div class="flex items-center gap-2 shrink-0">
           <span
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border select-none"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs-semibold border select-none"
             :class="isOnline ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300' : 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'"
           >
             <span class="w-2 h-2 rounded-full" :class="isOnline ? 'bg-emerald-500' : 'bg-amber-500'" />
@@ -54,7 +54,7 @@
       <div
         v-if="syncFeedbackMessage"
         role="status"
-        class="px-4 py-2.5 bg-emerald-600 text-white text-xs font-bold flex items-center justify-between gap-2 shrink-0 animate-fade-in shadow-xs"
+        class="px-4 py-2.5 bg-emerald-600 text-white text-xs-bold flex items-center justify-between gap-2 shrink-0 animate-fade-in shadow-xs"
       >
         <div class="flex items-center gap-2">
           <Zap class="w-4 h-4" />
@@ -72,7 +72,7 @@
 
       <p
         v-if="keptForOthers"
-        class="px-4 py-2.5 sm:px-6 bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-medium shrink-0"
+        class="px-4 py-2.5 sm:px-6 bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs-medium shrink-0"
       >
         {{ keptForOthersText }}
       </p>
@@ -81,7 +81,7 @@
       <div class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 sm:px-6 shrink-0 flex items-center justify-between gap-3 flex-wrap">
         <!-- Filter chips wrap onto a second line on a phone: a hidden-scrollbar strip gave no sign
              that more chips sat off to the right -->
-        <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold py-0.5">
+        <div class="flex flex-wrap items-center gap-1.5 text-xs-semibold py-0.5">
           <Button
             v-bind="choiceButtonProps(activeFilter === 'all')"
             size="md"
@@ -155,7 +155,7 @@
             <div
               v-if="isExportMenuOpen"
               @click.stop
-              class="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-1.5 space-y-1 z-50 text-xs font-semibold animate-fade-in"
+              class="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-8 shadow-xl p-1.5 space-y-1 z-50 text-xs-semibold animate-fade-in"
             >
               <Button
                 variant="ghost"
@@ -208,7 +208,7 @@
         <!-- Empty State -->
         <div v-if="filteredResponses.length === 0" class="p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
           <div class="flex justify-center mb-1"><FileText class="w-10 h-10 text-slate-300 dark:text-slate-600" /></div>
-          <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-200">
+          <h3 class="text-sm-bold sm:text-base-bold text-slate-800 dark:text-slate-200">
             {{ activeFilter === 'all' ? __('No records found in device memory.') : __('No records match the selected filter.') }}
           </h3>
           <p class="text-xs text-slate-500 max-w-md mx-auto">
@@ -230,7 +230,7 @@
             <div
               v-for="resp in group.items"
               :key="resp.response_uid"
-              class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs space-y-3 transition"
+              class="p-4 sm:p-5 rounded-8 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs space-y-3 transition"
             >
               <!-- Top Row: Survey Code, Status Pill & Time -->
               <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -276,7 +276,7 @@
 
               <!-- Middle Row: Template Name & Dynamic Response Title -->
               <div class="space-y-0.5 min-w-0">
-                <h4 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug break-words">
+                <h4 class="text-sm-bold sm:text-base-bold text-slate-900 dark:text-white leading-snug break-words">
                   {{ resolveResponseTitle(resp.responses, resp.response_title_format, resp.template_title || resp.template_name) }}
                 </h4>
                 <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 flex-wrap min-w-0">
@@ -290,7 +290,7 @@
               </div>
 
               <!-- Quarantined / Needs Review Alert Box -->
-              <div v-if="resp.is_quarantined || resp.wal_status === 'quarantined'" class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-900 dark:text-rose-200 space-y-2">
+              <div v-if="resp.is_quarantined || resp.wal_status === 'quarantined'" class="p-3 rounded-7 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-900 dark:text-rose-200 space-y-2">
                 <div class="flex items-center justify-between">
                   <div class="font-bold flex items-center gap-1.5">
                     <span>{{ __('Quarantined (Needs Review)') }}</span>
@@ -364,11 +364,11 @@
 
       <!-- 5. Cross-Verification Inspector: a nested Dialog, so Escape closes only it (#56) -->
       <Dialog
-        :modelValue="Boolean(selectedInspectResponse)"
-        :options="{ size: 'xl' }"
-        @update:modelValue="(open) => !open && (selectedInspectResponse = null)"
+        :open="Boolean(selectedInspectResponse)"
+        size="xl"
+        bare
+        @update:open="(open) => !open && (selectedInspectResponse = null)"
       >
-        <template #body>
           <div v-if="selectedInspectResponse" class="max-h-[calc(100dvh-6rem)] flex flex-col">
             <div class="px-4 py-3 sm:px-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0">
               <div class="min-w-0">
@@ -394,7 +394,7 @@
               <div
                 v-for="(val, code) in (selectedInspectResponse.responses || {})"
                 :key="code"
-                class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-left space-y-1"
+                class="p-3 rounded-7 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-left space-y-1"
               >
                 <div class="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400">
                   {{ code }}
@@ -424,23 +424,20 @@
               </div>
             </div>
           </div>
-        </template>
       </Dialog>
 
-      <!-- Discard-draft confirm: frappe-ui Dialog options render the title, message and actions -->
+      <!-- Discard-draft confirm: frappe-ui Dialog renders the title, message and actions -->
       <Dialog
-        :modelValue="Boolean(draftToDiscard)"
-        :options="discardDialogOptions"
-        @update:modelValue="(open) => !open && (draftToDiscard = null)"
+        v-bind="discardDialogOptions"
+        :open="Boolean(draftToDiscard)"
+        @update:open="(open) => !open && (draftToDiscard = null)"
       />
     </div>
-    </template>
   </Dialog>
 </template>
 
 <script setup>
 import { computed, ref, watch } from "vue";
-import { useClipboard } from "@vueuse/core";
 import { Button, Dialog, toast } from "frappe-ui";
 import { DialogDescription, DialogTitle } from "reka-ui";
 import { ArrowLeft, ArrowRight, X, Zap, ChevronDown, Trash2, FileText, Calendar, Check, Copy } from "lucide-vue-next";
@@ -449,6 +446,7 @@ import { choiceButtonProps } from "../../utils/choiceButton";
 import JSZip from "jszip";
 import { useTranslation } from "../../composables/useTranslation";
 import { useWAL } from "../../composables/useWAL";
+import { copyText } from "../../utils/copyText";
 import { csvCell } from "../../utils/csv";
 import { resolveResponseTitle } from "../../utils/responseTitle";
 import { db, audioRecordingsFor, compactLocalStorage, mine } from "../../services/db";
@@ -810,10 +808,8 @@ function formatValue(val) {
   return String(val);
 }
 
-// VueUse falls back to execCommand where the Clipboard API is missing or refused. `mark` is the
-// ref that shows "Copied" beside the copied item: it holds `value` for two seconds, then `empty`.
-// Returns whether the copy went through.
-const { copy: copyText } = useClipboard({ legacy: true });
+// `mark` is the ref that shows "Copied" beside the copied item: it holds `value` for two seconds,
+// then `empty`. Returns whether the copy went through.
 async function copyAndMark(text, mark, value, empty = "") {
   try {
     await copyText(text);

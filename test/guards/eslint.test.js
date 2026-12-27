@@ -29,6 +29,11 @@ describe("ESLint gate (#31)", () => {
     expect(await rulesHit(`try { JSON.parse("x"); } catch {}`)).toEqual(["no-empty"]);
   });
 
+  it("refuses useClipboard, which says a refused copy worked, and lets the rest of VueUse through", async () => {
+    expect(await rulesHit(`import { useClipboard } from "@vueuse/core";\nuseClipboard();`)).toEqual(["no-restricted-imports"]);
+    expect(await rulesHit(`import { useTimeoutFn } from "@vueuse/core";\nuseTimeoutFn(() => {}, 1);`)).toEqual([]);
+  });
+
   it("checks the script of a .vue file, and lets a catch with a reason through", async () => {
     const sfc = `<template><p>{{ n }}</p></template>\n<script setup>\nconst n = missingName;\ntry { n(); } catch (e) {}\n</script>\n`;
     expect((await rulesHit(sfc, "src/components/Sample.vue")).sort()).toEqual(["no-empty", "no-undef"]);

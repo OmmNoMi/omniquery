@@ -41,7 +41,7 @@
     <!-- Dropdown Popover Panel -->
     <div
       v-if="isOpen"
-      class="absolute left-0 right-0 z-50 mt-1.5 rounded-2xl shadow-2xl border p-2 transition-all bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+      class="absolute left-0 right-0 z-50 mt-1.5 rounded-8 shadow-2xl border p-2 transition-all bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
       role="listbox"
       :aria-multiselectable="multiple ? 'true' : 'false'"
     >
@@ -95,7 +95,7 @@
             @click="selectOption(option)"
             @mouseenter="highlightedIndex = index"
             v-bind="choiceButtonProps(isOptionSelected(option.value))"
-            class="w-full !h-auto min-h-11 !justify-start text-left px-3 py-2.5 rounded-xl gap-2.5"
+            class="w-full !h-auto min-h-11 !justify-start text-left px-3 py-2.5 rounded-7 gap-2.5"
             :class="{ 'outline outline-2 outline-offset-1 outline-current': index === highlightedIndex }"
           >
             <!-- A square for many answers, a circle for one -->
@@ -109,7 +109,7 @@
                 <span v-else-if="isOptionSelected(option.value)" class="size-2 rounded-full bg-current"></span>
               </span>
             </template>
-            <span class="text-sm font-semibold leading-snug">{{ option.label }}</span>
+            <span class="text-sm-semibold leading-snug">{{ option.label }}</span>
           </Button>
         </div>
 
@@ -128,6 +128,7 @@
 
 <script setup>
 import { ref, computed, nextTick, watch, onMounted, onUnmounted } from "vue";
+import { unrefElement } from "@vueuse/core";
 import { Badge, Button, TextInput } from "frappe-ui";
 import { Check, ChevronDown, Search, X } from "lucide-vue-next";
 import { primaryButtonProps } from "../../utils/brandButton";
@@ -178,7 +179,7 @@ const searchInput = ref(null);
 const triggerBtn = ref(null);
 const rootContainer = ref(null);
 const highlightedIndex = ref(0);
-// frappe-ui Buttons; each sets its rootRef, the button element, only after the ref callback runs, so read it at use
+// frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
 const optionRefs = ref([]);
 
 const normalizedOptions = computed(() => {
@@ -232,13 +233,13 @@ function openCombobox() {
   highlightedIndex.value = 0;
 }
 
-// frappe-ui Button exposes its element as rootRef, and TextInput its input element as el
+// a ref on a frappe-ui Button holds the component; TextInput has its own focus()
 function focusTrigger() {
-  triggerBtn.value?.rootRef?.focus();
+  unrefElement(triggerBtn.value)?.focus();
 }
 
 function focusSearch() {
-  searchInput.value?.el?.focus({ preventScroll: true });
+  searchInput.value?.focus({ preventScroll: true });
 }
 
 function closeCombobox() {
@@ -291,7 +292,7 @@ function selectHighlighted() {
 
 function scrollToHighlighted() {
   nextTick(() => {
-    const el = optionRefs.value[highlightedIndex.value]?.rootRef;
+    const el = unrefElement(optionRefs.value[highlightedIndex.value]);
     if (el && typeof el.scrollIntoView === "function") {
       el.scrollIntoView({ block: "nearest" });
     }
