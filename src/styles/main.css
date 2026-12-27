@@ -417,9 +417,9 @@ button.button-bar-danger:not(:disabled):is(:hover, :active) {
 }
 
 /* Scoped Typography Scale: Only scales survey question text, labels, inputs and options without resizing UI wrappers */
-html.text-scale-md main label { font-size: 1.05rem; }
-html.text-scale-lg main label { font-size: 1.25rem !important; }
-html.text-scale-xl main label { font-size: 1.45rem !important; }
+html.text-scale-md main :is(label, .question-title) { font-size: 1.05rem; }
+html.text-scale-lg main :is(label, .question-title) { font-size: 1.25rem !important; }
+html.text-scale-xl main :is(label, .question-title) { font-size: 1.45rem !important; }
 
 html.text-scale-md main p { font-size: 0.875rem; }
 html.text-scale-lg main p { font-size: 1.05rem !important; }

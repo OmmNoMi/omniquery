@@ -40,22 +40,23 @@
 
     <!-- Unified Table / Grid Layout -->
     <div class="inset-box overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/70">
+      <!-- the control sits beside the label while both fit, and goes below it when they don't -->
       <div
         v-for="q in group.questions"
         :key="q.question_code"
         :id="'qc_' + q.question_code"
         :data-subquestion-code="q.question_code"
         @keydown="onRowKeydown($event, q)"
-        class="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition border-l-4"
+        class="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 transition border-l-4"
         :class="[
           focusedQuestionCode === q.question_code
             ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-l-emerald-600'
-            : 'border-l-transparent hover:bg-white dark:hover:bg-slate-800'
+            : '!border-l-transparent hover:bg-white dark:hover:bg-slate-800'
         ]"
       >
         <!-- Sub-Question Label -->
-        <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="flex-1 min-w-0 sm:basis-56">
+          <div class="flex items-baseline gap-1.5">
             <span
               v-if="getSubLetter(q)"
               :class="[
@@ -69,7 +70,7 @@
             </span>
             <label
               :id="'sub_label_' + q.question_code"
-              class="text-xs-semibold sm:text-sm-semibold text-slate-800 dark:text-slate-200 leading-snug"
+              class="min-w-0 break-words text-xs-semibold sm:text-sm-semibold text-slate-800 dark:text-slate-200 leading-snug"
             >
               {{ getCleanSubLabel(q) }}
               <span v-if="q.is_mandatory" class="text-rose-500 font-bold" aria-hidden="true">*</span>
@@ -81,7 +82,7 @@
         </div>
 
         <!-- Sub-Question Input Control -->
-        <div class="shrink-0 w-full sm:w-auto">
+        <div class="shrink-0 w-full sm:w-auto sm:max-w-full">
           <!-- Choice Radio/Percent Pills (Clean wrap, ZERO horizontal scroll, Roving Tabindex: 1 tab stop per row) -->
           <!-- a dependent question (Block under District) says what it waits on -->
           <p v-if="isChoiceQuestion(q) && choicesWait(q)" data-choices-wait class="py-1 text-xs text-ink-gray-6">
@@ -149,7 +150,8 @@
           <!-- Default Text Box; a Phone question brings up the phone keypad (#22) -->
           <div v-else>
             <TextInput
-              :type="isPhoneQuestion(q) ? 'tel' : 'text'"
+              :type="isPhoneQuestion(q) ? 'tel' : isDateQuestion(q) ? 'date' : 'text'"
+              v-bind="dateLimits(q)"
               :inputmode="isPhoneQuestion(q) ? 'tel' : undefined"
               :aria-labelledby="'sub_label_' + q.question_code"
               :aria-invalid="Boolean(validationErrors[q.question_code])"
@@ -205,6 +207,7 @@ import { choiceGroupState } from "../../utils/choiceGroup";
 import { isAnswered } from "../../utils/responsePayload";
 import { stepOfKey } from "../../utils/numberStep";
 import { isPhoneQuestion } from "../../utils/phone";
+import { dateLimits, isDateQuestion } from "../../utils/dateRules";
 import { errorText } from "../../utils/requiredMessage";
 import { splitQuestionNumber } from "../../utils/questionLayout";
 

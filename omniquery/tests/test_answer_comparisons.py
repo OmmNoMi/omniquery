@@ -101,6 +101,28 @@ class TestAnswerComparisons(FrappeTestCase):
 		self.assertIn("operator lt", problems[0])
 		self.assertIn("savings is compared with wages", problems[1])
 
+	def test_date_rules(self):
+		for rules in ({"default": "today", "max": "today"}, {"min": "2026-04-01"}, {"min": "today", "max": "2030-12-31"}, {}):
+			validate_comparison_rules(schema(question("visit", field_type="Date", rules=rules)))
+		for rules, message in (({"max": "tomorrow"}, "max tomorrow"), ({"min": 0}, "min 0"), ({"min": "2026-02-30"}, "min 2026-02-30"),
+			({"max": "01-04-2026"}, "max 01-04-2026"), ({"default": "2026-04-01"}, "can only start with today")):
+			with self.subTest(rules):
+				self.assertRefused(message, question("visit", field_type="Date", rules=rules))
+		self.assertRefused("needs the field type Date", question("visit", field_type="Text", rules={"max": "today"}))
+		# a number's own limits are not dates
+		validate_comparison_rules(schema(question("rooms", field_type="Integer", rules={"min": 0, "max": 7})))
+
+	def test_the_rajivika_survey_date_starts_today_and_refuses_a_later_day(self):
+		"""The fixture holds the rule twice: in its row and in the compiled schema the device reads."""
+		with open(frappe.get_app_path("omniquery", "fixtures", "2_omniquery_template.json")) as f:
+			template = json.load(f)[0]
+		rule = {"default": "today", "max": "today"}
+		compiled = json.loads(template["compiled_schema_json"])
+		row, asked = (next(q for q in rows if q["question_code"] == "survey_date") for rows in (template["questions"], compiled["questions"]))
+		self.assertEqual(json.loads(row["validation_rules_json"]), rule)
+		self.assertEqual(asked["validation_rules"], rule)
+		validate_comparison_rules(compiled)
+
 	def test_a_template_is_checked_when_submitted(self):
 		bad = self.make_template([question("income"), question("expenses", rules={**RULE, "operator": "less"})])
 		self.assertRaisesRegex(frappe.ValidationError, "operator less", bad.submit)

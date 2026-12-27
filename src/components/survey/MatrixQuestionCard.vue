@@ -40,9 +40,9 @@
     </div>
 
     <!-- 4D Nested Matrix Instance Switcher (e.g. Years [2024 | 2025 | 2026] or Multiple Business Activities) -->
-    <div v-if="is4DMatrix" class="inset-box mb-3 p-1.5 flex items-center justify-between gap-1.5 flex-wrap">
-      <div class="flex items-center gap-1 flex-wrap">
-        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2">
+    <div v-if="is4DMatrix" role="toolbar" :aria-label="__('Dimension')" class="inset-box mb-3 p-1.5 flex items-center justify-between gap-1.5 flex-wrap">
+      <div role="radiogroup" :aria-label="__('Dimension')" class="flex items-center gap-1 flex-wrap">
+        <span aria-hidden="true" class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2">
           {{ __('Dimension') }}:
         </span>
         <Button
@@ -50,10 +50,14 @@
           :key="inst"
           v-bind="choiceButtonProps(activeInstance === inst)"
           size="md"
-          :aria-pressed="activeInstance === inst"
+          role="radio"
+          :aria-checked="activeInstance === inst"
+          :tabindex="activeInstance === inst ? 0 : -1"
+          :data-card-entry="activeInstance === inst ? '' : undefined"
           :iconRight="isInstanceCompleted(inst) ? Check : undefined"
           :label="isInstanceCompleted(inst) ? `${inst}, ${__('Completed')}` : inst"
           @click="activeInstance = inst"
+          @keydown="onInstanceKeydown($event, inst)"
         >
           {{ inst }}
         </Button>
@@ -65,7 +69,10 @@
         size="md"
         :iconLeft="Plus"
         :label="__('Add Instance')"
+        tabindex="-1"
+        data-add-instance
         @click="addCustomInstance"
+        @keydown="onInstanceKeydown($event)"
       />
     </div>
 
@@ -420,6 +427,7 @@ const isInputFocused = ref(false);
 // frappe-ui TextInput passes attrs to its input element and Select to its trigger button; a ref would
 // hold the component, which has no focus().
 const showsTable = useScreenIsWide();
+const cardEntry = () => cardRef.value?.querySelector("[data-card-entry]");
 const cellAt = (rIdx, cIdx) => cardRef.value?.querySelector(`[data-cell="${rIdx}_${cIdx}"]`);
 // A phone turned on its side or a resized window swaps the layout and removes whatever had focus in
 // it, a cell or its stepper button, so focus moves to that cell in the new layout and the page scrolls
@@ -516,11 +524,41 @@ const is4DMatrix = computed(() => {
 const matrixInstances = ref(["Year 1 (Current)", "Year 2 (Last Year)", "Year 3 (Prior Year)"]);
 const activeInstance = ref("Year 1 (Current)");
 
+// Shows an instance's table and puts focus on its button. The surveyor comes into the card there
+// ([data-card-entry]), so they see which year they are filling before they type a number.
+async function goToInstance(inst) {
+  activeInstance.value = inst;
+  await nextTick();
+  const entry = cardEntry();
+  entry?.focus({ preventScroll: true });
+  revealInPage(entry);
+}
+
+// The years and Add Instance are one Tab stop. Left and Right go round them all, showing each year,
+// and Down, or Enter on a year, goes into the table. On Add Instance, which has no inst, Enter and
+// Space press the button.
+function onInstanceKeydown(e, inst) {
+  const stops = [...matrixInstances.value, undefined];
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (step) {
+    e.preventDefault();
+    const next = stops[(stops.indexOf(inst) + step + stops.length) % stops.length];
+    if (next) return goToInstance(next);
+    const add = cardRef.value?.querySelector("[data-add-instance]");
+    add?.focus({ preventScroll: true });
+    revealInPage(add);
+  } else if (e.key === "ArrowDown" || (e.key === "Enter" && inst)) {
+    e.preventDefault();
+    if (inst) activeInstance.value = inst;
+    moveTo(0, 0);
+  }
+}
+
 function addCustomInstance() {
   const nextNum = matrixInstances.value.length + 1;
   const newInst = `Year ${nextNum}`;
   matrixInstances.value.push(newInst);
-  activeInstance.value = newInst;
+  goToInstance(newInst);
 }
 
 // State container: supports both flat 3D and nested 4D
@@ -701,7 +739,8 @@ function onFocusOut(e) {
 }
 
 defineExpose({
-  // the first cell, or the card when the matrix has none (focus() returns nothing, so no `||`)
-  focus: () => (cellAt(0, 0) || cardRef.value)?.focus({ preventScroll: true }),
+  // the year in use, else the first cell, or the card when the matrix has none (focus() returns
+  // nothing, so no `||`)
+  focus: () => (cardEntry() || cellAt(0, 0) || cardRef.value)?.focus({ preventScroll: true }),
 });
 </script>

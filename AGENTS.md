@@ -70,6 +70,12 @@ cost real time to learn. Add to it when you learn something new.
   place the device reads it, and `omniquery/services/answer_comparisons.py` refuses on submit what
   the device could not check. Keep the two in step on what counts as a number: QuestionCard's
   `NUMBER_TYPES` and control variants against `NUMBER_FIELD_TYPES` / `NUMBER_CONTROL_VARIANTS` (#159).
+- A Date question's Validation Rules (JSON) take `{"default": "today", "max": "today"}`; `min` and
+  `max` are "today" or a `YYYY-MM-DD` date. `src/utils/dateRules.js` is the one place the device
+  reads them, and `date_rule_problem` in `answer_comparisons.py` refuses other values on submit.
+  "today" is the device's own day, never `toISOString()`, which is yesterday until 5:30 in India.
+  A date the app filled in is not an answer when deciding whether to save a draft
+  (`surveyorAnswers`), or opening a survey would leave one behind.
 - The compiled schema is built once, at template submit, so every `frappe._()` in
   `schema_compiler.py` (`label_translated`, `message_translated` and the rest) is in the
   submitter's language, not the surveyor's. `localise` in useTranslation is the one rule: the
@@ -327,9 +333,13 @@ cost real time to learn. Add to it when you learn something new.
 - **One Tab stop per row.** In a group or matrix, a row's − and + are `tabindex="-1"` and named after the row;
   Up/Down move between rows and Enter emits `next`. Keep every row a stop: a phone's number keypad has no
   Enter, and its next arrow skips `tabindex="-1"`. Emit `answered` only for a finished choice, never per keystroke.
+- **A card with something to choose before its first field** (a matrix's years) marks that control
+  `data-card-entry`. Enter from the question before, a new section and focus mode all land there, and Enter on
+  it goes to the first field. The years and Add Instance are one Tab stop, with Left/Right through them all. `survey_table_keys.spec.js` checks it in a browser.
 - **Number boxes and the wheel.** One rule in `main.css` stops scrolling from changing any `type="number"` box, so
   don't add `@wheel` handlers. OmniQuery Settings > Scrolling Changes Numbers turns it off through
   `data-scroll-changes-numbers` on `<html>`. Boxes with − and + also step on Left/Right (`stepOfKey` in `numberStep.js`).
+  A new number box also needs `@keydown.up.prevent` and `@keydown.down.prevent`, or the browser changes the number.
 - `frappe.render_template` refuses a template *string* containing `.__` ("Illegal template"),
   which the page has. In tests render it by path instead:
   `frappe.render_template("omniquery/www/omniquery.html", ctx)`.

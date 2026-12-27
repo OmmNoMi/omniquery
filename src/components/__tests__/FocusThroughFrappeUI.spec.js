@@ -96,6 +96,28 @@ describe("focus reaches the element frappe-ui exposes", () => {
     expect(focused().matches("input, select, button"), `focus is on ${focused().outerHTML.slice(0, 80)}`).toBe(true);
   });
 
+  // focus mode goes to a question through this focus()
+  it("puts the focus of a matrix with years on the year in use, and Enter goes to its first cell", async () => {
+    mountHere(MatrixQuestionCard, { question: { question_code: "q_turnover", label_en: "Turnover" }, modelValue: {} });
+    const years = wrapper.findAll("[role=radio]").map((y) => y.element);
+    wrapper.vm.focus();
+    expect(focused()).toBe(years[0]);
+    press("ArrowLeft");
+    await nextTick();
+    expect(focused().textContent, "the arrow keys go round, through Add Instance").toContain("Add Instance");
+    expect(focused().tabIndex, "which is no Tab stop of its own").toBe(-1);
+    press("ArrowLeft");
+    await nextTick();
+    expect(focused()).toBe(years[2]);
+    expect(years.map((y) => y.tabIndex), "one Tab stop").toEqual([-1, -1, 0]);
+    wrapper.vm.focus();
+    expect(focused()).toBe(years[2]);
+    press("Enter");
+    expect(focused().dataset.cell).toBe("0_0");
+    expect(wrapper.emitted("update:modelValue"), "no answer changes").toBeUndefined();
+    expect(wrapper.emitted("next")).toBeUndefined();
+  });
+
   describe("a matrix renders a table on a wide screen and cards on a narrow one, never both (#118)", () => {
     const matrix = {
       question_code: "q_herd",
@@ -255,6 +277,42 @@ describe("focus reaches the element frappe-ui exposes", () => {
     press("ArrowRight");
     expect(focused()).toBe(chips[1]);
   });
+
+  it("adds an amount with Space, then Enter goes to the box and Enter there moves on", () => {
+    mountHere(FCurrencyInput, { id: "q_revenue", modelValue: 5000, increments: [100, 5000] });
+    const chip = wrapper.findAll("button").find((b) => b.text() === "+₹5,000").element;
+    chip.focus();
+    press(" ");
+    expect(wrapper.emitted("update:modelValue")).toEqual([[10000]]);
+    press("Enter");
+    expect(focused()).toBe(wrapper.find("#q_revenue").element);
+    expect(wrapper.emitted("enter")).toBeUndefined();
+    press("Enter");
+    expect(wrapper.emitted("enter")).toHaveLength(1);
+    expect(wrapper.emitted("update:modelValue"), "Enter adds nothing").toHaveLength(1);
+  });
+
+  it("puts focus in the amount box after Clear, which goes away with the amount", async () => {
+    mountHere(FCurrencyInput, { id: "q_revenue", modelValue: 5000, increments: [100] });
+    const clear = wrapper.findAll("button").find((b) => b.text() === "Clear");
+    clear.element.focus();
+    await clear.trigger("click");
+    expect(wrapper.emitted("update:modelValue")).toEqual([[""]]);
+    expect(focused()).toBe(wrapper.find("#q_revenue").element);
+  });
+
+  // The browser changes a number box on Up and Down unless the key's default is stopped
+  for (const field_type of ["Integer", "Decimal", "Currency (INR)"]) {
+    it(`leaves a ${field_type} question's number alone on Up and Down`, () => {
+      mountHere(QuestionCard, { question: { question_code: "rent", label_en: "Rent", field_type }, modelValue: 5000 });
+      for (const key of ["ArrowUp", "ArrowDown"]) {
+        const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+        wrapper.find("#q_input_rent").element.dispatchEvent(e);
+        expect(e.defaultPrevented, key).toBe(true);
+      }
+      expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+    });
+  }
 
   it("scrolls a combobox's highlighted option into view", async () => {
     const options = ["Amer", "Bassi", "Chomu"].map((v) => ({ label: v, value: v }));

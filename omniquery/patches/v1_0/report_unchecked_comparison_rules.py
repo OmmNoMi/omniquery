@@ -10,6 +10,7 @@ def execute():
 
 	The device read no comparison before #159, so a template submitted earlier was never checked and
 	its rules now run as they are. A submitted template cannot be edited; its owner amends it.
+	It runs once more for the date rules (min, max and default of a Date question), added later.
 	"""
 	for template in frappe.get_all("OmniQuery Template", filters={"docstatus": 1}, fields=["name", "compiled_schema_json"]):
 		try:

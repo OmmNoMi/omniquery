@@ -1,9 +1,10 @@
-import { ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
 import { call } from "frappe-ui";
 import { db, audioRecordingsFor, mine, NOT_SYNCED } from "../services/db";
-import { isAnswered, responseItems } from "../utils/responsePayload";
+import { isAnswered } from "../utils/responsePayload";
 import { PHONE_ERROR, isPhoneQuestion, isValidMobile } from "../utils/phone";
 import { comparisonError } from "../utils/answerComparison";
+import { dateError, startingDate, surveyorAnswers } from "../utils/dateRules";
 import { gridsByCode, inDisplayOrder } from "../utils/questionLayout";
 import { useTranslation } from "./useTranslation";
 import { REQUIRED_ERROR } from "../utils/requiredMessage";
@@ -16,7 +17,7 @@ import { templatesOfProject } from "../utils/projectTemplates";
 export const generateSurveyId = uuidv4;
 
 export function useSurvey() {
-  const { getRuleMessage } = useTranslation();
+  const { __, getRuleMessage } = useTranslation();
   const activeTemplate = ref(null);
   const activeSectionIndex = ref(0);
   const availableTemplates = ref([]);
@@ -374,7 +375,7 @@ export function useSurvey() {
     try {
       // An untouched survey is not saved, so opening one and leaving adds no empty draft. A saved
       // draft whose answers were all cleared is still written, or the old answers would come back (#34)
-      const hasAnswers = responseItems(responses.value).length > 0;
+      const hasAnswers = surveyorAnswers(responses.value, activeTemplate.value.questions).length > 0;
       if (!hasAnswers && !(currentDraftId.value && (await db.responses.get(currentDraftId.value)))) return;
 
       if (!currentDraftId.value) {
@@ -492,6 +493,16 @@ export function useSurvey() {
 
   const activeQuestions = computed(() => shownQuestions(activeSection.value));
 
+  // A date question that starts with today gets it when the surveyor reaches its section, so an
+  // interview finished on a later day has that day. A date they changed or cleared is left alone.
+  watch([activeQuestions, responses], ([questions]) => {
+    if (isSubmitted.value) return;
+    for (const q of questions) {
+      const date = startingDate(q);
+      if (date && isQuestionVisible(q) && responses.value[q.question_code] === undefined) responses.value[q.question_code] = date;
+    }
+  });
+
   // the active section's grids, shown or hidden, for parentGrid: a question under a hidden grid still
   // says which table it belongs to, and the template's questions are never written to (#140)
   const sectionGrids = computed(() => gridsByCode(sectionQuestions(activeSection.value)));
@@ -566,6 +577,9 @@ export function useSurvey() {
       } else if (isQuestionVisible(q) && isAnswered(val) && isPhoneQuestion(q) && !isValidMobile(val)) {
         // an optional phone number may be left out, but not left wrong (#22)
         validationErrors.value[q.question_code] = PHONE_ERROR;
+        isValid = false;
+      } else if (isQuestionVisible(q) && dateError(q, val, __)) {
+        validationErrors.value[q.question_code] = dateError(q, val, __);
         isValid = false;
       }
     }
