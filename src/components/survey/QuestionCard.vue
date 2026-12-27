@@ -66,6 +66,7 @@
         :ariaRequired="Boolean(question.is_mandatory)"
         :ariaDescribedby="questionDescription ? 'q_desc_' + question.question_code : undefined"
         @update:modelValue="onControlInput"
+        @enter="onInputEnter"
       />
 
       <!-- 3. Rating Control -->
@@ -77,6 +78,7 @@
         :ariaLabel="questionLabel"
         :ariaRequired="Boolean(question.is_mandatory)"
         @update:modelValue="onControlInput"
+        @enter="onInputEnter"
       />
 
       <!-- 4. Currency Control -->
@@ -110,6 +112,7 @@
           :options="normalizedOptions"
           :multiple="isMultiSelect"
           @update:modelValue="onComboboxUpdate"
+          @enter="onInputEnter"
         />
 
         <!-- 5B. Interactive Option Grid with Quick Search & Explicit Checkbox vs Radio Distinction -->

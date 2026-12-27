@@ -146,7 +146,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["update:modelValue", "esc"]);
+const emit = defineEmits(["update:modelValue", "enter", "esc"]);
 const { __ } = useTranslation();
 
 // frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
@@ -182,7 +182,7 @@ function onSliderClick(e) {
   if (!answered.value) emit("update:modelValue", Number(e.target.value));
 }
 function onSliderKeydown(e) {
-  if (!answered.value) handleKeydown(e);
+  if (!answered.value || e.key === "Enter") handleKeydown(e);
 }
 
 function selectValue(val) {
@@ -193,6 +193,12 @@ function selectValue(val) {
 }
 
 function handleKeydown(e) {
+  // Enter moves on, as in every other question; left alone it would click the button again
+  if (e.key === "Enter") {
+    e.preventDefault();
+    emit("enter");
+    return;
+  }
   const s = steps.value;
   // unanswered is one step before the first value: the next value is the first
   const idx = s.indexOf(numericValue.value);

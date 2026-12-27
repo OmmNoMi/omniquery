@@ -59,6 +59,7 @@
           enterkeyhint="done"
           class="w-full"
           aria-autocomplete="list"
+          :aria-activedescendant="filteredOptions.length ? optionId(highlightedIndex) : undefined"
         >
           <template #prefix><Search class="size-4 text-ink-gray-6" aria-hidden="true" /></template>
           <template #suffix>
@@ -91,9 +92,13 @@
             :key="option.value"
             :ref="(el) => { if (el) optionRefs[index] = el; }"
             role="option"
+            :id="optionId(index)"
+            tabindex="-1"
             :aria-selected="isOptionSelected(option.value) ? 'true' : 'false'"
             @click="selectOption(option)"
             @mouseenter="highlightedIndex = index"
+            @focus="highlightedIndex = index"
+            @keydown="onOptionKeydown"
             v-bind="choiceButtonProps(isOptionSelected(option.value))"
             class="w-full !h-auto min-h-11 !justify-start text-left px-3 py-2.5 rounded-7 gap-2.5"
             :class="{ 'outline outline-2 outline-offset-1 outline-current': index === highlightedIndex }"
@@ -127,7 +132,7 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick, watch, onMounted, onUnmounted } from "vue";
+import { ref, computed, nextTick, watch, onMounted, onUnmounted, useId } from "vue";
 import { unrefElement } from "@vueuse/core";
 import { Badge, Button, TextInput } from "frappe-ui";
 import { Check, ChevronDown, Search, X } from "lucide-vue-next";
@@ -170,7 +175,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["update:modelValue"]);
+const emit = defineEmits(["update:modelValue", "enter"]);
 const { __ } = useTranslation();
 
 const isOpen = ref(false);
@@ -179,6 +184,10 @@ const searchInput = ref(null);
 const triggerBtn = ref(null);
 const rootContainer = ref(null);
 const highlightedIndex = ref(0);
+// the arrow keys were used since the last typing, so Space means the highlighted option, not a space
+let arrowed = false;
+const listId = useId();
+const optionId = (index) => `${listId}-option-${index}`;
 // frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
 const optionRefs = ref([]);
 
@@ -230,7 +239,6 @@ function toggleCombobox() {
 
 function openCombobox() {
   isOpen.value = true;
-  highlightedIndex.value = 0;
 }
 
 // a ref on a frappe-ui Button holds the component; TextInput has its own focus()
@@ -248,8 +256,18 @@ function closeCombobox() {
   focusTrigger();
 }
 
+// Enter moves to the next question, as in every other question
+function moveOn() {
+  closeCombobox();
+  emit("enter");
+}
+
 function onTriggerKeydown(e) {
-  if (["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Enter", " "].includes(e.key)) {
+  if (e.key === "Enter" && !isOpen.value && hasSelection.value) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) moveOn();
+  } else if (["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Enter", " "].includes(e.key)) {
     e.preventDefault();
     e.stopPropagation();
     openCombobox();
@@ -260,15 +278,45 @@ function onTriggerKeydown(e) {
   }
 }
 
+// Enter: in a list of many answers Space ticks, so Enter is done with the list, except that it first
+// ticks a match just searched for. In a list of one answer it picks the option.
+function onListEnter() {
+  const opt = filteredOptions.value[highlightedIndex.value];
+  if (props.multiple && !searchQuery.value) return moveOn();
+  if (!opt) return;
+  if (!props.multiple) {
+    selectOption(opt);
+    emit("enter");
+  } else if (isOptionSelected(opt.value)) {
+    moveOn();
+  } else {
+    selectOption(opt);
+    searchQuery.value = "";
+  }
+}
+
+// a clicked option has focus, so it takes the same keys as the search box
+function onOptionKeydown(e) {
+  if (!["ArrowDown", "ArrowUp", "Enter", " ", "Escape"].includes(e.key)) return;
+  onSearchKeydown(e);
+  if (e.key.startsWith("Arrow")) unrefElement(optionRefs.value[highlightedIndex.value])?.focus({ preventScroll: true });
+}
+
 function onSearchKeydown(e) {
-  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+  if (e.isComposing) return;
+  const inSearch = e.target?.tagName === "INPUT";
+  if (e.key === " " && (!inSearch || !searchQuery.value || arrowed)) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) selectHighlighted();
+  } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     e.preventDefault();
     e.stopPropagation();
     moveHighlight(e.key === "ArrowDown" ? 1 : -1);
   } else if (e.key === "Enter") {
     e.preventDefault();
     e.stopPropagation();
-    selectHighlighted();
+    if (!e.repeat) onListEnter();
   } else if (e.key === "Escape") {
     e.preventDefault();
     e.stopPropagation();
@@ -281,6 +329,7 @@ function onSearchKeydown(e) {
 function moveHighlight(direction) {
   const len = filteredOptions.value.length;
   if (len === 0) return;
+  arrowed = true;
   highlightedIndex.value = (highlightedIndex.value + direction + len) % len;
   scrollToHighlighted();
 }
@@ -336,16 +385,20 @@ function onClearSearch() {
 }
 
 watch(searchQuery, () => {
+  arrowed = false;
   highlightedIndex.value = 0;
   optionRefs.value = [];
 });
 
 watch(isOpen, async (open) => {
   if (open) {
-    highlightedIndex.value = 0;
+    arrowed = false;
+    // on the answer already chosen, so opening the list and pressing Enter keeps it
+    highlightedIndex.value = Math.max(0, normalizedOptions.value.findIndex((o) => isOptionSelected(o.value)));
     optionRefs.value = [];
     await nextTick();
     focusSearch();
+    scrollToHighlighted();
   } else {
     searchQuery.value = "";
   }
