@@ -59,7 +59,11 @@ function dialogs() {
   return [...document.querySelectorAll("[role='dialog']")];
 }
 
-function pressEscape() {
+// frappe-ui looks for [autofocus] a frame after a dialog opens, and throws if it has closed by then
+const nextFrame = () => new Promise(requestAnimationFrame);
+
+async function pressEscape() {
+  await nextFrame();
   const target = document.activeElement || document.body;
   target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
 }
@@ -104,6 +108,7 @@ describe("Filled Forms drafts and dialog (#56)", () => {
     expect(document.getElementById(confirmDialog.getAttribute("aria-labelledby")).textContent.trim()).toBe("Discard saved draft?");
     expect(modal.emitted("drafts-changed"), "nothing is discarded before the answer").toBeFalsy();
 
+    await nextFrame();
     button("Discard draft").click();
     await vi.waitFor(() => expect(modal.emitted("drafts-changed")).toBeTruthy());
     await vi.waitFor(() => expect(dialogs()).toHaveLength(1));
@@ -122,13 +127,14 @@ describe("Filled Forms drafts and dialog (#56)", () => {
 
     button("Discard").click();
     await vi.waitFor(() => expect(dialogs()).toHaveLength(2));
+    await nextFrame();
     button("Keep draft").click();
     await vi.waitFor(() => expect(dialogs()).toHaveLength(1));
 
     button("Discard").click();
     await vi.waitFor(() => expect(dialogs()).toHaveLength(2));
     await vi.waitFor(() => expect(dialogs().at(-1).contains(document.activeElement)).toBe(true));
-    pressEscape();
+    await pressEscape();
     await vi.waitFor(() => expect(dialogs()).toHaveLength(1));
 
     expect(modal.emitted("drafts-changed")).toBeFalsy();
@@ -169,11 +175,11 @@ describe("Filled Forms drafts and dialog (#56)", () => {
     await vi.waitFor(() => expect(dialogs()).toHaveLength(2));
     await vi.waitFor(() => expect(dialogs()[1].contains(document.activeElement)).toBe(true));
 
-    pressEscape();
+    await pressEscape();
     await vi.waitFor(() => expect(dialogs()).toHaveLength(1));
     expect(modal.emitted("close")).toBeFalsy();
 
-    pressEscape();
+    await pressEscape();
     await vi.waitFor(() => expect(modal.emitted("close")).toBeTruthy());
   });
 
@@ -186,6 +192,7 @@ describe("Filled Forms drafts and dialog (#56)", () => {
     const modal = mountAttached(FilledFormsModal, { isOpen: true, isOnline: false, templates: TEMPLATES });
     await vi.waitFor(() => expect(dialogs()[0]?.contains(document.activeElement)).toBe(true));
 
+    await nextFrame();
     await modal.setProps({ isOpen: false });
     await vi.waitFor(() => expect(document.activeElement).toBe(opener));
   });

@@ -1,4 +1,4 @@
-const frappeUIPreset = require("frappe-ui/tailwind");
+const { default: frappeUIPreset } = require("frappe-ui/tailwind");
 const colors = require("tailwindcss/colors");
 
 module.exports = {
@@ -10,7 +10,10 @@ module.exports = {
 		files: [
 			"./src/**/*.{vue,js,ts,jsx,tsx}",
 			"./omniquery/www/omniquery.html",
-			"./node_modules/frappe-ui/src/components/**/*.{vue,js,ts,jsx,tsx}",
+			// only the parts of frappe-ui the PWA draws with. Its own `content` list adds the editor,
+			// calendar and charts, which more than doubles the stylesheet a phone downloads.
+			"./node_modules/frappe-ui/src/{components,composables,utils}/**/*.{vue,js,ts,jsx,tsx}",
+			"!./node_modules/frappe-ui/src/**/{stories,__tests__}/**",
 		],
 	},
 	darkMode: "class",

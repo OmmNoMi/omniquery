@@ -22,7 +22,7 @@ describe("useGPS", () => {
     expect(useGPS().gpsReport.value).toEqual({ status: "Not captured" });
   });
 
-  it("records the fix with its accuracy, rounded to the metre", () => {
+  it("records the fix with its accuracy, rounded-4 to the metre", () => {
     restore = fakeGeolocation({ latitude: 26.9124, longitude: 75.7873, accuracy: 8.4 });
     const { gpsStatus, gpsReport, captureGPS } = useGPS();
     captureGPS();

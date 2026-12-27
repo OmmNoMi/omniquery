@@ -37,16 +37,16 @@
         align="center"
         :side-offset="6"
         @close-auto-focus="onCloseAutoFocus"
-        class="dropdown-content z-50 w-64 rounded-lg bg-surface-modal p-1.5 shadow-2xl ring-1 ring-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+        class="dropdown-content z-50 w-64 rounded-6 bg-surface-elevation-2 p-1.5 shadow-2xl ring-1 ring-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
       >
-        <DropdownMenuLabel class="flex h-7 items-center px-2 text-sm font-medium text-ink-gray-5">
+        <DropdownMenuLabel class="flex h-7 items-center px-2 text-sm-medium text-ink-gray-5">
           {{ __("Survey options") }}
         </DropdownMenuLabel>
         <DropdownMenuCheckboxItem
           v-for="toggle in toggles"
           :key="toggle.key"
           :modelValue="toggle.checked"
-          class="flex w-full cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-base text-ink-gray-8 outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 data-[highlighted]:bg-surface-gray-3"
+          class="flex w-full cursor-pointer items-center gap-2 rounded-4 px-2 py-1.5 text-base text-ink-gray-8 outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 data-[highlighted]:bg-surface-gray-3"
           @select="(event) => onSelect(toggle, event)"
         >
           <component :is="toggle.icon" class="size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
@@ -58,7 +58,7 @@
           <span
             aria-hidden="true"
             class="relative flex h-4 w-7 shrink-0 items-center rounded-full px-0.5 transition-colors"
-            :class="toggle.checked ? 'bg-surface-gray-7' : 'bg-surface-gray-4'"
+            :class="toggle.checked ? 'bg-surface-gray-10' : 'bg-surface-gray-4'"
           >
             <span
               class="size-3 rounded-full bg-white shadow-sm transition-transform"
@@ -73,6 +73,7 @@
 
 <script setup>
 import { computed, ref } from "vue";
+import { unrefElement } from "@vueuse/core";
 import { Button } from "frappe-ui";
 import {
   DropdownMenuCheckboxItem,
@@ -144,7 +145,7 @@ function onSelect(toggle, event) {
 function onCloseAutoFocus(event) {
   if (!pendingToggle) return;
   event.preventDefault();
-  triggerRef.value?.rootRef?.focus(); // frappe-ui Button exposes its DOM element as rootRef
+  unrefElement(triggerRef.value)?.focus();
   emit(`toggle-${pendingToggle}`);
   pendingToggle = null;
 }

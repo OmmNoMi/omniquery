@@ -1,13 +1,13 @@
 <template>
-  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
+  <div class="bg-white dark:bg-slate-900 rounded-8 border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
     <!-- Surveyor Greeting & Context Header -->
     <div class="flex items-center justify-between gap-2 flex-wrap">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white font-black text-sm flex items-center justify-center shadow-xs">
+        <div class="w-9 h-9 rounded-7 bg-emerald-700 text-white font-black text-sm flex items-center justify-center shadow-xs">
           {{ userInitial }}
         </div>
         <div>
-          <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">
+          <div class="text-xs-medium text-slate-500 dark:text-slate-400">
             {{ formattedToday }}
           </div>
           <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight">
@@ -19,7 +19,7 @@
       <!-- Live Connectivity / Sync Status Pill -->
       <div class="flex items-center gap-1.5">
         <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border transition select-none"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs-bold border transition select-none"
           :class="[
             isOnline
               ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
@@ -35,7 +35,7 @@
     <!-- Active draft quick-resume card, right under the greeting so Resume is above the fold at 375px (#41) -->
     <div
       v-if="topDraft"
-      class="p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/80 shadow-2xs space-y-2.5 min-w-0 overflow-hidden"
+      class="p-4 rounded-8 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/80 shadow-2xs space-y-2.5 min-w-0 overflow-hidden"
     >
       <!-- Top Row: Eyebrow Badge & Relative Time -->
       <div class="flex items-center justify-between gap-2 text-xs flex-wrap min-w-0">
@@ -53,7 +53,7 @@
         <h4 class="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-snug break-words">
           {{ draftTitle }}
         </h4>
-        <p v-if="addsFact(topDraft.title, draftTitle)" class="text-xs text-slate-500 dark:text-slate-400 font-medium truncate flex items-center gap-1">
+        <p v-if="addsFact(topDraft.title, draftTitle)" class="text-xs-medium text-slate-500 dark:text-slate-400 truncate flex items-center gap-1">
           <ClipboardList class="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <span class="truncate">{{ topDraft.title }}</span>
         </p>
@@ -94,7 +94,7 @@
     <div
       v-if="isUnassigned"
       role="status"
-      class="p-3 sm:p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-start gap-2.5 text-sm font-bold text-amber-900 dark:text-amber-200"
+      class="p-3 sm:p-3.5 rounded-7 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-start gap-2.5 text-sm-bold text-amber-900 dark:text-amber-200"
     >
       <UserX class="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
       <p>{{ __('You are not assigned to a project yet. Ask your supervisor.') }}</p>
@@ -103,9 +103,9 @@
     <!-- Daily Target Goal Progress Strip (Field Surveyors with a configured target) -->
     <div
       v-else-if="isSurveyor && !isManager && dailyTarget"
-      class="p-3 sm:p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800/80 space-y-1.5"
+      class="p-3 sm:p-3.5 rounded-7 bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800/80 space-y-1.5"
     >
-      <div class="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
+      <div class="flex items-center justify-between text-xs-bold text-slate-700 dark:text-slate-300">
         <div class="flex items-center gap-1.5">
           <Target class="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
           <span>{{ __('Daily Target') }}:</span>
@@ -125,12 +125,12 @@
     <!-- Manager Review Queue & Desk Access Banner -->
     <div
       v-else-if="isManager"
-      class="p-4 rounded-xl bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 space-y-2"
+      class="p-4 rounded-7 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 space-y-2"
     >
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <ClipboardList class="w-5 h-5 text-blue-700 dark:text-blue-300 shrink-0" />
-          <span class="text-xs font-bold uppercase tracking-wider text-blue-900 dark:text-blue-200">
+          <span class="text-xs-bold uppercase tracking-wider text-blue-900 dark:text-blue-200">
             {{ __('Manager Operations & Review Queue') }}
           </span>
         </div>
@@ -144,7 +144,7 @@
       <div class="pt-1 flex items-center gap-2 flex-wrap">
         <a
           href="/desk/omniquery"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-6 bg-blue-600 hover:bg-blue-700 text-white text-xs-bold shadow-xs transition"
         >
           <span>{{ __('Go to Review Queue') }}</span>
           <span aria-hidden="true">↗</span>
@@ -161,14 +161,14 @@
         @keydown.space.prevent="$emit('open-filtered-forms', 'today')"
         role="button"
         tabindex="0"
-        class="p-3 sm:p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 text-left space-y-1 shadow-2xs hover:shadow-md hover:border-emerald-400 active:scale-[0.98] transition cursor-pointer select-none group min-w-0"
+        class="p-3 sm:p-3.5 rounded-7 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 text-left space-y-1 shadow-2xs hover:shadow-md hover:border-emerald-400 active:scale-[0.98] transition cursor-pointer select-none group min-w-0"
         :title="__('Click to view today\'s completed surveys')"
       >
         <div class="flex items-center justify-between text-emerald-700 dark:text-emerald-400 min-w-0">
-          <span class="text-xs font-bold uppercase tracking-wider truncate">{{ __('Today') }}</span>
+          <span class="text-xs-bold uppercase tracking-wider truncate">{{ __('Today') }}</span>
           <ClipboardList class="w-4 h-4 group-hover:scale-110 transition shrink-0" />
         </div>
-        <div class="text-2xl sm:text-3xl font-extrabold text-emerald-900 dark:text-emerald-100 font-mono">
+        <div class="text-3xl sm:text-4xl font-extrabold text-emerald-900 dark:text-emerald-100 font-mono">
           {{ completedToday }}
         </div>
         <div class="text-[11px] text-emerald-700/90 dark:text-emerald-400 font-medium flex items-center justify-between gap-1 min-w-0">
@@ -184,7 +184,7 @@
         @keydown.space.prevent="$emit('open-filtered-forms', 'queue')"
         role="button"
         tabindex="0"
-        class="p-3 sm:p-3.5 rounded-xl border text-left space-y-1 shadow-2xs hover:shadow-md active:scale-[0.98] transition cursor-pointer select-none group min-w-0"
+        class="p-3 sm:p-3.5 rounded-7 border text-left space-y-1 shadow-2xs hover:shadow-md active:scale-[0.98] transition cursor-pointer select-none group min-w-0"
         :class="[
           pendingWALCount > 0
             ? 'bg-amber-50/80 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-100 ring-1 ring-amber-400/20'
@@ -193,12 +193,12 @@
         :title="__('Click to view queued offline submissions')"
       >
         <div class="flex items-center justify-between min-w-0">
-          <span class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 truncate">
+          <span class="text-xs-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 truncate">
             {{ __('Queue') }}
           </span>
           <Zap class="w-4 h-4 text-amber-500 group-hover:scale-110 transition shrink-0" />
         </div>
-        <div class="text-2xl sm:text-3xl font-extrabold font-mono" :class="pendingWALCount > 0 ? 'text-amber-900 dark:text-amber-200' : 'text-slate-800 dark:text-slate-200'">
+        <div class="text-3xl sm:text-4xl font-extrabold font-mono" :class="pendingWALCount > 0 ? 'text-amber-900 dark:text-amber-200' : 'text-slate-800 dark:text-slate-200'">
           {{ pendingWALCount }}
         </div>
         <div class="flex items-center justify-between gap-1 text-[11px] text-amber-800/90 dark:text-amber-300 font-medium min-w-0">
@@ -226,14 +226,14 @@
         @keydown.space.prevent="$emit('open-filtered-forms', 'drafts')"
         role="button"
         tabindex="0"
-        class="p-3 sm:p-3.5 rounded-xl bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 text-left space-y-1 shadow-2xs hover:shadow-md hover:border-blue-400 active:scale-[0.98] transition cursor-pointer select-none group min-w-0"
+        class="p-3 sm:p-3.5 rounded-7 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 text-left space-y-1 shadow-2xs hover:shadow-md hover:border-blue-400 active:scale-[0.98] transition cursor-pointer select-none group min-w-0"
         :title="__('Click to view all saved in-progress drafts')"
       >
         <div class="flex items-center justify-between text-blue-700 dark:text-blue-400 min-w-0">
-          <span class="text-xs font-bold uppercase tracking-wider truncate">{{ __('Drafts') }}</span>
+          <span class="text-xs-bold uppercase tracking-wider truncate">{{ __('Drafts') }}</span>
           <FileText class="w-4 h-4 text-blue-500 group-hover:scale-110 transition shrink-0" />
         </div>
-        <div class="text-2xl sm:text-3xl font-extrabold text-blue-900 dark:text-blue-100 font-mono">
+        <div class="text-3xl sm:text-4xl font-extrabold text-blue-900 dark:text-blue-100 font-mono">
           {{ activeDraftsCount }}
         </div>
         <div class="text-[11px] text-blue-700/90 dark:text-blue-400 font-medium flex items-center justify-between gap-1 min-w-0">
@@ -249,14 +249,14 @@
         @keydown.space.prevent="$emit('open-filtered-forms', 'all')"
         role="button"
         tabindex="0"
-        class="p-3 sm:p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 text-left space-y-1 shadow-2xs hover:shadow-md hover:border-slate-400 active:scale-[0.98] transition cursor-pointer select-none group min-w-0"
+        class="p-3 sm:p-3.5 rounded-7 bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 text-left space-y-1 shadow-2xs hover:shadow-md hover:border-slate-400 active:scale-[0.98] transition cursor-pointer select-none group min-w-0"
         :title="__('Click to view all submitted records and recovery archive')"
       >
         <div class="flex items-center justify-between text-slate-600 dark:text-slate-400 min-w-0">
-          <span class="text-xs font-bold uppercase tracking-wider truncate">{{ __('Total') }}</span>
+          <span class="text-xs-bold uppercase tracking-wider truncate">{{ __('Total') }}</span>
           <Trophy class="w-4 h-4 text-purple-500 group-hover:scale-110 transition shrink-0" />
         </div>
-        <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 font-mono">
+        <div class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-slate-100 font-mono">
           {{ totalCompleted }}
         </div>
         <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center justify-between gap-1 min-w-0">
@@ -274,7 +274,7 @@
 
     <!-- Quick Access to Filled Forms & Cross-Verification -->
     <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap min-w-0">
-      <div class="text-xs text-slate-500 dark:text-slate-400 font-medium truncate min-w-0">
+      <div class="text-xs-medium text-slate-500 dark:text-slate-400 truncate min-w-0">
         <span>{{ totalCompleted }} {{ __('total submitted forms stored on device') }}</span>
       </div>
       <Button

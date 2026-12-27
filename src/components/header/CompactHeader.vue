@@ -23,12 +23,12 @@
         <a
           href="/omniquery"
           @click.left.exact.prevent="$emit('home')"
-          class="flex items-center gap-2 cursor-pointer select-none rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+          class="flex items-center gap-2 cursor-pointer select-none rounded-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
         >
           <img
             :src="'/assets/omniquery/icons/desktop_icons/solid/omniquery.svg'"
             alt=""
-            class="w-7 h-7 rounded-lg shadow-xs"
+            class="w-7 h-7 rounded-6 shadow-xs"
           />
           <span class="font-extrabold text-base text-slate-900 dark:text-white tracking-tight">OmniQuery</span>
         </a>
@@ -39,7 +39,7 @@
         <!-- Chip 1: Overall Progress in Percentage -->
         <div
           v-if="showBack && !hasNoQuestions"
-          class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#e6efe8] dark:bg-[#1c2c22] border border-[#b8cdbf] dark:border-[#2a4033] text-slate-800 dark:text-emerald-100 flex items-center gap-1 shadow-2xs select-none"
+          class="px-2.5 py-1 rounded-full text-xs-bold bg-[#e6efe8] dark:bg-[#1c2c22] border border-[#b8cdbf] dark:border-[#2a4033] text-slate-800 dark:text-emerald-100 flex items-center gap-1 shadow-2xs select-none"
           :title="__('Overall Form Progress')"
         >
           <span class="text-[11px] font-mono font-black text-emerald-700 dark:text-emerald-300">{{ progressPercent }}%</span>
@@ -49,12 +49,12 @@
         <Button
           v-if="!isGuest && pendingWALCount > 0"
           @click="$emit('open-wal')"
-          class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#fffbeb] dark:bg-amber-950/70 border border-amber-300 dark:border-amber-600 text-amber-900 dark:text-amber-200 flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-95 transition select-none hover:bg-amber-100 dark:hover:bg-amber-900/60"
+          class="px-2.5 py-1 rounded-full text-xs-bold bg-[#fffbeb] dark:bg-amber-950/70 border border-amber-300 dark:border-amber-600 text-amber-900 dark:text-amber-200 flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-95 transition select-none hover:bg-amber-100 dark:hover:bg-amber-900/60"
           :title="`${pendingWALCount} ${__('Pending Offline Responses')} - ${__('Click to view & sync')}`"
           :label="`${pendingWALCount} ${__('Pending Offline Responses')}`"
         >
           <Zap class="w-3.5 h-3.5 leading-none" />
-          <span class="font-bold text-xs leading-none text-amber-900 dark:text-amber-200">{{ pendingWALCount }}</span>
+          <span class=" text-xs-bold leading-none text-amber-900 dark:text-amber-200">{{ pendingWALCount }}</span>
         </Button>
 
         <!-- Chip 2: Microphone Recording Button (only for logged-in surveyors filling a survey) -->
@@ -118,7 +118,7 @@
         <a
           v-if="isGuest"
           href="/login?redirect-to=/omniquery"
-          class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 no-underline"
+          class="px-3.5 py-1.5 rounded-7 bg-slate-900 hover:bg-slate-800 text-white text-xs-bold flex items-center gap-1.5 shadow-xs transition active:scale-95 no-underline"
           :title="__('Sign in with your OmniQuery surveyor or admin account')"
         >
           <KeyRound class="w-3.5 h-3.5" />
@@ -158,20 +158,19 @@
 
     <!-- Settings: a frappe-ui Dialog (reka), which traps focus, makes the page behind it inert, locks
       scrolling, closes on Escape only when it is the topmost layer, and gives focus back to the avatar -->
-    <Dialog v-model="showConfigModal" :options="{ size: 'md' }">
-      <template #body>
+    <Dialog v-model:open="showConfigModal" size="md" bare>
         <div class="p-5 space-y-4">
           <!-- Who is signed in, and the close button -->
           <div class="flex items-center justify-between gap-3 pb-3 border-b border-outline-gray-1">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="relative w-12 h-12 shrink-0 rounded-full bg-surface-gray-7 text-ink-white font-black flex items-center justify-center text-sm" aria-hidden="true">
+              <div class="relative w-12 h-12 shrink-0 rounded-full bg-surface-gray-10 text-ink-base font-black flex items-center justify-center text-sm" aria-hidden="true">
                 {{ userInitial }}
-                <span :class="['absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-outline-white', isOnline ? 'bg-emerald-500' : 'bg-amber-500']" />
+                <span :class="['absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-outline-base', isOnline ? 'bg-emerald-500' : 'bg-amber-500']" />
               </div>
               <div class="min-w-0">
-                <DialogTitle as="h3" class="text-sm font-bold text-ink-gray-9 leading-tight truncate">{{ userDisplayName }}</DialogTitle>
+                <DialogTitle as="h3" class="text-sm-bold text-ink-gray-9 leading-tight truncate">{{ userDisplayName }}</DialogTitle>
                 <p v-if="userEmail && userEmail !== userDisplayName" class="text-xs text-ink-gray-6 mt-0.5 truncate">{{ userEmail }}</p>
-                <DialogDescription as="p" class="text-xs font-semibold text-ink-gray-6 mt-1">
+                <DialogDescription as="p" class="text-xs-semibold text-ink-gray-6 mt-1">
                   {{ isOnline ? __('Online') : __('Offline') }} · {{ roleLabel }}
                 </DialogDescription>
               </div>
@@ -180,20 +179,20 @@
           </div>
 
           <!-- Preferences: each row is a frappe-ui TabButtons radio group, named by its row label -->
-          <div class="rounded-2xl border border-outline-gray-1 bg-surface-gray-1 divide-y divide-outline-gray-1">
+          <div class="rounded-8 border border-outline-gray-1 bg-surface-gray-1 divide-y divide-outline-gray-1">
             <div v-for="row in preferenceRows" :key="row.id" class="p-3.5 flex items-center justify-between gap-3 flex-wrap">
               <div class="flex items-center gap-2 text-ink-gray-8">
                 <component :is="row.icon" class="w-4 h-4 text-ink-gray-5" aria-hidden="true" />
-                <span :id="row.id" class="text-xs font-bold">{{ row.label }}</span>
+                <span :id="row.id" class="text-xs-bold">{{ row.label }}</span>
               </div>
-              <TabButtons :aria-labelledby="row.id" :buttons="row.buttons" :modelValue="row.value" @update:modelValue="row.set" />
+              <TabButtons :aria-labelledby="row.id" :options="row.options" :modelValue="row.value" @update:modelValue="row.set" />
             </div>
           </div>
 
           <!-- Responses waiting to upload -->
-          <div class="p-3.5 rounded-2xl border border-outline-gray-1 bg-surface-gray-1 flex items-center justify-between gap-3">
+          <div class="p-3.5 rounded-8 border border-outline-gray-1 bg-surface-gray-1 flex items-center justify-between gap-3">
             <div>
-              <div class="flex items-center gap-1.5 text-xs font-bold text-ink-gray-8">
+              <div class="flex items-center gap-1.5 text-xs-bold text-ink-gray-8">
                 <Package class="w-4 h-4 text-ink-gray-5" aria-hidden="true" />
                 <span>{{ __('Waiting to upload') }}</span>
               </div>
@@ -208,7 +207,7 @@
           <!-- Account: /me is a server page the service worker does not cache, so offline it would replace the app with an error -->
           <div class="flex items-center justify-between gap-3 text-xs px-1">
             <span class="text-ink-gray-6 font-medium">{{ __('Your account') }}</span>
-            <a v-if="isOnline" href="/me" class="font-bold text-ink-gray-8 underline underline-offset-2 flex items-center gap-1 min-h-6 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3">
+            <a v-if="isOnline" href="/me" class="font-bold text-ink-gray-8 underline underline-offset-2 flex items-center gap-1 min-h-6 rounded-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3">
               <span>{{ __('My Account') }}</span>
               <span aria-hidden="true">↗</span>
             </a>
@@ -218,7 +217,7 @@
           <!-- Manager review workspace -->
           <div v-if="isManager" class="flex items-center justify-between gap-3 text-xs px-1">
             <span class="text-ink-gray-6 font-medium">{{ __('OmniQuery Review Workspace') }}</span>
-            <a href="/desk/omniquery" class="font-bold text-ink-gray-8 underline underline-offset-2 flex items-center gap-1 min-h-6 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3">
+            <a href="/desk/omniquery" class="font-bold text-ink-gray-8 underline underline-offset-2 flex items-center gap-1 min-h-6 rounded-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3">
               <span>{{ __('Open Desk') }}</span>
               <span aria-hidden="true">↗</span>
             </a>
@@ -226,13 +225,13 @@
 
           <Button variant="subtle" size="lg" class="w-full" @click="showConfigModal = false">{{ __('Done') }}</Button>
         </div>
-      </template>
     </Dialog>
   </header>
 </template>
 
 <script setup>
 import { ref, computed, nextTick } from "vue";
+import { unrefElement } from "@vueuse/core";
 import { Button, Dialog, TabButtons } from "frappe-ui";
 import { DialogDescription, DialogTitle } from "reka-ui";
 import { Zap, KeyRound, Globe, Languages, Palette, Sun, Moon, Monitor, LayoutGrid, ChevronDown, Package, X } from "lucide-vue-next";
@@ -283,7 +282,7 @@ function setTextScale(size) {
 async function triggerSync() {
   showConfigModal.value = false;
   await nextTick();
-  avatarRef.value?.rootRef?.focus(); // frappe-ui Button exposes its DOM element as rootRef
+  unrefElement(avatarRef.value)?.focus();
   emit("open-wal");
 }
 
@@ -308,7 +307,7 @@ const preferenceRows = computed(() => [
     value: currentLang.value,
     set: setLanguage,
     // the open survey's languages, each in its own script
-    buttons: supportedLanguages.value.map((language) => ({ label: language.label, value: language.code })),
+    options: supportedLanguages.value.map((language) => ({ label: language.label, value: language.code })),
   },
   {
     id: "oq_settings_text_size",
@@ -316,7 +315,7 @@ const preferenceRows = computed(() => [
     icon: Languages,
     value: textSize.value,
     set: setTextScale,
-    buttons: [
+    options: [
       { label: "A", value: "md" },
       { label: "A+", value: "lg" },
       { label: "A++", value: "xl" },
@@ -328,11 +327,11 @@ const preferenceRows = computed(() => [
     icon: Palette,
     value: theme.value,
     set: (value) => (theme.value = value),
-    buttons: [
+    options: [
       // "auto" follows the device's light or dark setting
-      { label: __("System"), value: "auto", icon: Monitor },
-      { label: __("Light"), value: "light", icon: Sun },
-      { label: __("Dark"), value: "dark", icon: Moon },
+      { label: __("System"), value: "auto", iconLeft: Monitor },
+      { label: __("Light"), value: "light", iconLeft: Sun },
+      { label: __("Dark"), value: "dark", iconLeft: Moon },
     ],
   },
   {
@@ -341,16 +340,16 @@ const preferenceRows = computed(() => [
     icon: LayoutGrid,
     value: activeChoiceMode.value,
     set: setChoiceMode,
-    buttons: [
-      { label: __("Grid"), value: "grid", icon: LayoutGrid },
-      { label: __("Dropdown"), value: "combobox", icon: ChevronDown },
+    options: [
+      { label: __("Grid"), value: "grid", iconLeft: LayoutGrid },
+      { label: __("Dropdown"), value: "combobox", iconLeft: ChevronDown },
     ],
   },
 ]);
 
 // The microphone alert hands focus back here when dismissed, so a keyboard user is where they tapped
 function focusMicrophone() {
-  micRef.value?.rootRef?.focus();
+  unrefElement(micRef.value)?.focus();
 }
 
 defineExpose({

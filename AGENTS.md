@@ -19,22 +19,25 @@ cost real time to learn. Add to it when you learn something new.
 
 ## frappe-ui components and the browser
 
-- A ref on a frappe-ui component holds the component, not its element. `TextInput` exposes its
-  input element as `el` and `Button` its button as `rootRef`; neither has a `focus()` of its own.
-  `src/components/__tests__/FocusThroughFrappeUI.spec.js` covers every place we focus one.
-- `Button` renders a fragment, so its `$el` is the text node Vue anchors it with, not the button,
-  and `rootRef` is still unset when the parent's `:ref` callback runs. Store the component
-  (`refs[i] = el`) and read `refs[i]?.rootRef` where you focus, compare or scroll.
-  `test/guards/component_element_refs.test.js` bans `$el` and a `rootRef` read in a ref callback.
-- `TextInput` decides its prefix/suffix padding once from `useSlots()`, which is not reactive. A
+- A ref on a frappe-ui component holds the component, not its element. The fields expose `focus()`
+  and `inputElement`; `Button` exposes nothing in 1.x (its old `rootRef` is gone, and `?.focus()` on
+  it silently does nothing). Get an element with VueUse's `unrefElement(theRef)`, where you focus,
+  compare or scroll. `src/components/__tests__/FocusThroughFrappeUI.spec.js` covers every place we
+  focus one, and `test/guards/component_element_refs.test.js` bans `$el` and `rootRef`.
+- `Button` has the sizes xs to lg only. `xl` and `2xl` were dropped in 1.x and now build a button with
+  no height, padding or corners, without a warning. For a bigger touch target use `size="lg"` with
+  our `button-xl` class (main.css); `test/guards/button_variants.test.js` checks the sizes.
+- `TextInput` in 0.1.x decided its prefix/suffix padding once from `useSlots()`, not reactively. A
   `<template v-if #suffix>` that appears later gets no padding and the text runs under it. Always
   pass the slot and put the `v-if` on its content (upstream frappe-ui candidate);
   `test/guards/text_inputs.test.js` enforces it.
-- frappe-ui 0.1.x `Dialog` does not pass reka's `open-auto-focus` on, and reka focuses the first
-  tabbable (often the close button) once the content mounts, unless focus is already inside. To
-  focus something else when a dialog opens, watch the ref of the element or component you want
-  (keyed, if it changes) and focus it there, once; never on a timer, which takes focus back from a
-  user who has moved it (#120). frappe-ui 1.0 honours `[autofocus]` instead.
+- frappe-ui 1.x `Dialog` focuses a descendant `[autofocus]` when it opens, else reka focuses the
+  first tabbable (often the close button). Focus mode still does it the older way: watch the ref of
+  the element you want (keyed, if it changes) and focus it there, once; never on a timer, which takes
+  focus back from a user who has moved it (#120).
+- `Dialog` looks for that `[autofocus]` one frame after opening and throws "root.querySelector is not
+  a function" if the dialog has closed by then (upstream candidate). A spec that opens and closes a
+  dialog waits a `requestAnimationFrame` in between.
 - A timer that will move focus later (focus mode's 450 ms auto-advance) must be dropped when the
   user moves focus out of the area it belongs to: a `focusout` whose `relatedTarget` is outside
   it. Keep it on a `focusout` with no `relatedTarget`, which is a click on nothing or Chrome
@@ -110,10 +113,12 @@ cost real time to learn. Add to it when you learn something new.
 - frappe-ui `Tabs` (reka-ui) brings the tablist, roving tabindex and arrow/Home/End keys, so
   never hand-roll a tablist. A left click selects on `mousedown`, not `click`. The tablist itself is
   the one tab stop and hands focus to the selected tab, so every tab starts at `tabindex="-1"`.
-  Inactive panels stay in the DOM with `hidden`, so query `[role=tabpanel]:not([hidden])`. Its
-  root is `overflow-hidden`, which clips a sticky strip; override it with `!overflow-visible`. It
-  takes no `aria-label` for the tablist and draws no focus ring on its tabs or panel (both are
-  upstream frappe-ui candidates); `src/styles/main.css` rings `[role=tab]` and `[role=tabpanel]`,
+  Inactive panels stay in the DOM with `hidden`, so query `[role=tabpanel]:not([hidden])`. v-model
+  is the tab's `value`. In 1.x the strip does not scroll, so tabs that don't fit are cut off, and
+  arrow keys move focus without scrolling: `ProjectPage.vue` turns scrolling on and reveals the
+  focused tab with `useRevealInPage()`. Its own ring sits on the tab's edge, where a scrolling strip
+  clips it; main.css draws ours inside. It
+  takes no `aria-label` for the tablist (an upstream frappe-ui candidate); `src/styles/main.css` rings `[role=tab]` and `[role=tabpanel]`,
   and `test/guards/focus_rings.test.js` checks it.
 - `overflow-x: hidden` makes an element a scroll container (computed `overflow-y: auto`), and a
   sticky element sticks to its nearest one. `#app` and the App.vue shell had it, so nothing in the
@@ -220,6 +225,9 @@ cost real time to learn. Add to it when you learn something new.
   1.4.11. `src/styles/main.css` re-points the token on `:focus-visible` to emerald-600. Don't
   add ring or outline classes to frappe-ui components: in the built CSS frappe-ui's own
   `focus-visible:ring-outline-gray-3` comes later and wins, so they are dead code.
+- In 1.x Buttons draw `--focus-outline-default` and its colour twins; main.css sets them all to the
+  same green. Text fields clear their own outline and only darken the border, so main.css gives them
+  the ring back. `test/guards/focus_rings.test.js` and `question_controls.spec.js` check both.
 - A plain element that drops the outline uses `focus:outline-none focus-visible:ring-2
   focus-visible:ring-outline-gray-3`, so it gets the same ring. `test/guards/focus_rings.test.js`
   enforces both rules and checks the token's contrast.
@@ -228,7 +236,7 @@ cost real time to learn. Add to it when you learn something new.
   `TextInput` do nothing, and border, background, padding, height and text classes draw a second
   box around frappe-ui's own input. Use its `size`/`variant` props (a survey answer is
   `size="lg" variant="outline"`), keep `class` to layout (width, margin, flex), and use the
-  `#prefix`/`#suffix` slots. It exposes the input as `el` (`ref.value.el.focus()`).
+  `#prefix`/`#suffix` slots. Focus it with `ref.value.focus()`.
   `test/guards/text_inputs.test.js` enforces it, with a shrinking per-file count.
 - An icon-only frappe-ui `Button` takes its accessible name from `label`, which goes sr-only
   when the `#icon` slot is used. Put an icon and text together in `#prefix` plus `label`, not
@@ -247,9 +255,8 @@ cost real time to learn. Add to it when you learn something new.
 - `Button` defaults to `variant: 'subtle'`, `theme: 'gray'`, whose `bg-surface-gray-2` and
   `text-ink-gray-8` win over custom `bg-*`/`text-*` classes. Pick the look with `variant`
   (solid, subtle, outline, ghost), `size` and the `icon`/`iconLeft`/`iconRight` props, not colour classes.
-- Keep `theme="gray"`. In frappe-ui 0.1.278 only gray is built from light/dark tokens in every
-  variant; green's text is a fixed `text-green-800` (1.5:1 on its dark-mode background) and solid
-  green is 3.1:1 in light mode. Solid red is tokens, so it is fine for destructive actions. For an
+- Keep `theme="gray"`. The green buttons are our own look, not frappe-ui's green theme. Solid red is
+  fine for destructive actions. For an
   answer choice use `choiceButtonProps(selected)` from `src/utils/choiceButton.js`: an outline gray
   Button, plus the `choice-selected` class when selected, a pale green card with dark green text
   and a thick green edge set in `src/styles/main.css` for light and dark mode (solid gray was too
@@ -258,7 +265,7 @@ cost real time to learn. Add to it when you learn something new.
 - Button wraps its default slot in `span.truncate`, so a badge plus text in that slot stacks and
   long text is cut off. Put the badge in `#prefix` and give the text `whitespace-normal`. Layout
   overrides need `!` (`!h-auto`, `!justify-start`): Button's own `h-7`/`justify-center` come later.
-- A segmented "pick one" control is frappe-ui `TabButtons` (`buttons: [{ label, value, icon }]`,
+- A segmented "pick one" control is frappe-ui `TabButtons` (`:options="[{ label, value, iconLeft }]"`,
   v-model); label it with `aria-labelledby` pointing at its visible heading.
 - A panel that is dark in both app themes (focus mode) sets `data-theme="dark"` on its own strips:
   frappe-ui's tokens are CSS variables under `[data-theme=dark]`, so Buttons inside take their
@@ -339,9 +346,9 @@ cost real time to learn. Add to it when you learn something new.
 - vitest 3.2.7: `mockReset()` or `mockClear()` followed by `mockRejectedValue` (or an async
   throw) fails the test even when the code catches the rejection. Don't reset such a mock in
   `beforeEach`; give each test a fresh mock (`vi.stubGlobal("fetch", vi.fn().mockRejectedValue(...))`).
-- Copy to the clipboard with VueUse `useClipboard({ legacy: true })`. Its `copy` rejects when the
-  browser refuses, so catch it and show `toast.error`. The PWA has no `frappe.show_alert`; use
-  frappe-ui `toast`.
+- Copy to the clipboard with `copyText()` from `src/utils/copyText.js`. It throws when the browser
+  refuses, so catch it and show `toast.error`. Not VueUse 14's `useClipboard`: it reports a refused
+  copy as copied (ESLint bans the import). The PWA has no `frappe.show_alert`; use frappe-ui `toast`.
 - Browser tests are Playwright, run by `bench --site <site> run-ui-tests omniquery --headless`.
   Frappe 16 picks Playwright for an app that has a `playwright.config.*` (Cypress is deprecated
   there) and runs `frappe/node_modules/.bin/playwright test` in the app with `BASE_URL`,

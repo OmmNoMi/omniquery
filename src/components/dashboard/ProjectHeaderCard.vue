@@ -58,7 +58,7 @@
           v-for="(proj, idx) in projectList"
           :key="proj.id"
           :data-project-index="idx"
-          class="snap-start shrink-0 w-full min-w-0 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/90 dark:border-slate-800 relative space-y-3 transition-all duration-200"
+          class="snap-start shrink-0 w-full min-w-0 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-8 p-4 sm:p-5 shadow-xs border border-slate-200/90 dark:border-slate-800 relative space-y-3 transition-all duration-200"
           :class="[
             projectList.length > 1 ? 'px-8 sm:px-12' : '',
             selectedProject === proj.id || (selectedProject === 'ALL' && idx === 0)
@@ -73,12 +73,12 @@
                 <Landmark class="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                 <span>{{ __('Active Project') }}</span>
               </span>
-              <span v-if="proj.showWorkspace" class="text-xs text-slate-500 dark:text-slate-400 font-medium truncate min-w-0">
+              <span v-if="proj.showWorkspace" class="text-xs-medium text-slate-500 dark:text-slate-400 truncate min-w-0">
                 · {{ proj.workspace_title }}
               </span>
             </div>
 
-            <div v-if="projectList.length > 1" class="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800 shrink-0">
+            <div v-if="projectList.length > 1" class="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-5 border border-emerald-200 dark:border-emerald-800 shrink-0">
               {{ idx + 1 }} / {{ projectList.length }}
             </div>
           </div>
@@ -87,9 +87,9 @@
           <div class="space-y-1 min-w-0">
             <h1 class="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-snug break-words">
               {{ proj.project_name }}
-              <span v-if="proj.showId" class="text-xs font-mono font-medium text-slate-500 dark:text-slate-400">{{ proj.id }}</span>
+              <span v-if="proj.showId" class="text-xs-medium font-mono text-slate-500 dark:text-slate-400">{{ proj.id }}</span>
             </h1>
-            <p v-if="proj.grantor_organization" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
+            <p v-if="proj.grantor_organization" class="text-xs-medium sm:text-sm-medium text-slate-600 dark:text-slate-300 leading-relaxed">
               {{ proj.grantor_organization }}
             </p>
             <p v-if="proj.showDescription" class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 pt-0.5">

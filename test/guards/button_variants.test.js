@@ -53,6 +53,29 @@ export function nonGrayThemes(source, wrapperTags = []) {
     .map(({ line, theme }) => ({ line, theme }));
 }
 
+// frappe-ui 1.x Button has these sizes only. It gives any other one no height, padding or corners, and
+// says nothing: focus mode's Next shrank to a 24px bar when "xl" went away.
+export function unknownSizes(source, wrapperTags = []) {
+  return buttonElements(source, wrapperTags)
+    .map((node) => ({ line: node.loc.start.line, size: elementProp(node, "size") }))
+    .filter(({ size }) => /\b\d?xl\b/.test(size || ""));
+}
+
+describe("Button sizes", () => {
+  it("are ones frappe-ui 1.x has", () => {
+    const files = getSourceFiles(path.join(appDir, "src"), [".vue"]);
+    const hits = files.flatMap((file) => unknownSizes(fs.readFileSync(file, "utf8")).map((hit) => `${rel(file)}:${hit.line} ${hit.size}`));
+    expect(hits, 'use size="lg" with the button-xl class from src/styles/main.css').toEqual([]);
+  });
+
+  it("catches a removed size, fixed or chosen at run time", () => {
+    const sfc = (attrs) => `<template><Button ${attrs} /></template><script setup>import { Button } from "frappe-ui";</script>`;
+    expect(unknownSizes(sfc('size="xl"'))).toHaveLength(1);
+    expect(unknownSizes(sfc(`:size="big ? '2xl' : 'lg'"`))).toHaveLength(1);
+    expect(unknownSizes(sfc('size="lg" class="button-xl"'))).toEqual([]);
+  });
+});
+
 describe("Button colours come from variant and theme", () => {
   const files = getSourceFiles(path.join(appDir, "src"), [".vue"]);
 

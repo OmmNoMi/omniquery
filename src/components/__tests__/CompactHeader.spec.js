@@ -227,6 +227,7 @@ describe("CompactHeader", () => {
       avatar.focus();
       await wrapper.find("button[aria-label='Settings & Configuration']").trigger("click");
       await vi.waitFor(() => expect(settingsOpen(), "settings open").toBe(true));
+      await new Promise(requestAnimationFrame); // frappe-ui looks for [autofocus] a frame after opening
       return { wrapper, avatar };
     }
 

@@ -10,7 +10,7 @@
     @focusin="onFocusIn"
     @focusout="onFocusOut"
     :class="[
-      'p-4 sm:p-5 rounded-2xl border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 cursor-default',
+      'p-4 sm:p-5 rounded-8 border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 cursor-default',
       hasGroupError
         ? 'bg-rose-50/30 dark:bg-rose-950/20 border-rose-300 dark:border-rose-700 border-l-4 border-l-rose-500 shadow-xs ring-1 ring-rose-500/20'
         : isFocused
@@ -21,18 +21,18 @@
     ]"
   >
     <!-- Group Header (Pinned / Sticky during scroll so user always knows the main question) -->
-    <div ref="cardHeader" data-card-header class="sticky top-[var(--app-header-height)] z-20 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 mb-3 p-4 sm:p-5 rounded-t-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-2 flex-wrap shadow-xs">
+    <div ref="cardHeader" data-card-header class="sticky top-[var(--app-header-height)] z-20 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 mb-3 p-4 sm:p-5 rounded-t-8 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-2 flex-wrap shadow-xs">
       <div class="flex items-start gap-2.5 min-w-0 flex-1">
         <!-- Question Number / Group Badge -->
         <span
           v-if="parsedGroupMeta.number"
-          class="px-2 py-0.5 rounded-md text-xs font-mono font-bold shrink-0 mt-0.5 border border-slate-200 dark:border-slate-700 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shadow-2xs inline-flex items-center"
+          class="px-2 py-0.5 rounded-5 text-xs-bold font-mono shrink-0 mt-0.5 border border-slate-200 dark:border-slate-700 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shadow-2xs inline-flex items-center"
         >
           <span>{{ parsedGroupMeta.number }}</span>
         </span>
 
         <div>
-          <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
+          <h3 class="text-base-bold sm:text-lg-bold text-slate-900 dark:text-white leading-snug">
             {{ parsedGroupMeta.text }}
           </h3>
           <p v-if="group.description" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -42,13 +42,13 @@
       </div>
 
       <!-- Item Counter Pill -->
-      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
+      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
         {{ answeredCount }} / {{ group.questions.length }} {{ __('filled') }}
       </span>
     </div>
 
     <!-- Unified Table / Grid Layout -->
-    <div class="rounded-xl border border-slate-200 dark:border-slate-700/80 overflow-hidden bg-slate-50/50 dark:bg-slate-800/40 divide-y divide-slate-200 dark:divide-slate-700/70">
+    <div class="rounded-7 border border-slate-200 dark:border-slate-700/80 overflow-hidden bg-slate-50/50 dark:bg-slate-800/40 divide-y divide-slate-200 dark:divide-slate-700/70">
       <div
         v-for="q in group.questions"
         :key="q.question_code"
@@ -67,7 +67,7 @@
             <span
               v-if="getSubLetter(q)"
               :class="[
-                'w-5 h-5 rounded-md text-[11px] font-mono font-bold flex items-center justify-center shrink-0 transition',
+                'w-5 h-5 rounded-5 text-[11px] font-mono font-bold flex items-center justify-center shrink-0 transition',
                 focusedQuestionCode === q.question_code
                   ? 'bg-emerald-600 text-white shadow-2xs'
                   : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
@@ -77,7 +77,7 @@
             </span>
             <label
               :id="'sub_label_' + q.question_code"
-              class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 leading-snug"
+              class="text-xs-semibold sm:text-sm-semibold text-slate-800 dark:text-slate-200 leading-snug"
             >
               {{ getCleanSubLabel(q) }}
               <span v-if="q.is_mandatory" class="text-rose-500 font-bold" aria-hidden="true">*</span>
@@ -171,7 +171,7 @@
     <!-- Card Footer: Left = Type (Table), Right = Status Badge -->
     <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
       <!-- Input Type Badge (Bottom-Left) -->
-      <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shrink-0">
+      <span class="inline-flex items-center px-2 py-0.5 rounded-5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shrink-0">
         {{ __('Table') }}
       </span>
 
@@ -199,7 +199,7 @@
 
 <script setup>
 import { computed, ref, useTemplateRef } from "vue";
-import { useElementSize } from "@vueuse/core";
+import { unrefElement, useElementSize } from "@vueuse/core";
 import { Button, TextInput } from "frappe-ui";
 import { Check, Ban, Minus, Plus } from "lucide-vue-next";
 import { choiceButtonProps } from "../../utils/choiceButton";
@@ -293,9 +293,9 @@ function choicesWait(q) {
   return choicesWaitMessage({ __, getQuestionLabel, getOptionLabel }, q, parentAnswer(q, props.responses), parent);
 }
 
-// frappe-ui Buttons; each sets its rootRef, the button element, only after the ref callback runs, so read it at use
+// frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
 const optionRefsMap = ref({});
-const optionButton = (qCode, idx) => optionRefsMap.value[qCode]?.[idx]?.rootRef;
+const optionButton = (qCode, idx) => unrefElement(optionRefsMap.value[qCode]?.[idx]);
 
 function setOptionRef(qCode, optIdx, el) {
   if (!optionRefsMap.value[qCode]) {

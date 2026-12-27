@@ -172,8 +172,8 @@ describe("Focus mode on a phone", () => {
     expect(at(".dialog-content:has(> [data-focus-mode])", "border-radius")).toBe("0");
     expect(at(".dialog-content:has(> [data-focus-mode]) > [data-focus-mode]", "height"), "the full height comes with :has").toBe("100dvh");
     expect(at(".dialog-content:has(> [data-focus-mode]) > [data-focus-mode]", "max-height")).toBe("none");
-    expect(at(".dialog-overlay > :has(> .dialog-content > [data-focus-mode])", "padding")).toBe("0");
-    expect(at(".dialog-overlay > :has(> .dialog-content > [data-focus-mode])", "min-height")).toBe("100dvh");
+    expect(at(".dialog-scroll-container > :has(> .dialog-content > [data-focus-mode])", "padding")).toBe("0");
+    expect(at(".dialog-scroll-container > :has(> .dialog-content > [data-focus-mode])", "min-height")).toBe("100dvh");
   });
 
   it("shows only the survey mode's icon in the header on a phone, so the section title keeps the room", async () => {
@@ -202,7 +202,7 @@ describe("Focus mode on a phone", () => {
     mountFocusMode();
     await openDialog();
     expect(body().parentElement.classList.contains("dialog-content")).toBe(true);
-    expect(body().parentElement.parentElement.matches(".dialog-overlay > :has(> .dialog-content > [data-focus-mode])"), "the wrapper rule reaches only frappe-ui's wrapper").toBe(true);
+    expect(body().parentElement.parentElement.matches(".dialog-scroll-container > :has(> .dialog-content > [data-focus-mode])"), "the wrapper rule reaches only frappe-ui's wrapper").toBe(true);
     expect(document.querySelectorAll(":has(> .dialog-content > [data-focus-mode])").length).toBe(1);
     // the body's own height is the dialog's: a full-screen height in a class would apply without :has
     expect([...body().classList].filter((c) => /^h-|100dvh\]$/.test(c) && !c.startsWith("max-h-"))).toEqual([]);

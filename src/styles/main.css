@@ -51,7 +51,7 @@ body {
     max-height: none;
   }
 
-  .dialog-overlay > :has(> .dialog-content > [data-focus-mode]) {
+  .dialog-scroll-container > :has(> .dialog-content > [data-focus-mode]) {
     padding: 0;
     min-height: 100dvh;
   }
@@ -101,18 +101,43 @@ body {
   }
 }
 
-/* Focus rings (#43). frappe-ui draws every focus ring in its --outline-gray-3 token, which is
-   #C7C7C7 in light mode and #424242 in dark mode: under 3:1 against the page in both. Re-point the
-   token on the focused element only, so frappe-ui's own rings (and ours, which use the same
-   ring-outline-gray-3 class) pass 3:1 on light and dark surfaces. test/guards/focus_rings.test.js checks it. */
+/* Focus rings (#43). frappe-ui 1.x outlines whatever has focus with its --focus-outline-* tokens:
+   pale tints in light mode and dark ones in dark mode, all under 3:1 against the page. Our own rings
+   use its --outline-gray-3 colour, which is as faint. Re-point them all on the focused element only,
+   so every ring in the app is our green and passes 3:1 on light and dark surfaces.
+   test/guards/focus_rings.test.js checks it. */
 :focus-visible {
   --outline-gray-3: theme("colors.emerald.600");
+  --focus-outline-default: 2px solid theme("colors.emerald.600");
+  --focus-outline-blue: 2px solid theme("colors.emerald.600");
+  --focus-outline-green: 2px solid theme("colors.emerald.600");
+  --focus-outline-red: 2px solid theme("colors.emerald.600");
+}
+
+/* frappe-ui 1.x text fields only darken their border on focus: focus:ring-0 drops the ring and the
+   forms plugin sets a transparent outline. Give them the ring back. The :not() makes the rule
+   outrank the plugin's [type="text"]:focus. */
+:is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus-visible {
+  outline: var(--focus-outline-default);
+}
+
+/* A bigger touch target than frappe-ui's largest Button (lg, 40px): use it with size="lg" for the
+   buttons people tap on every question. */
+button.button-xl {
+  height: 2.875rem;
+  padding-inline: 0.875rem;
+  font-size: 1.125rem;
+}
+button.button-xl svg {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 /* frappe-ui Tabs (reka-ui) draws no focus ring on its tabs or its panel, so they fell back to the
    browser's outline (#17). Give them the same ring token as every other ring. The tab's ring sits
-   inside it, because the tab strip scrolls sideways and would clip an outer ring. */
-[role="tab"]:focus-visible {
+   inside it, because the tab strip scrolls sideways and would clip an outer ring. frappe-ui 1.x rings
+   the tab on its edge with a utility of the same weight that loads later: [role="tablist"] outranks it. */
+[role="tablist"] [role="tab"]:focus-visible {
   outline: 2px solid var(--outline-gray-3);
   outline-offset: -2px;
 }

@@ -1,8 +1,9 @@
 import { ref, getCurrentScope, onScopeDispose } from "vue";
 import { createSharedComposable } from "@vueuse/core";
-import { call, fileToBase64 } from "frappe-ui";
+import { call } from "frappe-ui";
 import { db, audioRecordingsFor, interviewOwner, mine, recordingResponse, SYNCED } from "../services/db";
 import { buildResponsePayload, draftStored } from "../utils/responsePayload";
+import { fileToBase64 } from "../utils/fileToBase64";
 import { uuidv4 } from "../utils/uuid";
 import { booted, cookieUser, deviceUser } from "./useSession";
 

@@ -59,6 +59,7 @@
 
 <script setup>
 import { ref } from "vue";
+import { unrefElement } from "@vueuse/core";
 import { Button, TextInput } from "frappe-ui";
 import { softButtonProps } from "../../utils/brandButton";
 import { useTranslation } from "../../composables/useTranslation";
@@ -89,7 +90,7 @@ const props = defineProps({
 const emit = defineEmits(["update:modelValue", "enter", "esc"]);
 const { __ } = useTranslation();
 
-// frappe-ui Buttons; each sets its rootRef, the button element, only after the ref callback runs, so read it at use
+// frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
 const chipRefs = ref([]);
 const clearChipRef = ref(null);
 const inputRef = ref(null);
@@ -98,10 +99,10 @@ const activeChipIndex = ref(0);
 function getAllChipButtons() {
   const list = [];
   for (let i = 0; i < props.increments.length; i++) {
-    const chip = chipRefs.value[i]?.rootRef;
+    const chip = unrefElement(chipRefs.value[i]);
     if (chip) list.push(chip);
   }
-  const clear = clearChipRef.value?.rootRef;
+  const clear = unrefElement(clearChipRef.value);
   if (clear && Number(props.modelValue) > 0) list.push(clear);
   return list;
 }
@@ -110,9 +111,8 @@ function onTextInput(val) {
   emit("update:modelValue", val);
 }
 
-// frappe-ui TextInput exposes its input element as `el`
 function focusInput() {
-  inputRef.value?.el?.focus({ preventScroll: true });
+  inputRef.value?.focus({ preventScroll: true });
 }
 
 function handleChipKeydown(e, idx) {
