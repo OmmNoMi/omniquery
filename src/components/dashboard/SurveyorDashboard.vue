@@ -297,7 +297,7 @@ import { resolveResponseTitle } from "../../utils/responseTitle";
 import { templatesOfProject } from "../../utils/projectTemplates";
 import { latestDraft } from "../../utils/drafts";
 import { addsFact } from "../../utils/text";
-import { db } from "../../services/db";
+import { db, mine } from "../../services/db";
 
 const props = defineProps({
   pendingWALCount: {
@@ -375,6 +375,7 @@ async function refreshLocalMetrics() {
     let allSubmitted = await db.responses
       .where("status")
       .equals("Submitted")
+      .filter(mine)
       .toArray();
 
     if (props.selectedProject && props.selectedProject !== "ALL") {

@@ -1,5 +1,9 @@
+import base64
 import hashlib
 import json
+import os
+from logging import LogRecord
+from logging.handlers import RotatingFileHandler
 
 import frappe
 from frappe import _
@@ -15,6 +19,7 @@ from omniquery.omniquery.doctype.omniquery_surveyor.omniquery_surveyor import en
 from omniquery.services.idempotency import canonical_key, invalid_key_message, new_key
 from omniquery.services.location import apply_location, located
 
+from .limits import DRAFTS, SUBMISSIONS, UPLOADS, hourly_limit
 from .survey import resolve_template_name, user_has_template_permission
 
 
@@ -54,27 +59,46 @@ def log_invalid_captured_at(idempotency_key, raw_value):
 	)
 
 
+# The newest payloads are kept, up to this many files of this size
+PAYLOAD_LOG_MAX_BYTES = 50 * 1024 * 1024
+PAYLOAD_LOG_BACKUPS = 9
+
+
+class PayloadLog(RotatingFileHandler):
+	"""A size-limited log that only the account running the site can read: it holds interviews."""
+
+	def _open(self):
+		stream = super()._open()
+		os.chmod(self.baseFilename, 0o600)
+		return stream
+
+
 def log_raw_ingestion_dump(endpoint, raw_payload, client_ip=None, surveyor=None):
 	"""
-	Appends the raw unadulterated payload to a durable JSONL dump file on the server.
-	This is completely decoupled from MariaDB transactions and will never fail.
+	Appends the payload as received to a JSONL file on the server, apart from the database, so an
+	interview can be recovered when its write fails. The oldest file goes once the log is full.
 	"""
 	try:
-		import os
-		from frappe.utils import now
 		log_dir = frappe.get_site_path("logs")
 		os.makedirs(log_dir, exist_ok=True)
-		dump_file = os.path.join(log_dir, "omniquery_payloads_dump.jsonl")
 		payload_str = raw_payload if isinstance(raw_payload, str) else frappe.as_json(raw_payload)
 		record = {
-			"timestamp": now(),
+			"timestamp": str(now_datetime()),
 			"endpoint": endpoint,
 			"client_ip": client_ip or getattr(frappe.local, "request_ip", "127.0.0.1"),
 			"surveyor": surveyor or frappe.session.user,
 			"payload": payload_str,
 		}
-		with open(dump_file, "a", encoding="utf-8") as f:
-			f.write(json.dumps(record, ensure_ascii=False) + "\n")
+		log = PayloadLog(
+			os.path.join(log_dir, "omniquery_payloads_dump.jsonl"),
+			maxBytes=PAYLOAD_LOG_MAX_BYTES,
+			backupCount=PAYLOAD_LOG_BACKUPS,
+			encoding="utf-8",
+		)
+		try:
+			log.emit(LogRecord("omniquery", 20, "", 0, json.dumps(record, ensure_ascii=False), None, None))
+		finally:
+			log.close()
 	except Exception:
 		pass
 
@@ -113,6 +137,23 @@ def sanitize_value_text(val_raw):
 	cleaned = re.sub(r"<script.*?>.*?</script>", "", str(val_raw), flags=re.IGNORECASE | re.DOTALL)
 	cleaned = re.sub(r"<style.*?>.*?</style>", "", cleaned, flags=re.IGNORECASE | re.DOTALL)
 	return frappe.utils.strip_html(cleaned)
+
+
+def response_items(sub):
+	"""The answers in a payload as Response Item rows. Text is stripped of HTML, because reports and print
+	views show it. A device never names an attachment: the field app sends none, and the payload is kept."""
+	return [response_item(item) for item in sub.get("items", [])]
+
+
+def response_item(item):
+	value = item.get("value")
+	return {
+		"question_code": sanitize_value_text(item.get("question_code")),
+		"question_label": sanitize_value_text(item.get("question_label")),
+		"value_text": sanitize_value_text(value),
+		"value_numeric": flt(value) if isinstance(value, (int, float)) else None,
+		"value_json": frappe.as_json(value) if isinstance(value, (dict, list)) else None,
+	}
 
 
 def set_field_value(doc, q, val):
@@ -169,7 +210,6 @@ def process_automated_audit(resp_doc, raw_sub):
 			return
 		signals = quality_signals(resp_doc, raw_sub)
 		frappe.db.set_value("OmniQuery Response", resp_doc.name, signals)
-		frappe.db.commit()
 		resp_doc.update(signals)
 	except Exception:
 		frappe.log_error("Process automated audit error", frappe.get_traceback())
@@ -252,6 +292,7 @@ def refuse_guest():
 
 
 @frappe.whitelist(allow_guest=True)
+@hourly_limit(DRAFTS)
 def sync_draft(data=None):
 	"""
 	Lightweight in-flight live draft save handler.
@@ -317,24 +358,7 @@ def sync_draft(data=None):
 	resp_doc.synced_at = now_datetime()
 	resp_doc.response_payload = frappe.as_json(sub)
 
-	resp_doc.set("items", [])
-	for item in sub.get("items", []):
-		val_raw = item.get("value")
-		val_num = flt(val_raw) if isinstance(val_raw, (int, float)) else None
-		# Security: Strip HTML and script tags to eliminate stored XSS in Desk reports and print views
-		val_text = sanitize_value_text(val_raw)
-		val_json = frappe.as_json(val_raw) if isinstance(val_raw, (dict, list)) else None
-		resp_doc.append(
-			"items",
-			{
-				"question_code": item.get("question_code"),
-				"question_label": item.get("question_label"),
-				"value_text": val_text,
-				"value_numeric": val_num,
-				"value_json": val_json,
-				"attachment_file": item.get("attachment_file"),
-			},
-		)
+	resp_doc.set("items", response_items(sub))
 
 	if doc_name:
 		resp_doc.save(ignore_permissions=True)
@@ -413,6 +437,7 @@ def log_field_error(idempotency_key, error_message, raw_payload_str, fields):
 
 
 @frappe.whitelist(allow_guest=True)
+@hourly_limit(SUBMISSIONS)
 def batch_push(submissions=None):
 	"""
 	Lightweight Zero-Loss Sync Handler.
@@ -556,24 +581,7 @@ def push_submissions(submissions, surveyor=None, raw_data=None):
 			resp_doc.response_payload = raw_payload_str
 			resp_doc.docstatus = 1  # insert or save as a submit, in one write
 
-			resp_doc.set("items", [])
-			for item in sub.get("items", []):
-				val_raw = item.get("value")
-				val_num = flt(val_raw) if isinstance(val_raw, (int, float)) else None
-				# Security: Strip HTML and script tags to eliminate stored XSS in Desk reports and print views
-				val_text = sanitize_value_text(val_raw)
-				val_json = frappe.as_json(val_raw) if isinstance(val_raw, (dict, list)) else None
-				resp_doc.append(
-					"items",
-					{
-						"question_code": item.get("question_code"),
-						"question_label": item.get("question_label"),
-						"value_text": val_text,
-						"value_numeric": val_num,
-						"value_json": val_json,
-						"attachment_file": item.get("attachment_file"),
-					},
-				)
+			resp_doc.set("items", response_items(sub))
 
 			if doc_name:
 				resp_doc.save(ignore_permissions=True)
@@ -635,7 +643,30 @@ def push_submissions(submissions, surveyor=None, raw_data=None):
 	return {"results": results}
 
 
+AUDIO_EXTENSIONS = {".webm", ".mp4", ".ogg", ".opus", ".wav", ".aac", ".m4a"}
+MAX_AUDIO_SIZE = 50 * 1024 * 1024
+
+
+def uploaded_audio():
+	"""The file of a multipart upload, or None when the audio came as base64."""
+	files = getattr(getattr(frappe.local, "request", None), "files", None) or {}
+	return files.get("file") or files.get("audio")
+
+
+def read_audio(uploaded_file):
+	"""The recording's bytes, reading no more of an upload than shows that it is too large."""
+	content = uploaded_file.read(MAX_AUDIO_SIZE + 1) if uploaded_file else None
+	encoded = frappe.local.form_dict.get("file_base64") or frappe.local.form_dict.get("data")
+	if content or not encoded:
+		return content
+	try:
+		return base64.b64decode(encoded.split(",", 1)[-1])
+	except ValueError as error:
+		frappe.throw(_("Invalid base64 audio content: {0}").format(str(error)))
+
+
 @frappe.whitelist(allow_guest=True)
+@hourly_limit(UPLOADS)
 def upload_response_audio(response_name=None, idempotency_key=None, filename=None):
 	"""
 	Uploads an interview audio recording file and binds it to OmniQuery Response.
@@ -670,6 +701,8 @@ def upload_response_audio(response_name=None, idempotency_key=None, filename=Non
 		)
 		if not is_public or not (is_public.is_public_citizen_link or is_public.is_public):
 			frappe.throw(_("Unauthorized audio upload on private survey"), frappe.PermissionError)
+		if resp_doc.owner != "Guest":
+			frappe.throw(_("You do not have permission to attach audio to this response"), frappe.PermissionError)
 	else:
 		roles = frappe.get_roles(current_user)
 		is_manager = "System Manager" in roles or current_user == "Administrator"
@@ -681,44 +714,25 @@ def upload_response_audio(response_name=None, idempotency_key=None, filename=Non
 		if not (is_manager or is_owner or is_surveyor):
 			frappe.throw(_("You do not have permission to attach audio to this response"), frappe.PermissionError)
 
-	file_content = None
-	resolved_filename = filename or (hasattr(frappe.local, "form_dict") and frappe.local.form_dict.get("filename"))
-	file_name = resolved_filename or f"interview_{target_name}.webm"
+	uploaded_file = uploaded_audio()
+	file_name = (
+		filename
+		or frappe.local.form_dict.get("filename")
+		or getattr(uploaded_file, "filename", None)
+		or f"interview_{target_name}.webm"
+	)
 
-	# Security Gate 2: Audio extension whitelist
-	import os
-	valid_extensions = {".webm", ".mp4", ".ogg", ".opus", ".wav", ".aac", ".m4a"}
-	ext = os.path.splitext(file_name)[1].lower()
-	if ext not in valid_extensions:
+	# Security Gate 2: Audio extension whitelist, on the name the file is saved under
+	if os.path.splitext(file_name)[1].lower() not in AUDIO_EXTENSIONS:
 		frappe.throw(
 			_("Invalid file format. Only audio recordings (.webm, .mp4, .ogg, .opus, .wav, .aac, .m4a) are allowed."),
 			frappe.ValidationError,
 		)
 
-	# 1. Check multipart/form-data upload
-	if hasattr(frappe.local, "request") and frappe.local.request and hasattr(frappe.local.request, "files"):
-		uploaded_file = frappe.local.request.files.get("file") or frappe.local.request.files.get("audio")
-		if uploaded_file:
-			file_name = filename or getattr(uploaded_file, "filename", None) or file_name
-			file_content = uploaded_file.read()
-
-	# 2. Check form_dict base64 payload
-	if not file_content and hasattr(frappe.local, "form_dict"):
-		b64_data = frappe.local.form_dict.get("file_base64") or frappe.local.form_dict.get("data")
-		if b64_data:
-			import base64
-			if "," in b64_data:
-				b64_data = b64_data.split(",", 1)[1]
-			try:
-				file_content = base64.b64decode(b64_data)
-			except Exception as b64_err:
-				frappe.throw(_("Invalid base64 audio content: {0}").format(str(b64_err)))
-
+	# Security Gate 3: File size constraint (50MB maximum)
+	file_content = read_audio(uploaded_file)
 	if not file_content:
 		frappe.throw(_("No audio file content received"), frappe.ValidationError)
-
-	# Security Gate 3: File size constraint (50MB maximum)
-	MAX_AUDIO_SIZE = 50 * 1024 * 1024
 	if len(file_content) > MAX_AUDIO_SIZE:
 		frappe.throw(_("Audio recording exceeds the 50MB size limit"), frappe.ValidationError)
 

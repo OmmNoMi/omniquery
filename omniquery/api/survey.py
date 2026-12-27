@@ -9,6 +9,8 @@ from frappe.utils.html_utils import sanitize_html
 
 from omniquery.permissions import can_view_project, has_template_permission, is_super_user, is_unassigned
 
+from .limits import READS, hourly_limit
+
 
 def resolve_template_name(template_name: str) -> str:
 	if not template_name or frappe.db.exists("OmniQuery Template", template_name):
@@ -80,6 +82,7 @@ def has_template_doc_permission(doc, ptype="read", user=None):
 
 
 @frappe.whitelist(allow_guest=True)
+@hourly_limit(READS)
 def get_current_user_info():
 	"""Returns authenticated session user profile and active roles for PWA authorization."""
 	user = frappe.session.user
@@ -166,6 +169,7 @@ def enrich_template_meta(tmpl, p_map, w_map):
 
 
 @frappe.whitelist(allow_guest=True)
+@hourly_limit(READS)
 def list_active_templates(project=None):
 	"""Returns all published survey templates accessible to current user according to RBAC."""
 	filters = {"status": "Published", "docstatus": 1}
@@ -198,6 +202,7 @@ def list_active_templates(project=None):
 
 
 @frappe.whitelist(allow_guest=True)
+@hourly_limit(READS)
 def get_schema(template_name, version=None):
 	"""Fetches compiled JSON schema after verifying user permission."""
 	if not template_name:
@@ -228,6 +233,7 @@ def get_schema(template_name, version=None):
 
 
 @frappe.whitelist(allow_guest=True)
+@hourly_limit(READS)
 def get_translations(template_name=None, language_code="hi"):
 	"""
 	Returns the vernacular dictionary map using Frappe's native Translation DocType.
@@ -240,6 +246,7 @@ def get_translations(template_name=None, language_code="hi"):
 	template_name = resolve_template_name(template_name)
 	contexts = []
 	if template_name:
+		_check_can_read_wording(template_name)
 		contexts.append(template_name)
 		q_codes = frappe.get_all(
 			"OmniQuery Template Question Reference",
@@ -254,8 +261,8 @@ def get_translations(template_name=None, language_code="hi"):
 		.select(Translation.source_text, Translation.translated_text, Translation.context)
 		.where(Translation.language == language_code)
 	)
-	if contexts:
-		query = query.where((Translation.context.isin(contexts)) | (Translation.context.isnull()) | (Translation.context == ""))
+	shared = Translation.context.isnull() | (Translation.context == "")
+	query = query.where(Translation.context.isin(contexts) | shared if contexts else shared)
 
 	rows = query.run(as_dict=True) or []
 	dict_map = {}
@@ -327,6 +334,26 @@ def get_translations(template_name=None, language_code="hi"):
 
 
 
+def _check_can_read_wording(template_name):
+	"""Those who can fill in the survey, and those who can edit it."""
+	if user_has_template_permission(template_name):
+		return
+	template = _get_template_access_fields(template_name)
+	if not template or not has_template_permission(template, "write"):
+		frappe.throw(
+			_("You do not have permission to access survey template '{0}'").format(template_name),
+			frappe.PermissionError,
+		)
+
+
+def _check_translation_contexts(translations, template):
+	"""A translation belongs to the survey itself or to one of its questions."""
+	allowed = {template.name, *(row.question_code for row in template.questions)}
+	for item in translations:
+		if (item.get("context") or template.name).strip() not in allowed:
+			frappe.throw(_("This text is not part of the survey, so it cannot be translated here."))
+
+
 @frappe.whitelist()
 def save_template_field_translations(template_name, language_code, translations):
 	"""
@@ -353,6 +380,8 @@ def save_template_field_translations(template_name, language_code, translations)
 	saved_count = 0
 	# Track question rows in this template that may need branching/amending
 	tmpl = frappe.get_doc("OmniQuery Template", template_name)
+	tmpl.check_permission("write")
+	_check_translation_contexts(translations, tmpl)
 	question_rows_by_code = {q.question_code: q for q in (tmpl.questions or []) if q.question_code}
 	questions_modified = set()
 
@@ -438,6 +467,7 @@ def save_template_field_translations(template_name, language_code, translations)
 
 
 @frappe.whitelist(allow_guest=True)
+@hourly_limit(READS)
 def get_available_languages(template_name=None):
 	"""
 	Returns languages scoped to the specified template and its parent project.
@@ -446,7 +476,7 @@ def get_available_languages(template_name=None):
 	"""
 	if template_name:
 		template_name = resolve_template_name(template_name)
-		if template_name and frappe.db.exists("OmniQuery Template", template_name):
+		if template_name and user_has_template_permission(template_name):
 			tmpl = frappe.get_doc("OmniQuery Template", template_name)
 			from omniquery.services.schema_compiler import get_effective_template_languages
 			eff_langs, _ = get_effective_template_languages(tmpl)
@@ -484,6 +514,7 @@ def get_available_languages(template_name=None):
 
 
 @frappe.whitelist(allow_guest=True)
+@hourly_limit(READS)
 def get_service_worker():
 	"""Serves the Service Worker script with Service-Worker-Allowed root scope header and dynamic cache hash."""
 	import os
@@ -511,6 +542,7 @@ def get_service_worker():
 
 
 @frappe.whitelist(allow_guest=True)
+@hourly_limit(READS)
 def get_bootstrap_data():
 	"""Returns bootstrap user info and full authorized templates with compiled schema."""
 	current_user = frappe.session.user
@@ -571,6 +603,7 @@ def get_bootstrap_data():
 
 
 @frappe.whitelist(allow_guest=True)
+@hourly_limit(READS)
 def get_surveyor_kpis(project=None):
 	"""Today's, this week's, all-time and approved counts of the session user's own responses.
 
@@ -627,6 +660,7 @@ def _kpi_columns(response, today: str, week: str):
 
 
 @frappe.whitelist(allow_guest=True)
+@hourly_limit(READS)
 def get_project_details(project_id=None):
 	"""
 	The project's metadata with its helpline and field SOPs (project_help).

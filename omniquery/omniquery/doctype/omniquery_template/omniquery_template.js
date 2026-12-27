@@ -233,7 +233,7 @@ function save_translations_from_dialog(dialog, frm) {
 		callback: function(res) {
 			if (res.message && res.message.success) {
 				frappe.show_alert({
-					message: __("Saved {0} translations for {1}"), [res.message.updated_count, lang.toUpperCase()]),
+					message: __("Saved {0} translations for {1}", [res.message.updated_count, lang.toUpperCase()]),
 					indicator: "green"
 				});
 				dialog.hide();

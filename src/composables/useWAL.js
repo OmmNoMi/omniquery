@@ -1,10 +1,10 @@
 import { ref, getCurrentScope, onScopeDispose } from "vue";
 import { createSharedComposable } from "@vueuse/core";
 import { call, fileToBase64 } from "frappe-ui";
-import { db, audioRecordingsFor, recordingResponse, SYNCED } from "../services/db";
+import { db, audioRecordingsFor, interviewOwner, mine, recordingResponse, SYNCED } from "../services/db";
 import { buildResponsePayload, draftStored } from "../utils/responsePayload";
 import { uuidv4 } from "../utils/uuid";
-import { booted } from "./useSession";
+import { booted, cookieUser, deviceUser } from "./useSession";
 
 const SERVER_BACKOFF_MS = 30000;
 const AUTH_EXC_TYPES = ["AuthenticationError", "SessionExpired", "CSRFTokenError"];
@@ -18,19 +18,10 @@ const resultsOf = (res) => (res && (Array.isArray(res) ? res : res.results)) || 
 // no answer at all. 417 is Frappe's ValidationError, a refused submission and not a lost session.
 export function failureKind(err) {
   if (err?.status === 401 || err?.status === 403 || AUTH_EXC_TYPES.includes(err?.exc_type)) return "auth";
-  if (err?.status >= 500) return "server";
+  // 429: the server asks to wait. Nothing is wrong with the submission, so it is no failed attempt
+  if (err?.status === 429 || err?.status >= 500) return "server";
   if (err?.status >= 400) return "client";
   return "network";
-}
-
-// The user_id cookie Frappe keeps beside the sid (set_user_info in frappe/auth.py); "" when there is none
-function cookieUser() {
-  const entry = document.cookie.split(";").find((c) => c.trim().startsWith("user_id="));
-  try {
-    return entry ? decodeURIComponent(entry.trim().slice("user_id=".length)) : "";
-  } catch (e) {
-    return "";
-  }
 }
 
 // Whether the session this page was loaded for has ended, by Frappe's own test (is_session_expired in
@@ -71,8 +62,8 @@ export function createWAL() {
 
   async function updatePendingCount() {
     try {
-      pendingWALCount.value = await db.wal.where("status").equals("pending").count();
-      quarantinedWALCount.value = await db.wal.where("status").equals("quarantined").count();
+      pendingWALCount.value = await db.wal.where("status").equals("pending").filter(mine).count();
+      quarantinedWALCount.value = await db.wal.where("status").equals("quarantined").filter(mine).count();
     } catch (e) {
       pendingWALCount.value = 0;
       quarantinedWALCount.value = 0;
@@ -93,6 +84,7 @@ export function createWAL() {
 
   async function queueWAL(entityType, payload, autoSync = true) {
     const walEntry = makeWalEntry(entityType, payload);
+    if (payload.idempotency_key) walEntry.owner = await interviewOwner(payload.idempotency_key);
     // no catch: a submission that never reached the queue must fail the submit, not report success (#32)
     await db.wal.add(walEntry);
     await updatePendingCount();
@@ -112,7 +104,7 @@ export function createWAL() {
       return await db.wal
         .where("status")
         .equals("pending")
-        .filter((e) => !tried.has(e.wal_id))
+        .filter((e) => mine(e) && !tried.has(e.wal_id))
         .limit(limitCount)
         .toArray();
     } catch (e) {
@@ -122,7 +114,7 @@ export function createWAL() {
 
   async function getQuarantinedWalEntries() {
     try {
-      return await db.wal.where("status").equals("quarantined").toArray();
+      return await db.wal.where("status").equals("quarantined").filter(mine).toArray();
     } catch (e) {
       return [];
     }
@@ -130,7 +122,7 @@ export function createWAL() {
 
   // throws when the entry cannot be reset, so the Retry button can say so
   async function retryQuarantinedEntry(walId) {
-    await db.wal.where("wal_id").equals(walId).modify({
+    await db.wal.where("wal_id").equals(walId).filter(mine).modify({
       status: "pending",
       attempts: 0,
       last_error: null,
@@ -229,6 +221,11 @@ export function createWAL() {
   async function pushPendingChunks() {
     const tally = { attempted: 0, synced: 0, errors: 0, results: [] };
     if (Date.now() < serverBackoffUntil) return tally;
+    // someone else signed in after this page opened: it asks for a sign-in, which opens it afresh
+    if (deviceUser() !== booted("user") && (await sessionEnded())) {
+      needsLogin.value = true;
+      return tally;
+    }
     const tried = new Set();
     while (true) {
       const entries = await getPendingWalEntries(tried);
@@ -283,7 +280,7 @@ export function createWAL() {
     let syncedCount = 0;
     try {
       // a draft is marked synced once the server stores it, and every local save unmarks it
-      const drafts = await db.responses.where("status").equals("Draft").filter((d) => !d.synced).toArray();
+      const drafts = await db.responses.where("status").equals("Draft").filter((d) => mine(d) && !d.synced).toArray();
       for (const draft of drafts) {
         const payload = buildResponsePayload({
           template: { name: draft.template_name, version: draft.template_version },
@@ -322,6 +319,7 @@ export function createWAL() {
         pendingAudios = await db.audio_recordings
           .where("status")
           .equals("pending")
+          .filter(mine)
           .toArray();
       }
 
@@ -398,7 +396,7 @@ export function createWAL() {
 
   async function getWalQueueItems() {
     try {
-      const all = await db.wal.toArray();
+      const all = await db.wal.filter(mine).toArray();
       return all.map((entry) => {
         let payload = {};
         try {

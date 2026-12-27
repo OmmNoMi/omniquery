@@ -31,6 +31,8 @@ const CORE_HINDI = {
   "{0} surveys today": "आज {0} सर्वेक्षण",
   "1 survey today": "आज 1 सर्वेक्षण",
   "On this device": "इस डिवाइस पर",
+  "1 unfinished or unsent record from another account is kept on this device. Sign in with that account to see or send it.": "किसी दूसरे खाते का 1 अधूरा या न भेजा गया रिकॉर्ड इस डिवाइस पर सुरक्षित है। उसे देखने या भेजने के लिए उसी खाते से साइन इन करें।",
+  "{0} unfinished or unsent records from another account are kept on this device. Sign in with that account to see or send them.": "किसी दूसरे खाते के {0} अधूरे या न भेजे गए रिकॉर्ड इस डिवाइस पर सुरक्षित हैं। उन्हें देखने या भेजने के लिए उसी खाते से साइन इन करें।",
   "{0} records": "{0} रिकॉर्ड",
   "1 record": "1 रिकॉर्ड",
   "{0} left for target": "लक्ष्य के लिए {0} शेष",

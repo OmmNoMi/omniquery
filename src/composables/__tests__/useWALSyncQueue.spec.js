@@ -35,6 +35,8 @@ describe("failureKind", () => {
     expect(failureKind(httpError(400))).toBe("client");
     expect(failureKind(httpError(500))).toBe("server");
     expect(failureKind(httpError(502))).toBe("server");
+    // too many requests: wait, and never count it against the interview
+    expect(failureKind(httpError(429, "RateLimitExceededError"))).toBe("server");
     expect(failureKind(new TypeError("Failed to fetch"))).toBe("network");
   });
 });

@@ -34,8 +34,17 @@ describe("sync requests from a page whose session has ended", () => {
       return { status: "SUCCESS" };
     });
     wal = createWAL();
-    await wal.queueWAL("OmniQuery Response", { idempotency_key: "KEY-1", items: [{ question_code: "q", value: 1 }] }, false);
+    await queue();
   });
+
+  const queue = () => wal.queueWAL("OmniQuery Response", { idempotency_key: "KEY-1", items: [{ question_code: "q", value: 1 }] }, false);
+  // a citizen's own interview: a surveyor's is never sent as a Guest's
+  const queueAsCitizen = async (cookie) => {
+    window.frappe.user = "Guest";
+    setCookie(cookie);
+    await db.wal.clear();
+    await queue();
+  };
 
   afterEach(() => {
     window.frappe.user = booted;
@@ -93,8 +102,7 @@ describe("sync requests from a page whose session has ended", () => {
   });
 
   it("lets a citizen on a public link sync as a Guest", async () => {
-    window.frappe.user = "Guest";
-    setCookie("Guest");
+    await queueAsCitizen("Guest");
 
     await wal.syncWAL();
 
@@ -103,8 +111,7 @@ describe("sync requests from a page whose session has ended", () => {
   });
 
   it("lets a citizen without a user_id cookie sync, without asking Frappe who is signed in", async () => {
-    window.frappe.user = "Guest";
-    setCookie(null);
+    await queueAsCitizen(null);
 
     await wal.syncWAL();
 
@@ -113,8 +120,7 @@ describe("sync requests from a page whose session has ended", () => {
   });
 
   it("quarantines a citizen's interview the server keeps refusing at the fifth try, since a citizen has no sign-in", async () => {
-    window.frappe.user = "Guest";
-    setCookie("Guest");
+    await queueAsCitizen("Guest");
     server.mockRejectedValue(httpError(403, "PermissionError"));
 
     await wal.syncWAL();

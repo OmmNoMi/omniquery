@@ -1,7 +1,7 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, provide, inject, reactive } from "vue";
 import { call, toast } from "frappe-ui";
 import { useClipboard, usePreferredReducedMotion, watchDebounced } from "@vueuse/core";
-import { db, SYNCED, NOT_SYNCED } from "../services/db";
+import { db, mine, SYNCED, NOT_SYNCED } from "../services/db";
 import { useSurvey } from "./useSurvey";
 import { useWAL, syncCall } from "./useWAL";
 import { useGPS } from "./useGPS";
@@ -245,6 +245,7 @@ export function useSurveyApp() {
       const latest = await db.responses
         .where("template_name")
         .equals(tmplName)
+        .filter(mine)
         .reverse()
         .sortBy("updated_at");
       if (latest && latest.length > 0) {

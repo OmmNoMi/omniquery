@@ -435,8 +435,8 @@ One issue (or a tightly related set) per branch and per PR.
 
 1. **Branch** from `develop`: `fix/<issue-number>-<short-slug>` (e.g. `fix/48-template-permission-sql`).
 2. **Test first.** Write the test from the issue's "Failing test first" section and run it. It must fail for the reason the issue describes before any fix is written.
-   - Server: `omniquery/tests/`, run with `bench --site ommnomi.local run-tests --app omniquery`.
-   - UI: Cypress through `bench --site ommnomi.local run-ui-tests omniquery`.
+   - Server: `omniquery/tests/`, run with `bench --site omniquery-test.localhost run-tests --app omniquery`.
+   - UI: Cypress through `bench --site omniquery-test.localhost run-ui-tests omniquery`.
    - Test through the real entry points (`frappe.get_list`, `frappe.has_permission`, the whitelisted API, the rendered page), not private helpers. A helper test can pass while the wired-up behaviour is broken (see #62).
    - Write the test as an invariant that also covers future code, not just the one line that broke.
 3. **Fix** using the issue's "Frappe-native fix": frappe-ui components, Frappe Roles, DocPerms, User Permissions, Workflow, Number Cards, Reports. Build custom only when Frappe has nothing for it.

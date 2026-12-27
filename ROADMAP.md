@@ -310,6 +310,11 @@ OmniQuery adopts a clean **Raven-style in-app membership architecture**: instead
 - [ ] **Nothing loads a survey language's own strings yet (found merging the per-survey languages).** `window.__messages` holds the Frappe user's language only. The PWA's own strings in another survey language rely on `setLanguageTranslations`, which no code calls yet. Load `get_all_translations(lang)` when the language changes and cache it for offline, with the "PWA's Hindi mode" item above.
 - [ ] **448 orphan Template Question Reference rows on ommnomi.local (found merging the per-survey languages).** Child rows whose template is gone: 408 from 26 Oct 2026, 40 from 12 Nov, left by tests that deleted templates with `frappe.db.delete`. Check whether `patches/v1_0/cleanup_orphan_records.py` should cover this child table, and add a guard that no test calls `frappe.db.delete` on a doctype with child tables.
 - [x] **Test cleanup with `["in", [""]]` matched every empty row (9 Dec 2026).** `delete_test_docs` now drops `""` from an `in` list and skips a spec with nothing left (`test_delete_test_docs.py`, mutation-checked). Five tests and `sync_records_of` build their specs with `or [""]` and are covered by it.
+- [ ] **Fresh install reuses template numbers (found 27 Dec 2026).** The installed fixtures are not counted in `tabSeries`, so the first new record on a fresh site fails with `DuplicateEntryError`.
+- [ ] **Translations are shared between surveys (found 27 Dec 2026).** They are keyed by question code, so wording translated for one survey also shows in another survey that uses the same code.
+- [ ] **Desk export stops at 2,000 rows (found 27 Dec 2026).** Nothing tells the person that rows are missing.
+- [ ] **Device CSV export and the `#` character (found 27 Dec 2026, from reading, not tested).** The file is built with `encodeURI`, which leaves `#` as it is, so an answer containing `#` probably cuts the file short.
+- [x] **Template form script did not load (27 Dec 2026).** A misplaced bracket was a syntax error, so the form had no Export or Manage Translations button. `test/guards/desk_scripts.test.js` now parses every Desk script.
 
 ### Platform Maintenance (Frappe upgrades)
 - [x] `after_migrate` created the Desktop Icon before the Workspace Sidebar it links to. On ommnomi.net (2026-10-08) every site migrate failed with `LinkValidationError: Could not find Link To: OmniQuery`. Fixed in efbc6e5 with a regression test.
@@ -318,7 +323,7 @@ OmniQuery adopts a clean **Raven-style in-app membership architecture**: instead
 ### Standards Refactor (test pass 2026-10-09)
 The full list is in the tracking issue [#50](https://github.com/OmmNoMi/omniquery/issues/50). Every other finding from the pass is closed. Security and permission findings are tracked privately, outside this public repo, and block any release.
 - [ ] **Manager screens (#60):** no review queue or team view. The project-scoped rights are the Backlog item above.
-- [ ] **Map and audio widgets (#61):** the Response form sends the respondent's GPS to openstreetmap.org and hand-builds the map and audio widgets.
+- [ ] **Map and audio widgets (#61):** the audio widget on the Response form is still hand-built. The embedded map is gone (27 Dec 2026): the form shows an "Open in OpenStreetMap" link, and nothing is sent until someone clicks it.
 - [ ] **Analyst and Viewer roles (#62):** see the Analyst workspace and Desk export items above.
 
 ---

@@ -3,6 +3,7 @@ import io
 
 import frappe
 from frappe import _
+from frappe.utils.csvutils import escape_formula_injection
 
 from omniquery.permissions import EXPORT_PROJECT_ROLES, permitted_projects
 from omniquery.services.location import located
@@ -74,7 +75,7 @@ def _answer(item):
 def _send_csv(headers, rows, label):
 	output = io.StringIO()
 	writer = csv.writer(output, quoting=csv.QUOTE_MINIMAL)
-	writer.writerows([headers, *rows])
+	writer.writerows([escape_formula_injection(cell) for cell in row] for row in [headers, *rows])
 	_set_download(f"OmniQuery_Responses_{label or 'export'}.csv", output.getvalue())
 
 

@@ -149,7 +149,6 @@ def get_user_effective_scope(user: str | None = None, workspace: str | None = No
 	return "Survey"
 
 
-@frappe.whitelist()
 def branch_or_amend_question(
 	source_question_name: str,
 	target_scope: str = "Survey",
@@ -163,6 +162,8 @@ def branch_or_amend_question(
 	- Downward Authority: If user scope >= source question scope, amends (if docstatus==1) or updates in place (if docstatus==0).
 	- Upward Protection: If user scope < source question scope, COPIES down to target_scope (v=1, amended_from=None).
 	- Immutable Historical Survey Invariant: Never retrospectively mutates other templates.
+
+	Server-side only: the caller checks the session user's permission on the survey first.
 	"""
 	source_doc = frappe.get_doc("OmniQuery Question", source_question_name)
 	source_scope = source_doc.scope or "Platform"
@@ -221,6 +222,7 @@ def elevate_question(
 	if not frappe.has_permission("OmniQuery Question", "create"):
 		frappe.throw(frappe._("Not permitted to create Questions"), frappe.PermissionError)
 	source_document = frappe.get_doc("OmniQuery Question", question_name)
+	source_document.check_permission("read")
 	elevated_document = frappe.copy_doc(source_document)
 	_prepare_elevated_document(elevated_document, target_scope, target_workspace, target_project)
 	elevated_document.insert()

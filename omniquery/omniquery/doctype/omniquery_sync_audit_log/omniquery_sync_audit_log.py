@@ -15,8 +15,8 @@ class OmniQuerySyncAuditLog(Document):
 	def replay(self):
 		"""Re-run this FAILED submission and link the Response it creates, credited to the Surveyor this
 		log recorded, not to whoever replays it.
-		Desk only checks read access before calling a doc method, and every user can read these logs,
-		so replaying (which creates a Response and deletes error rows) checks write access itself."""
+		Desk only checks read access before calling a doc method, and an OmniQuery Admin can read these
+		logs, so replaying (which creates a Response and deletes error rows) checks write access itself."""
 		self.check_permission("write")
 		if self.sync_status != "FAILED" or not self.raw_payload:
 			frappe.throw(_("Only a FAILED sync that kept its raw payload can be replayed"))
