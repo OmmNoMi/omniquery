@@ -154,6 +154,7 @@ describe("labels, section titles and choices in the surveyor's language", () => 
   // a translation fixed on the site after the template was submitted shows at once, not the
   // compiled word from the submit
   it("shows a Hindi surveyor the live translation ahead of the compiled text", async () => {
+    document.documentElement.lang = "hi"; // the account's language, as the server renders it
     window.__messages = { Village: "ग्राम (साइट)", Household: "परिवार (साइट)", Yes: "हाँ (साइट)", "Expenses cannot exceed income": "खर्च (साइट)" };
     try {
       const { getQuestionLabel, getSectionTitle, getOptionLabel, getDescription, getRuleMessage } = await load("hi");
@@ -272,13 +273,34 @@ describe("a survey's own languages", () => {
     expect(getDescription(section)).toBe("कारीगर री मूळ जाणकारी");
   });
 
-  it("puts text through a language's own translations before its maps", async () => {
+  it("puts the survey's own wording before a language's general translations", async () => {
     const { setLanguage, setLanguageTranslations, __, getQuestionLabel } = await load();
     setLanguage("mwr");
     setLanguageTranslations("mwr", { Village: "गांव (मारवाड़ी)" });
     expect(__("Village")).toBe("गांव (मारवाड़ी)");
-    expect(getQuestionLabel({ label_en: "Village", label_translations: { mwr: "गाम" } })).toBe("गांव (मारवाड़ी)");
+    expect(getQuestionLabel({ label_en: "Village", label_translations: { mwr: "गाम" } })).toBe("गाम");
+    // the map holds the English where the survey has no translation
+    expect(getQuestionLabel({ label_en: "Village", label_translations: { mwr: "Village" } })).toBe("गांव (मारवाड़ी)");
     // the bundled Hindi is for Hindi alone
     expect(__("Next")).toBe("Next");
+  });
+
+  // window.__messages is in the account's Frappe language, whatever language the survey is shown in
+  it("shows no Hindi in a Marwari survey to a surveyor with a Hindi account", async () => {
+    document.documentElement.lang = "hi";
+    window.__messages = { Other: "अन्य", Well: "कुआँ" };
+    try {
+      const { setLanguage, getOptionLabel } = await load();
+      const other = { label: "Other", translations: { hi: "कोई और", mwr: "दूजो" } };
+      const well = { label: "Well", translations: { hi: "Well", mwr: "Well" } };
+      setLanguage("mwr");
+      expect(getOptionLabel(other)).toBe("दूजो");
+      expect(getOptionLabel(well)).toBe("Well");
+      setLanguage("hi");
+      expect(getOptionLabel(other)).toBe("कोई और");
+      expect(getOptionLabel(well)).toBe("कुआँ");
+    } finally {
+      delete window.__messages;
+    }
   });
 });

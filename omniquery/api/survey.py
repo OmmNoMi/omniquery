@@ -5,6 +5,7 @@ from frappe import _
 from frappe.core.utils import html_to_plain_text
 from frappe.query_builder import Case
 from frappe.query_builder import functions as fn
+from frappe.utils import cstr
 from frappe.utils.html_utils import sanitize_html
 
 from omniquery.permissions import can_view_project, has_template_permission, is_super_user, is_unassigned
@@ -265,15 +266,10 @@ def get_translations(template_name=None, language_code="hi"):
 	query = query.where(Translation.context.isin(contexts) | shared if contexts else shared)
 
 	rows = query.run(as_dict=True) or []
-	dict_map = {}
-	# Global first
-	for r in rows:
-		if not r.context:
-			dict_map[r.source_text] = r.translated_text
-	# Specific context overrides
-	for r in rows:
-		if r.context:
-			dict_map[r.source_text] = r.translated_text
+	shared_map = {r.source_text: r.translated_text for r in rows if not r.context}
+	# two questions may both offer "Other", so a survey's own translation is found by its context too
+	own_map = {(r.source_text, r.context): r.translated_text for r in rows if r.context}
+	dict_map = {**shared_map, **{source: text for (source, _context), text in own_map.items()}}
 
 	# Load structured sections and questions metadata
 	sections = []
@@ -285,7 +281,10 @@ def get_translations(template_name=None, language_code="hi"):
 			fields=["section_code as code", "section_title as title"],
 			order_by="display_order asc, idx asc"
 		)
-		sections = [{"code": s.code, "title": s.title} for s in sec_rows]
+		sections = [
+			{"code": s.code, "title": s.title, "translated_title": own_map.get((s.title, template_name))}
+			for s in sec_rows
+		]
 
 		q_rows = frappe.get_all(
 			"OmniQuery Template Question Reference",
@@ -310,11 +309,14 @@ def get_translations(template_name=None, language_code="hi"):
 					as_dict=True
 				) or {}
 
+			opts = opts if isinstance(opts, list) else []
 			questions.append({
 				"code": q.code,
 				"label": q.label,
+				"translated_label": own_map.get((q.label, q.code)) or own_map.get((q.label, template_name)),
 				"field_type": q.field_type,
-				"options": opts if isinstance(opts, list) else [],
+				"options": opts,
+				"translated_options": [own_map.get((str(opt), q.code)) for opt in opts],
 				"question": q.question,
 				"scope": q_meta.get("scope") or "Platform",
 				"question_version": q_meta.get("question_version") or 1,
@@ -323,11 +325,17 @@ def get_translations(template_name=None, language_code="hi"):
 				"amended_from": q_meta.get("amended_from"),
 			})
 
+	texts = {s["title"] for s in sections}
+	for q in questions:
+		texts.update([q["label"], *map(str, q["options"])])
+
 	return {
 		"template_name": template_name,
 		"survey_template": template_name,
 		"language_code": language_code,
 		"translations": dict_map,
+		# what a text shows while the survey has no translation of its own
+		"shared_translations": {text: shared_map[text] for text in texts if text in shared_map},
 		"sections": sections,
 		"questions": questions,
 	}
@@ -359,6 +367,7 @@ def save_template_field_translations(template_name, language_code, translations)
 	"""
 	Upserts field-level translations directly into Frappe's native Translation DocType.
 	translations: list of dicts [{"source_text": "...", "translated_text": "...", "context": "..."}]
+	An empty translated_text removes the survey's own translation.
 	"""
 	if not frappe.has_permission("OmniQuery Template", "write"):
 		frappe.throw(_("Not permitted to manage translations"), frappe.PermissionError)
@@ -388,11 +397,17 @@ def save_template_field_translations(template_name, language_code, translations)
 	from omniquery.omniquery.doctype.omniquery_question.omniquery_question import branch_or_amend_question
 
 	for item in translations:
-		source_text = (item.get("source_text") or "").strip()
-		translated_text = (item.get("translated_text") or "").strip()
+		# cstr: a choice may be a number, such as 1
+		source_text = cstr(item.get("source_text")).strip()
+		translated_text = cstr(item.get("translated_text")).strip()
 		context = (item.get("context") or template_name).strip()
 
-		if not source_text or not translated_text:
+		existing = source_text and frappe.db.get_value(
+			"Translation",
+			{"language": language_code, "source_text": source_text, "context": context},
+			"name",
+		)
+		if not source_text or not (translated_text or existing):
 			continue
 
 		# If context is a question_code present in this template, branch or amend if needed
@@ -422,12 +437,9 @@ def save_template_field_translations(template_name, language_code, translations)
 					frappe.db.set_value("OmniQuery Template Question Reference", q_row.name, "question", branched_q.name)
 				questions_modified.add(context)
 
-		existing = frappe.db.get_value(
-			"Translation",
-			{"language": language_code, "source_text": source_text, "context": context},
-			"name",
-		)
-		if existing:
+		if not translated_text:
+			frappe.delete_doc("Translation", existing, ignore_permissions=True)
+		elif existing:
 			doc = frappe.get_doc("Translation", existing)
 			doc.translated_text = translated_text
 			doc.save(ignore_permissions=True)

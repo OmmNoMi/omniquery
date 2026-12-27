@@ -85,32 +85,22 @@ def load_template_translation_map(template_document, target_languages):
 	)
 	rows = query.run(as_dict=True) or []
 
+	# a translation made for one question must not show in another that has none of its own
 	tr_map = {}
 	for r in rows:
-		lang = r.language
-		if lang not in tr_map:
-			tr_map[lang] = {}
-		# Specific context overrides global
-		ctx = r.context or ""
-		key_specific = (r.source_text, ctx)
-		key_global = (r.source_text, "")
-		if ctx:
-			tr_map[lang][key_specific] = r.translated_text
-		if key_global not in tr_map[lang]:
-			tr_map[lang][key_global] = r.translated_text
+		tr_map.setdefault(r.language, {})[(r.source_text, r.context or "")] = r.translated_text
 
 	return tr_map
 
 
-def resolve_text_translation(text, context, lang, tr_map):
-	"""Resolves translation for a text: checks specific context first, then global context."""
+def resolve_text_translation(text, contexts, lang, tr_map):
+	"""Resolves translation for a text: checks each specific context in turn, then global context."""
 	if not text or not lang or lang == "en":
 		return text
 	sub = tr_map.get(lang, {})
-	if context and (text, context) in sub:
-		return sub[(text, context)]
-	if (text, "") in sub:
-		return sub[(text, "")]
+	for context in (*contexts, ""):
+		if (text, context) in sub:
+			return sub[(text, context)]
 	return frappe._(text, lang=lang)
 
 
@@ -173,9 +163,9 @@ def format_section_dictionary(section_row, supported_langs, tr_map, tmpl_name):
 	for l in supported_langs:
 		code = l["code"]
 		if code != "en":
-			title_translations[code] = resolve_text_translation(title, tmpl_name, code, tr_map)
+			title_translations[code] = resolve_text_translation(title, [tmpl_name], code, tr_map)
 			if description:
-				desc_translations[code] = resolve_text_translation(description, tmpl_name, code, tr_map)
+				desc_translations[code] = resolve_text_translation(description, [tmpl_name], code, tr_map)
 
 	return {
 		"section_code": section_row.section_code,
@@ -201,10 +191,10 @@ def format_question_dictionary(question_row, supported_langs, tr_map, tmpl_name)
 		code = l["code"]
 		if code != "en":
 			# Try specific question context, fallback to template name
-			label_translations[code] = resolve_text_translation(label, q_code, code, tr_map) or resolve_text_translation(label, tmpl_name, code, tr_map)
+			label_translations[code] = resolve_text_translation(label, [q_code, tmpl_name], code, tr_map)
 			if isinstance(raw_options, list):
 				options_translations[code] = [
-					resolve_text_translation(str(opt), q_code, code, tr_map)
+					resolve_text_translation(str(opt), [q_code], code, tr_map)
 					for opt in raw_options
 				]
 

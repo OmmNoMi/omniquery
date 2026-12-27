@@ -163,6 +163,63 @@ class TestNativeFrappeTranslations(unittest.TestCase):
 		self.assertTrue(len(data["questions"]) >= 2)
 		self.assertEqual(data["translations"].get("Years of craft experience?"), "अनुभव के वर्ष?")
 
+	def _save(self, *rows):
+		return save_template_field_translations(
+			self.template.name,
+			"mwr",
+			[{"context": code, "source_text": text, "translated_text": wording} for code, text, wording in rows],
+		)
+
+	def _choices(self):
+		"""Each question's choices as (Manage Translations' value, what the survey shows)."""
+		self.template.reload()
+		compiled = {
+			q["question_code"]: q["options_translations"]["mwr"]
+			for q in json.loads(self.template.compiled_schema_json)["questions"]
+		}
+		return {
+			q["code"]: list(zip(q["translated_options"], compiled[q["code"]], strict=True))
+			for q in get_translations(self.template.name, "mwr")["questions"]
+		}
+
+	def _offer(self, choices):
+		for row in self.template.questions:
+			row.db_set("options_json", json.dumps(choices))
+		self.template.reload()
+
+	def test_same_choice_in_two_questions_keeps_its_own_translation(self):
+		self._offer(["Other"])
+		self._save(("Q_ART_EXPERIENCE", "Other", "MW-ONE"))
+		self.assertEqual(
+			self._choices(), {"Q_ART_EXPERIENCE": [("MW-ONE", "MW-ONE")], "Q_CRAFT_CATEGORY": [(None, "Other")]}
+		)
+		self._save(("Q_CRAFT_CATEGORY", "Other", "MW-TWO"))
+		self.assertEqual(
+			self._choices(), {"Q_ART_EXPERIENCE": [("MW-ONE", "MW-ONE")], "Q_CRAFT_CATEGORY": [("MW-TWO", "MW-TWO")]}
+		)
+
+	def test_a_choice_that_is_a_number_is_translated(self):
+		self._offer([0, 1])
+		self._save(("Q_CRAFT_CATEGORY", 0, "MW-ZERO"), ("Q_CRAFT_CATEGORY", 1, "MW-ONE"))
+		self.assertEqual(self._choices()["Q_CRAFT_CATEGORY"], [("MW-ZERO", "MW-ZERO"), ("MW-ONE", "MW-ONE")])
+
+	def test_an_emptied_translation_is_removed(self):
+		self._offer(["Other"])
+		self._save(("Q_ART_EXPERIENCE", "Other", "MW-ONE"), ("Q_CRAFT_CATEGORY", "Other", "MW-TWO"))
+		self._save(("Q_ART_EXPERIENCE", "Other", ""))
+		self.assertEqual(
+			self._choices(), {"Q_ART_EXPERIENCE": [(None, "Other")], "Q_CRAFT_CATEGORY": [("MW-TWO", "MW-TWO")]}
+		)
+
+	def test_a_section_and_a_label_return_their_translation(self):
+		self._save(
+			(self.template.name, "Artisan Background & Profile", "MW-SECTION"),
+			("Q_CRAFT_CATEGORY", "Primary craft category", "MW-LABEL"),
+		)
+		data = get_translations(self.template.name, "mwr")
+		self.assertEqual(data["sections"][0]["translated_title"], "MW-SECTION")
+		self.assertEqual([q["translated_label"] for q in data["questions"]], [None, "MW-LABEL"])
+
 	def tearDown(self):
 		self._delete_test_docs()
 		frappe.db.commit()

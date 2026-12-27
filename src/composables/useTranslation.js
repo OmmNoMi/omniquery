@@ -208,6 +208,9 @@ const supportedLanguages = ref([
 ]);
 // { [language]: { [text]: translation } }, for a language the site has no hi.po-style file for
 const translationCache = ref({});
+// the language of window.__messages: the account's Frappe language, which the server also puts on
+// <html lang>. Read before the watch below changes it
+const siteLang = typeof document !== "undefined" ? document.documentElement.lang : "";
 // <html lang> names the language on screen, so screen readers pick the right voice (#45).
 // The server renders it from the Frappe language for the loading screen. Every language a project
 // offers today is left-to-right; an Urdu or Kashmiri project would need dir="rtl" (ROADMAP).
@@ -234,11 +237,11 @@ export function useTranslation() {
     return fillPlaceholders(translate(text), args);
   }
 
-  function translate(text) {
+  function translate(text, useSiteMessages = true) {
     const lang = currentLang.value;
     if (lang === "en") return text;
     const cached = translationCache.value[lang] || {};
-    const globalDict = (typeof window !== "undefined" && window.__messages) || {};
+    const globalDict = (useSiteMessages && typeof window !== "undefined" && window.__messages) || {};
     return cached[text] || globalDict[text] || (lang === "hi" && CORE_HINDI[text]) || text;
   }
 
@@ -276,19 +279,21 @@ export function useTranslation() {
     translationCache.value[langCode] = { ...(translationCache.value[langCode] || {}), ...dict };
   }
 
-  // a template's text in the surveyor's language. The text goes through __() first, which reads the
-  // surveyor's own translations, a site Translation or hi.po included, so a translation fixed after the
-  // template was submitted shows at once. compiled is its *_translated field, frappe._(text) run once
-  // when the template was submitted, so in the submitter's language, not the surveyor's: it is the
-  // fallback only in Hindi, and only when it differs from the text (#140, #165). translations is the
-  // schema's *_translations map, { [language]: text }, compiled for each language the survey offers
+  // a template's text in the surveyor's language. translations is the schema's *_translations map,
+  // { [language]: text }: the survey's own wording, so it comes first. It holds the text itself where
+  // there is no translation; then the text goes through __(), a site Translation or hi.po included,
+  // unless the account's Frappe language is not the one chosen: a Hindi account must not see Hindi in
+  // a Marwari survey. compiled is its *_translated field, frappe._(text) run once when the template
+  // was submitted, so in the submitter's language, not the surveyor's: it is the fallback only in
+  // Hindi, and only when it differs from the text (#140, #165)
   function localise(text, compiled, translations) {
     const source = text === null || text === undefined ? "" : String(text);
-    const live = __(source);
+    const lang = currentLang.value;
+    const own = translations && translations[lang];
+    if (typeof own === "string" && own && own !== source) return own;
+    const live = translate(source, !siteLang || siteLang === lang);
     if (live !== source) return live;
-    const perLanguage = translations && translations[currentLang.value];
-    if (typeof perLanguage === "string" && perLanguage) return perLanguage;
-    if (currentLang.value === "hi" && typeof compiled === "string" && compiled) return compiled;
+    if (lang === "hi" && typeof compiled === "string" && compiled) return compiled;
     return source;
   }
 

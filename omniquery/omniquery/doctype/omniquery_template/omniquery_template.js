@@ -20,38 +20,29 @@ frappe.ui.form.on("OmniQuery Template", {
 });
 
 function open_translation_manager_dialog(frm) {
-	// 1. Fetch available languages and template schema
 	frappe.call({
 		method: "omniquery.api.survey.get_available_languages",
 		args: { template_name: frm.doc.name },
 		callback: function(r) {
-			const allLangs = r.message || [];
-			// Strictly non-English languages configured for this project / survey template
-			const targetLangsList = allLangs.filter(l => (l.code || l.name) !== "en");
+			// surveys are written in English, so there is nothing to translate into it
+			const languages = (r.message || []).filter(l => l.code !== "en");
+			if (!languages.length) {
+				frappe.msgprint(__("Add a language to this survey or its project first."));
+				return;
+			}
 
-			const langOptions = targetLangsList.map(l => {
-				const code = l.code || l.name || l.language;
-				const label = l.label || l.language_name || code;
-				return { label: `${label} (${code})`, value: code };
-			});
-
-			const defaultLang = targetLangsList.find(l => l.is_default)?.code
-				|| (langOptions.length ? langOptions[0].value : "hi");
-
-			const d = new frappe.ui.Dialog({
-				title: __("Field-Level Translations: {0}", [frm.doc.title || frm.doc.name]),
+			const dialog = new frappe.ui.Dialog({
+				title: __("Translate {0}", [frm.doc.title || frm.doc.name]),
 				size: "large",
 				fields: [
 					{
 						fieldtype: "Select",
 						fieldname: "target_language",
-						label: __("Target Language"),
-						options: langOptions,
-						default: defaultLang,
+						label: __("Language"),
+						options: languages.map(l => ({ label: `${l.label || l.code} (${l.code})`, value: l.code })),
+						default: (languages.find(l => l.is_default) || languages[0]).code,
 						reqd: 1,
-						onchange: function() {
-							load_translations_grid(d, frm.doc.name);
-						}
+						onchange: () => change_translation_language(dialog, frm.doc.name)
 					},
 					{
 						fieldtype: "HTML",
@@ -59,165 +50,123 @@ function open_translation_manager_dialog(frm) {
 					}
 				],
 				primary_action_label: __("Save Translations"),
-				primary_action: function(values) {
-					save_translations_from_dialog(d, frm);
-				}
+				primary_action: () => save_translations_from_dialog(dialog, frm)
 			});
 
-			d.show();
-			load_translations_grid(d, frm.doc.name);
+			dialog.show();
+			change_translation_language(dialog, frm.doc.name);
 		}
 	});
 }
 
-function load_translations_grid(dialog, templateName) {
-	const lang = dialog.get_value("target_language");
-	if (!lang) return;
+// typed text that is not saved yet is lost when another language loads, so ask first
+function change_translation_language(dialog, template_name) {
+	const language = dialog.get_value("target_language");
+	if (!language || language === dialog.shown_language) return;
 
-	dialog.get_field("translations_html").$wrapper.html(`
-		<div class="text-center p-4 text-muted">
-			<div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-			<span class="ml-2">${__("Loading fields & translations from MariaDB tabTranslation...")}</span>
-		</div>
-	`);
+	if (!changed_translations(dialog).length) {
+		load_translations(dialog, template_name, language);
+		return;
+	}
+	frappe.confirm(
+		__("You have translations that are not saved. Change the language and lose them?"),
+		() => load_translations(dialog, template_name, language),
+		() => dialog.set_value("target_language", dialog.shown_language)
+	);
+}
+
+function load_translations(dialog, template_name, language) {
+	const wrapper = dialog.get_field("translations_html").$wrapper;
+	dialog.shown_language = language;
+	wrapper.html(`<p class="text-muted" role="status">${__("Loading...")}</p>`);
 
 	frappe.call({
 		method: "omniquery.api.survey.get_translations",
-		args: {
-			template_name: templateName,
-			language_code: lang
-		},
-		callback: function(res) {
-			const data = res.message || {};
-			const questions = data.questions || [];
-			const sections = data.sections || [];
-			const existingTr = data.translations || {};
-
-			let html = `
-				<div style="margin-bottom: 12px; padding: 10px 14px; background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; font-size: 11.5px; color: #166534;">
-					<strong>${__("Source Text Governance")}:</strong>
-					${__("The English source definitions on the left represent the canonical survey master. Project Managers are empowered to translate vernacular phrasing for field agents, while English definitions remain locked here to safeguard historical analytics against semantic drift.")}
-				</div>
-				<div style="max-height: 480px; overflow-y: auto; padding: 4px;">
-					<table class="table table-bordered table-sm table-hover" style="font-size: 12px; margin-bottom: 0;">
-						<thead class="thead-light">
-							<tr>
-								<th style="width: 15%;">${__("Code / Type")}</th>
-								<th style="width: 35%;">${__("English Source Text (Immutable)")}</th>
-								<th style="width: 50%;">${__("Translated Text")} (${lang.toUpperCase()})</th>
-							</tr>
-						</thead>
-						<tbody>
-			`;
-
-			// Sections rows
-			if (sections.length > 0) {
-				html += `<tr class="table-secondary"><th colspan="3"><strong>${__("Sections")}</strong></th></tr>`;
-				sections.forEach(s => {
-					const val = existingTr[s.title] || s.translated_title || "";
-					html += `
-						<tr>
-							<td><code>${frappe.utils.escape_html(s.code)}</code><br><span class="text-muted small">${__("Section")}</span></td>
-							<td><strong>${frappe.utils.escape_html(s.title)}</strong></td>
-							<td>
-								<input type="text" class="form-control form-control-sm translation-input"
-									data-source="${frappe.utils.escape_html(s.title)}"
-									data-context="${frappe.utils.escape_html(templateName)}"
-									value="${frappe.utils.escape_html(val)}"
-									placeholder="${__("Enter translation for section...")}">
-							</td>
-						</tr>
-					`;
-				});
-			}
-
-			// Questions rows
-			if (questions.length > 0) {
-				html += `<tr class="table-secondary"><th colspan="3"><strong>${__("Questions & Choices")}</strong></th></tr>`;
-				questions.forEach(q => {
-					const qVal = existingTr[q.label] || q.translated_label || "";
-					let badgeClass = "badge-success";
-					let statusLabel = `${q.scope || "Platform"} v${q.question_version || 1}`;
-					if (q.docstatus === 0) {
-						badgeClass = "badge-warning";
-						statusLabel += ` (${__("Draft")}${q.amended_from ? " / Amended" : ""})`;
-					} else {
-						badgeClass = "badge-info";
-					}
-
-					html += `
-						<tr>
-							<td>
-								<code>${frappe.utils.escape_html(q.code)}</code><br>
-								<span class="badge badge-light">${frappe.utils.escape_html(q.field_type)}</span>
-								<span class="badge ${badgeClass} ml-1" title="${__("Scope & Version")}">${frappe.utils.escape_html(statusLabel)}</span>
-							</td>
-							<td><strong>${frappe.utils.escape_html(q.label)}</strong></td>
-							<td>
-								<input type="text" class="form-control form-control-sm translation-input"
-									data-source="${frappe.utils.escape_html(q.label)}"
-									data-context="${frappe.utils.escape_html(q.code)}"
-									value="${frappe.utils.escape_html(qVal)}"
-									placeholder="${__("Enter question label translation...")}">
-							</td>
-						</tr>
-					`;
-
-					// Choice options if applicable
-					if (q.options && Array.isArray(q.options) && q.options.length > 0) {
-						q.options.forEach((opt, idx) => {
-							const optText = String(opt);
-							const optVal = existingTr[optText] || (q.translated_options && q.translated_options[idx]) || "";
-							html += `
-								<tr class="table-light">
-									<td class="text-right text-muted small">↳ ${__("Option")}</td>
-									<td class="text-muted small">${frappe.utils.escape_html(optText)}</td>
-									<td>
-										<input type="text" class="form-control form-control-sm translation-input"
-											data-source="${frappe.utils.escape_html(optText)}"
-											data-context="${frappe.utils.escape_html(q.code)}"
-											value="${frappe.utils.escape_html(optVal)}"
-											placeholder="${__("Translate option...")}">
-									</td>
-								</tr>
-							`;
-						});
-					}
-				});
-			}
-
-			html += `
-						</tbody>
-					</table>
-				</div>
-			`;
-
-			dialog.get_field("translations_html").$wrapper.html(html);
+		args: { template_name: template_name, language_code: language },
+		callback: function(r) {
+			// a slower answer for a language the person has already left
+			if (dialog.shown_language !== language) return;
+			wrapper.html(translations_html(r.message || {}, template_name, language));
 		}
 	});
 }
 
+function translations_html(data, template_name, language) {
+	const escape = frappe.utils.escape_html;
+	const shared = data.shared_translations || {};
+	let count = 0;
+
+	// data-saved is what the site holds now, so that only what the person changed is saved
+	const field = (source, context, saved) => {
+		const id = `omniquery-translation-${++count}`;
+		const hint = !saved && shared[source] ? __("Now shows: {0}", [shared[source]]) : "";
+		return `
+			<div class="form-group">
+				<label class="control-label" for="${id}">${escape(source)}</label>
+				<input type="text" id="${id}" class="form-control translation-input" lang="${escape(language)}"
+					data-source="${escape(source)}" data-context="${escape(context)}"
+					data-saved="${escape(saved || "")}" value="${escape(saved || "")}"
+					${hint ? `aria-describedby="${id}-hint"` : ""}>
+				${hint ? `<p class="help-box small text-muted" id="${id}-hint">${escape(hint)}</p>` : ""}
+			</div>`;
+	};
+
+	const sections = (data.sections || []).filter(s => s.title);
+	const questions = (data.questions || []).filter(q => q.label);
+	if (!sections.length && !questions.length) {
+		return `<p class="text-muted">${__("This survey has no sections or questions to translate yet.")}</p>`;
+	}
+
+	let html = `<p class="text-muted">${__("The English text stays as it is. Clear a translation to remove it.")}</p>`;
+	if (sections.length) {
+		html += `<h5>${__("Sections")}</h5>`;
+		html += sections.map(s => field(s.title, template_name, s.translated_title)).join("");
+	}
+	if (questions.length) {
+		html += `<h5>${__("Questions and choices")}</h5>`;
+		html += questions.map((q, i) => {
+			const heading = `omniquery-translation-question-${i}`;
+			const choices = (q.options || []).map((option, index) =>
+				field(String(option), q.code, (q.translated_options || [])[index]));
+			return `
+				<div class="border-top pt-3" role="group" aria-labelledby="${heading}">
+					<p class="small text-muted" id="${heading}">${escape(question_summary(q))}</p>
+					${field(q.label, q.code, q.translated_label)}
+					${choices.length ? `<div class="pl-4">${choices.join("")}</div>` : ""}
+				</div>`;
+		}).join("");
+	}
+	return html;
+}
+
+// which library question a row asks, or that it is only in this survey
+function question_summary(q) {
+	const parts = [q.code, __(q.field_type)];
+	if (!q.question) {
+		parts.push(__("Only in this survey"));
+	} else {
+		parts.push(__("{0} question, version {1}", [__(q.scope), q.question_version]));
+		if (q.docstatus === 0) parts.push(__("Draft"));
+	}
+	return parts.join(" · ");
+}
+
+function changed_translations(dialog) {
+	const wrapper = dialog.get_field("translations_html").$wrapper.get(0);
+	return Array.from(wrapper.querySelectorAll(".translation-input"))
+		.filter(input => input.value.trim() !== input.dataset.saved.trim())
+		// dataset keeps a choice such as "1" as text; jQuery's .data() makes it a number
+		.map(input => ({
+			source_text: input.dataset.source,
+			translated_text: input.value.trim(),
+			context: input.dataset.context
+		}));
+}
+
 function save_translations_from_dialog(dialog, frm) {
-	const lang = dialog.get_value("target_language");
-	const inputs = dialog.get_field("translations_html").$wrapper.find(".translation-input");
-	const translations = [];
-
-	inputs.each(function() {
-		const $el = $(this);
-		const source = $el.data("source");
-		const context = $el.data("context") || "";
-		const translated = ($el.val() || "").trim();
-		if (source && translated) {
-			translations.push({
-				source_text: source,
-				translated_text: translated,
-				context: context
-			});
-		}
-	});
-
-	if (translations.length === 0) {
-		frappe.msgprint(__("No translations entered. Please fill in translated fields before saving."));
+	const translations = changed_translations(dialog);
+	if (!translations.length) {
+		frappe.show_alert({ message: __("Nothing has changed."), indicator: "blue" });
 		return;
 	}
 
@@ -225,17 +174,14 @@ function save_translations_from_dialog(dialog, frm) {
 		method: "omniquery.api.survey.save_template_field_translations",
 		args: {
 			template_name: frm.doc.name,
-			language_code: lang,
+			language_code: dialog.shown_language,
 			translations: translations
 		},
 		freeze: true,
-		freeze_message: __("Updating tabTranslation and recompiling schema dictionary..."),
-		callback: function(res) {
-			if (res.message && res.message.success) {
-				frappe.show_alert({
-					message: __("Saved {0} translations for {1}", [res.message.updated_count, lang.toUpperCase()]),
-					indicator: "green"
-				});
+		freeze_message: __("Saving translations..."),
+		callback: function(r) {
+			if (r.message && r.message.success) {
+				frappe.show_alert({ message: __("Translations saved"), indicator: "green" });
 				dialog.hide();
 				frm.reload_doc();
 			}
