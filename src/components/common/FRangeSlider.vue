@@ -3,10 +3,10 @@
     <!-- Selected Value Hero Badge -->
     <!-- unanswered (#21): grey, and no value until the surveyor picks one; 0 is an answer -->
     <div
-      class="flex items-center justify-between border-2 rounded-8 px-5 py-3.5 shadow-xs"
+      class="flex items-center justify-between border-2 rounded-8 px-5 py-3.5"
       :class="answered
-        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/80'
-        : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/80'"
+        ? 'tint-green'
+        : 'inset-box'"
     >
       <span
         class="text-xs font-black uppercase tracking-wider"
@@ -15,13 +15,13 @@
         {{ __('Selected Value') }}
       </span>
       <div class="flex items-baseline space-x-1.5">
-        <span v-if="answered" class="text-3xl sm:text-4xl font-black text-emerald-950 dark:text-emerald-100">
+        <span v-if="answered" class="text-3xl sm:text-4xl sm:font-black font-black text-emerald-950 dark:text-emerald-100">
           {{ modelValue }}
         </span>
         <span v-else class="text-base-bold sm:text-lg-bold text-slate-600 dark:text-slate-300">
           {{ __('Not answered') }}
         </span>
-        <span v-if="unit && answered" class="text-sm sm:text-base font-black text-emerald-700 dark:text-emerald-400">
+        <span v-if="unit && answered" class="text-sm sm:text-base sm:font-black font-black text-emerald-700 dark:text-emerald-400">
           {{ __(unit) }}
         </span>
       </div>
@@ -50,7 +50,7 @@
           @update:modelValue="(val) => emit('update:modelValue', Number(val))"
           @click="onSliderClick"
           @keydown="onSliderKeydown"
-          class="w-full h-3.5 bg-slate-200 dark:bg-slate-700 rounded-full appearance-none cursor-grab active:cursor-grabbing accent-emerald-600 transition shadow-inner"
+          class="w-full h-3.5 bg-slate-200 dark:bg-slate-700 rounded-full appearance-none cursor-grab active:cursor-grabbing accent-emerald-600 transition"
         />
       </div>
 
@@ -146,7 +146,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["update:modelValue", "esc"]);
+const emit = defineEmits(["update:modelValue", "enter", "esc"]);
 const { __ } = useTranslation();
 
 // frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
@@ -182,7 +182,7 @@ function onSliderClick(e) {
   if (!answered.value) emit("update:modelValue", Number(e.target.value));
 }
 function onSliderKeydown(e) {
-  if (!answered.value) handleKeydown(e);
+  if (!answered.value || e.key === "Enter") handleKeydown(e);
 }
 
 function selectValue(val) {
@@ -193,6 +193,12 @@ function selectValue(val) {
 }
 
 function handleKeydown(e) {
+  // Enter moves on, as in every other question; left alone it would click the button again
+  if (e.key === "Enter") {
+    e.preventDefault();
+    emit("enter");
+    return;
+  }
   const s = steps.value;
   // unanswered is one step before the first value: the next value is the first
   const idx = s.indexOf(numericValue.value);

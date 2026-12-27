@@ -72,8 +72,7 @@ describe("Catalog search (#43)", () => {
     await type("no_such_survey_xyz");
     const empty = document.body.querySelector("[data-empty-templates]");
     expect(empty, "empty state shown").toBeTruthy();
-    expect(empty.className).toContain("dark:bg-slate-900");
-    expect(empty.className).toContain("dark:border-slate-800");
+    expect([...empty.classList]).toContain("card"); // its light and dark colours are in main.css
     for (const p of empty.querySelectorAll("p")) expect(p.className, p.textContent).toContain("dark:text-");
   });
 });

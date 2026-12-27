@@ -19,7 +19,7 @@
       />
     </div>
 
-    <div v-if="surveys.length === 0" class="p-8 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-2">
+    <div v-if="surveys.length === 0" class="card p-8 text-center space-y-2">
       <Inbox class="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
       <h3 class="text-sm-bold text-slate-800 dark:text-slate-200">{{ __('No published surveys found for this project') }}</h3>
       <p class="text-xs text-slate-500">{{ __('Please check with your field supervisor or reload your template list.') }}</p>
@@ -29,13 +29,13 @@
       <div
         v-for="s in surveys"
         :key="s.name"
-        class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-md hover:border-emerald-500/60 dark:hover:border-emerald-500/60 transition-all flex flex-col justify-between gap-4 group"
+        class="card card-link p-5 flex flex-col justify-between gap-4 group"
       >
         <div class="space-y-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-extrabold text-xs border border-emerald-200/60 dark:border-emerald-800/60">
+            <Badge v-bind="pillProps('green')">
               {{ s.target_category || __('Survey') }}
-            </span>
+            </Badge>
             <span class="text-xs-semibold font-mono text-slate-500 dark:text-slate-400">
               v{{ s.version || '1.0' }}
             </span>
@@ -51,7 +51,7 @@
           </p>
         </div>
 
-        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-1.5">
             <span
               v-if="cachedTemplatesMap[s.name]"
@@ -94,9 +94,10 @@
 
 <script setup>
 import { computed } from "vue";
-import { Button } from "frappe-ui";
+import { Badge, Button } from "frappe-ui";
 import { ArrowRight, Download, Inbox, AlertTriangle } from "lucide-vue-next";
 import { primaryButtonProps, softButtonProps } from "../../utils/brandButton";
+import { pillProps } from "../../utils/pill";
 import { useTranslation } from "../../composables/useTranslation";
 import { addsFact } from "../../utils/text";
 

@@ -82,7 +82,7 @@
     <!-- frappe-ui Dialogs: focus trap, focus return, scroll lock and topmost-only Escape -->
     <Dialog v-model:open="s.showWALDrawer" :title="s.__('Offline sync queue')" size="md">
       <div class="space-y-4">
-        <div class="p-3.5 rounded-8 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+        <div class="tint-amber p-3.5 text-xs text-amber-900 dark:text-amber-200 space-y-1">
           <div class="font-extrabold flex items-center justify-between">
             <span>{{ s.__('{0} pending submissions saved on this device', [s.pendingWALCount]) }}</span>
           </div>
@@ -114,7 +114,7 @@
 
     <Dialog v-model:open="s.showExitDialog" size="sm" bare>
       <div class="p-6 text-center space-y-4">
-        <div class="w-13 h-13 rounded-8 mx-auto flex items-center justify-center text-3xl shadow-xs" :class="s.isGuest ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400'">
+        <div class="w-13 h-13 rounded-8 mx-auto flex items-center justify-center text-3xl" :class="s.isGuest ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400'">
           <KeyRound v-if="s.isGuest" class="w-7 h-7 text-emerald-600 dark:text-emerald-400" />
           <AlertTriangle v-else class="w-7 h-7 text-amber-600 dark:text-amber-400" />
         </div>

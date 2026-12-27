@@ -32,10 +32,10 @@
       <Button
         v-if="modelValue"
         @click="clear"
-        class="ml-2 text-xs-medium text-slate-500 hover:text-slate-700 underline"
-      >
-        {{ __('Clear') }}
-      </Button>
+        variant="ghost"
+        class="ml-2"
+        :label="__('Clear')"
+      />
     </div>
     <div v-if="modelValue" class="text-sm-semibold text-amber-700">
       {{ verbalLabel }}
@@ -69,7 +69,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["update:modelValue"]);
+const emit = defineEmits(["update:modelValue", "enter"]);
 const { __ } = useTranslation();
 
 // frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
@@ -106,6 +106,12 @@ function clear() {
 }
 
 function handleKeydown(e) {
+  // Enter moves on, as in every other question; left alone it would click the star again
+  if (e.key === "Enter") {
+    e.preventDefault();
+    emit("enter");
+    return;
+  }
   const current = Number(props.modelValue) || 1;
   if (["ArrowRight", "ArrowUp"].includes(e.key) && current < props.maxStars) {
     e.preventDefault();

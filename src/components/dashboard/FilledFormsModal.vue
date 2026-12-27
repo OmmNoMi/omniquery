@@ -8,7 +8,7 @@
   >
     <div class="bg-slate-100 dark:bg-slate-950 max-h-[calc(100dvh-6rem)] flex flex-col overflow-hidden select-none">
       <!-- 1. Full-Page Top App Bar -->
-      <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 sm:px-6 flex items-center justify-between gap-3 shrink-0 shadow-xs">
+      <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 sm:px-6 flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3 min-w-0">
           <Button
             variant="subtle"
@@ -21,7 +21,7 @@
           />
 
           <div class="min-w-0">
-            <DialogTitle as="h1" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">
+            <DialogTitle as="h1" class="text-sm sm:text-base sm:font-extrabold font-extrabold text-slate-900 dark:text-white truncate">
               {{ __('On this device') }}
             </DialogTitle>
             <DialogDescription as="p" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -31,13 +31,10 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <span
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs-semibold border select-none"
-            :class="isOnline ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300' : 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'"
-          >
-            <span class="w-2 h-2 rounded-full" :class="isOnline ? 'bg-emerald-500' : 'bg-amber-500'" />
-            <span class="text-xs">{{ isOnline ? __('Online') : __('Offline') }}</span>
-          </span>
+          <Badge v-bind="pillProps(isOnline ? 'green' : 'amber')">
+            <template #prefix><span class="w-2 h-2 rounded-full" :class="isOnline ? 'bg-emerald-500' : 'bg-amber-500'" /></template>
+            {{ isOnline ? __('Online') : __('Offline') }}
+          </Badge>
 
           <Button
             variant="ghost"
@@ -54,7 +51,7 @@
       <div
         v-if="syncFeedbackMessage"
         role="status"
-        class="px-4 py-2.5 bg-emerald-600 text-white text-xs-bold flex items-center justify-between gap-2 shrink-0 animate-fade-in shadow-xs"
+        class="px-4 py-2.5 bg-emerald-600 text-white text-xs-bold flex items-center justify-between gap-2 shrink-0"
       >
         <div class="flex items-center gap-2">
           <Zap class="w-4 h-4" />
@@ -155,7 +152,7 @@
             <div
               v-if="isExportMenuOpen"
               @click.stop
-              class="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-8 shadow-xl p-1.5 space-y-1 z-50 text-xs-semibold animate-fade-in"
+              class="absolute right-0 top-full mt-1.5 w-48 card shadow-xl p-1.5 space-y-1 z-50 text-xs-semibold"
             >
               <Button
                 variant="ghost"
@@ -206,7 +203,7 @@
       <!-- 4. Scrollable Full-Page List of Cards -->
       <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 w-full space-y-5">
         <!-- Empty State -->
-        <div v-if="filteredResponses.length === 0" class="p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
+        <div v-if="filteredResponses.length === 0" data-no-forms class="card p-12 text-center space-y-2">
           <div class="flex justify-center mb-1"><FileText class="w-10 h-10 text-slate-300 dark:text-slate-600" /></div>
           <h3 class="text-sm-bold sm:text-base-bold text-slate-800 dark:text-slate-200">
             {{ activeFilter === 'all' ? __('No records found in device memory.') : __('No records match the selected filter.') }}
@@ -230,7 +227,7 @@
             <div
               v-for="resp in group.items"
               :key="resp.response_uid"
-              class="p-4 sm:p-5 rounded-8 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs space-y-3 transition"
+              class="card p-4 sm:p-5 space-y-3"
             >
               <!-- Top Row: Survey Code, Status Pill & Time -->
               <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -251,23 +248,7 @@
 
                 <div class="flex items-center gap-2">
                   <!-- Status Badge (Clean, No Loud Icons) -->
-                  <span
-                    class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider"
-                    :class="[
-                      resp.status === 'Draft'
-                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-800'
-                        : resp.is_quarantined || resp.wal_status === 'quarantined'
-                          ? 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
-                          : resp.is_in_queue || !resp.synced
-                            ? 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                            : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                    ]"
-                  >
-                    <span v-if="resp.status === 'Draft'">{{ __('Draft') }} ({{ resp.progress_percent || 0 }}%)</span>
-                    <span v-else-if="resp.is_quarantined || resp.wal_status === 'quarantined'">{{ __('Needs Review') }}</span>
-                    <span v-else-if="resp.is_in_queue || !resp.synced">{{ __('In Queue') }}</span>
-                    <span v-else>{{ __('Synced') }}</span>
-                  </span>
+                  <Badge v-bind="pillProps(recordStatus(resp).tone)">{{ recordStatus(resp).label }}</Badge>
                   <span class="text-xs font-mono text-slate-400">
                     {{ formatTime(resp.updated_at || resp.created_at) }}
                   </span>
@@ -290,7 +271,7 @@
               </div>
 
               <!-- Quarantined / Needs Review Alert Box -->
-              <div v-if="resp.is_quarantined || resp.wal_status === 'quarantined'" class="p-3 rounded-7 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-900 dark:text-rose-200 space-y-2">
+              <div v-if="resp.is_quarantined || resp.wal_status === 'quarantined'" class="tint-red p-3 text-xs text-rose-900 dark:text-rose-200 space-y-2">
                 <div class="flex items-center justify-between">
                   <div class="font-bold flex items-center gap-1.5">
                     <span>{{ __('Quarantined (Needs Review)') }}</span>
@@ -314,7 +295,7 @@
               </div>
 
               <!-- Unified Single Footer Action Bar (Zero Redundancy) -->
-              <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap min-w-0">
+              <div class="pt-2.5 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap min-w-0">
                 <div class="flex items-center gap-2">
                   <!-- Draft: Resume button -->
                   <Button
@@ -372,7 +353,7 @@
           <div v-if="selectedInspectResponse" class="max-h-[calc(100dvh-6rem)] flex flex-col">
             <div class="px-4 py-3 sm:px-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0">
               <div class="min-w-0">
-                <DialogTitle as="h2" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white break-words">
+                <DialogTitle as="h2" class="text-sm sm:text-base sm:font-extrabold font-extrabold text-slate-900 dark:text-white break-words">
                   {{ __('Cross-Verification') }}: {{ selectedInspectResponse.response_uid }}
                 </DialogTitle>
                 <DialogDescription as="p" class="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -394,12 +375,12 @@
               <div
                 v-for="(val, code) in (selectedInspectResponse.responses || {})"
                 :key="code"
-                class="p-3 rounded-7 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-left space-y-1"
+                class="inset-box p-3 text-left space-y-1"
               >
                 <div class="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400">
                   {{ code }}
                 </div>
-                <div class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 break-words">
+                <div class="text-xs sm:text-sm sm:font-extrabold font-extrabold text-slate-800 dark:text-slate-100 break-words">
                   {{ formatValue(val) }}
                 </div>
               </div>
@@ -438,11 +419,12 @@
 
 <script setup>
 import { computed, ref, watch } from "vue";
-import { Button, Dialog, toast } from "frappe-ui";
+import { Badge, Button, Dialog, toast } from "frappe-ui";
 import { DialogDescription, DialogTitle } from "reka-ui";
 import { ArrowLeft, ArrowRight, X, Zap, ChevronDown, Trash2, FileText, Calendar, Check, Copy } from "lucide-vue-next";
 import { primaryButtonProps } from "../../utils/brandButton";
 import { choiceButtonProps } from "../../utils/choiceButton";
+import { pillProps } from "../../utils/pill";
 import JSZip from "jszip";
 import { useTranslation } from "../../composables/useTranslation";
 import { useWAL } from "../../composables/useWAL";
@@ -792,6 +774,18 @@ const groupedResponses = computed(() => {
 
   return Array.from(groups.values());
 });
+
+// A record's state, once for its words and its pill.
+function recordStatus(resp) {
+  if (resp.status === "Draft") {
+    return { tone: "blue", label: `${__("Draft")} (${resp.progress_percent || 0}%)` };
+  }
+  if (resp.is_quarantined || resp.wal_status === "quarantined") {
+    return { tone: "red", label: __("Needs Review") };
+  }
+  if (resp.is_in_queue || !resp.synced) return { tone: "amber", label: __("In Queue") };
+  return { tone: "green", label: __("Synced") };
+}
 
 function formatTime(isoStr) {
   if (!isoStr) return "";

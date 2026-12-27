@@ -9,32 +9,21 @@
     @focusin="onFocusIn"
     @focusout="onFocusOut"
     @keydown.esc="onCardEscape"
-    :class="[
-      'p-4 sm:p-5 rounded-8 border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 cursor-default',
-      notApplicable
-        ? 'bg-slate-50/70 dark:bg-slate-900/60 border-dashed border-slate-300 dark:border-slate-700 opacity-75'
-        : errorMessage
-          ? 'bg-rose-50/30 dark:bg-rose-950/20 border-rose-300 dark:border-rose-700 border-l-4 border-l-rose-500 shadow-xs ring-1 ring-rose-500/20'
-          : isFocused
-            ? 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 border-l-4 border-l-emerald-600 shadow-md ring-1 ring-emerald-500/10'
-            : isCompleted
-              ? 'bg-[#edf3ef] dark:bg-[#18251f] border-[#d2dfd6] dark:border-[#27382e] shadow-2xs'
-              : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700'
-    ]"
+    :class="questionCardClass({ notApplicable, error: errorMessage, focused: isFocused, completed: isCompleted })"
   >
     <!-- Header (Pinned / Sticky during scroll so user always knows the main question) -->
-    <div ref="cardHeader" data-card-header class="sticky top-[var(--app-header-height)] z-20 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 mb-3 p-4 sm:p-5 rounded-t-8 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-2 flex-wrap shadow-xs">
+    <div ref="cardHeader" data-card-header class="question-card-header sticky top-[var(--app-header-height)] z-20">
       <div class="flex items-start gap-2.5 min-w-0 flex-1">
         <!-- Question Number Badge -->
         <span
           v-if="parsedMeta.number"
-          class="px-2 py-0.5 rounded-5 text-xs-bold font-mono shrink-0 mt-0.5 border border-slate-200 dark:border-slate-700 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shadow-2xs inline-flex items-center"
+          class="question-number"
         >
           <span>{{ parsedMeta.number }}</span>
         </span>
 
         <div>
-          <h3 class="text-base-bold sm:text-lg-bold text-slate-900 dark:text-white leading-snug">
+          <h3 class="question-title">
             {{ parsedMeta.text }}
             <span v-if="question.is_mandatory" class="text-rose-500 font-extrabold ml-0.5">*</span>
           </h3>
@@ -45,13 +34,13 @@
       </div>
 
       <!-- Right: Filled Count Pill -->
-      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
+      <Badge v-bind="pillProps('gray')" class="shrink-0">
         {{ filledRowsCount }} / {{ matrixRows.length }} {{ __('filled') }}
-      </span>
+      </Badge>
     </div>
 
     <!-- 4D Nested Matrix Instance Switcher (e.g. Years [2024 | 2025 | 2026] or Multiple Business Activities) -->
-    <div v-if="is4DMatrix" class="mb-3 p-1.5 rounded-7 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-1.5 flex-wrap">
+    <div v-if="is4DMatrix" class="inset-box mb-3 p-1.5 flex items-center justify-between gap-1.5 flex-wrap">
       <div class="flex items-center gap-1 flex-wrap">
         <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2">
           {{ __('Dimension') }}:
@@ -82,7 +71,7 @@
 
     <!-- 3D / 4D Matrix Content: the table from Tailwind's sm breakpoint up, else one card per row.
       Only one is rendered, so every cell exists once (#118) -->
-    <div v-if="showsTable" data-matrix-layout="table" class="rounded-7 border border-slate-200 dark:border-slate-700/80 overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
+    <div v-if="showsTable" data-matrix-layout="table" class="card overflow-hidden">
       <table class="w-full text-left border-collapse">
         <thead>
           <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
@@ -181,7 +170,8 @@
                 @update:modelValue="(val) => chooseCellValue(row.id, col.key, val)"
                 @keydown="onCellKeydown($event, rIdx, cIdx)"
                 :placeholder="__('-- Select --')"
-                class="w-full rounded-6 border border-slate-200 dark:border-slate-700 text-xs-medium text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/60 focus:border-emerald-500"
+                variant="outline"
+                class="w-full"
               />
 
               <!-- Standard Text Input -->
@@ -227,7 +217,7 @@
       <div
         v-for="(row, rIdx) in matrixRows"
         :key="row.id"
-        class="p-3.5 rounded-7 border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 space-y-2.5 shadow-2xs"
+        class="inset-box p-3.5 space-y-2.5"
       >
         <!-- Row Header Badge -->
         <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-700/80 pb-1.5">
@@ -235,13 +225,10 @@
             <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
             <span>{{ row.label }}</span>
           </span>
-          <span
-            v-if="isRowCompleted(row.id)"
-            class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800 inline-flex items-center gap-1"
-          >
-            <Check class="w-3 h-3" />
-            <span>{{ __('Done') }}</span>
-          </span>
+          <Badge v-if="isRowCompleted(row.id)" v-bind="pillProps('green')">
+            <template #prefix><Check /></template>
+            {{ __('Done') }}
+          </Badge>
         </div>
 
         <!-- Inputs for this row in mobile stack -->
@@ -318,7 +305,8 @@
               @update:modelValue="(val) => chooseCellValue(row.id, col.key, val)"
               @keydown="onCellKeydown($event, rIdx, cIdx)"
               :placeholder="__('-- Select --')"
-              class="w-36 rounded-6 border border-slate-300 dark:border-slate-600 px-2 text-xs-medium text-slate-900 dark:text-white bg-white dark:bg-slate-900 focus:border-emerald-500 shrink-0"
+              variant="outline"
+              class="w-36 shrink-0"
             />
 
             <!-- Standard Text Input -->
@@ -341,7 +329,7 @@
       </div>
 
       <!-- Mobile Totals Summary Card -->
-      <div v-if="hasNumericColumns" class="p-3 rounded-7 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+      <div v-if="hasNumericColumns" class="inset-box p-3">
         <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
           {{ __('Matrix Summary Totals') }}
         </div>
@@ -349,7 +337,7 @@
           <div
             v-for="col in matrixColumns.filter(c => c.type === 'number' || c.type === 'currency')"
             :key="'m_tot_' + col.key"
-            class="flex flex-col bg-white dark:bg-slate-900 p-2 rounded-6 border border-slate-200/80 dark:border-slate-700/80"
+            class="card flex flex-col p-2"
           >
             <span class="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">{{ col.label }}</span>
             <span class="font-bold text-slate-900 dark:text-white">
@@ -361,28 +349,22 @@
     </div>
 
     <!-- Card Footer -->
-    <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+    <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100 dark:border-slate-700">
       <!-- Input Type Badge (Bottom-Left) -->
-      <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shrink-0">
-        <span>{{ is4DMatrix ? __('Nested Matrix (4D)') : __('Matrix (3D)') }}</span>
-      </span>
+      <Badge v-bind="pillProps('gray')" class="shrink-0">
+        {{ is4DMatrix ? __('Nested Matrix (4D)') : __('Matrix (3D)') }}
+      </Badge>
 
       <!-- Bottom-Right Status Badge -->
       <div class="min-h-[22px] flex items-center">
-        <span
-          v-if="notApplicable"
-          class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 px-2.5 py-0.5 rounded-full"
-        >
-          <Ban class="w-3.5 h-3.5" />
-          <span>{{ __('Not Applicable') }}</span>
-        </span>
-        <span
-          v-else-if="isCompleted && !isInputFocused"
-          class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/50 px-2.5 py-0.5 rounded-full"
-        >
-          <Check class="w-3.5 h-3.5" />
-          <span>{{ __('All items filled') }}</span>
-        </span>
+        <Badge v-if="notApplicable" v-bind="pillProps('gray')">
+          <template #prefix><Ban /></template>
+          {{ __('Not Applicable') }}
+        </Badge>
+        <Badge v-else-if="isCompleted && !isInputFocused" v-bind="pillProps('green')">
+          <template #prefix><Check /></template>
+          {{ __('All items filled') }}
+        </Badge>
       </div>
     </div>
   </div>
@@ -390,9 +372,11 @@
 
 <script setup>
 import { computed, ref, reactive, watch, nextTick, useTemplateRef } from "vue";
-import { Button, TextInput, Select } from "frappe-ui";
+import { Badge, Button, TextInput, Select } from "frappe-ui";
 import { Check, Ban, Minus, Plus } from "lucide-vue-next";
 import { choiceButtonProps } from "../../utils/choiceButton";
+import { pillProps } from "../../utils/pill";
+import { questionCardClass } from "../../utils/questionCard";
 import { useTranslation } from "../../composables/useTranslation";
 import { useCardEscape } from "../../composables/useCardEscape";
 import { useRevealInPage } from "../../composables/useRevealInPage";

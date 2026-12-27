@@ -39,3 +39,28 @@ describe("a number question takes a number (#159)", () => {
     expect(card("Text").find("input").attributes("type")).toBe("text");
   });
 });
+
+describe("Enter moves to the next question", () => {
+  const cases = [
+    ["number buttons", { field_type: "Range (Slider)" }, "[role=radio]"],
+    ["a slider", { field_type: "Range (Slider)", control_variant: "Slider" }, "input[type=range]"],
+    ["stars", { field_type: "Rating (1-5)" }, "[role=radio]"],
+    ["a number", { field_type: "Integer" }, "input"],
+    ["money", { field_type: "Currency (INR)" }, "input"],
+    ["text", { field_type: "Text" }, "input"],
+  ];
+  for (const modelValue of ["", 3]) {
+    it.each(cases)(`from %s, ${modelValue ? "answered" : "unanswered"}`, async (_, { field_type, ...extra }, control) => {
+      const wrapper = card(field_type, extra);
+      await wrapper.setProps({ modelValue });
+      const el = wrapper.find(control);
+      expect(el.exists()).toBe(true);
+      const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+      el.element.dispatchEvent(event);
+      expect(wrapper.emitted("next")).toHaveLength(1);
+      // or the browser would click the focused button again
+      if (control === "[role=radio]") expect(event.defaultPrevented).toBe(true);
+      expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+    });
+  }
+});

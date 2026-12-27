@@ -61,7 +61,7 @@
     </div>
 
     <!-- Empty State (an unassigned user sees the dashboard's ask-your-supervisor card instead) -->
-    <div v-if="s.showCatalog && filteredTemplates.length === 0" data-empty-templates class="p-8 text-center bg-white dark:bg-slate-900 rounded-8 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
+    <div v-if="s.showCatalog && filteredTemplates.length === 0" data-empty-templates class="card p-8 text-center space-y-2">
       <p class="text-sm-bold text-slate-800 dark:text-slate-200">{{ __('No active surveys available.') }}</p>
       <p class="text-xs text-slate-600 dark:text-slate-400">{{ __('Check your network connection or permissions.') }}</p>
     </div>
@@ -70,21 +70,18 @@
     <div
       v-for="tmpl in filteredTemplates"
       :key="tmpl.name"
-      class="p-5 bg-white dark:bg-slate-900 rounded-8 border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/80 shadow-xs hover:shadow-md transition space-y-3"
+      class="card card-link p-5 space-y-3"
     >
       <!-- Category Pill, Version & Draft Badge -->
       <div class="flex items-center justify-between gap-2">
-        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800">
+        <Badge v-bind="pillProps('green')">
           {{ tmpl.target_category || 'Survey' }}
-        </span>
+        </Badge>
         <div class="flex items-center gap-2">
-          <span
-            v-if="s.activeDrafts[tmpl.name]"
-            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs-bold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 shadow-2xs"
-          >
-            <FileText class="w-3 h-3 text-amber-600" />
-            <span>{{ __('Draft') }}: {{ s.activeDrafts[tmpl.name].progress_percent || 0 }}%</span>
-          </span>
+          <Badge v-if="s.activeDrafts[tmpl.name]" v-bind="pillProps('amber')">
+            <template #prefix><FileText /></template>
+            {{ __('Draft') }}: {{ s.activeDrafts[tmpl.name].progress_percent || 0 }}%
+          </Badge>
           <span class="text-xs-medium text-slate-600 dark:text-slate-400">
             v{{ tmpl.version }}.0
           </span>
@@ -110,7 +107,7 @@
       </div>
 
       <!-- Bottom Action Row -->
-      <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 flex-wrap gap-2">
+      <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-700 flex-wrap gap-2">
         <div class="flex items-center gap-1.5 flex-wrap">
           <span
             v-if="s.cachedTemplatesMap[tmpl.name]"
@@ -164,7 +161,7 @@
 
 <script setup>
 import { computed, useTemplateRef } from "vue";
-import { Button, TextInput } from "frappe-ui";
+import { Badge, Button, TextInput } from "frappe-ui";
 import {
   ClipboardList,
   Search,
@@ -181,6 +178,7 @@ import ProjectHeaderCard from "../components/dashboard/ProjectHeaderCard.vue";
 import SurveyorDashboard from "../components/dashboard/SurveyorDashboard.vue";
 import { useTranslation } from "../composables/useTranslation";
 import { useSurveySession } from "../composables/useSurveyApp";
+import { pillProps } from "../utils/pill";
 import { inProject } from "../utils/projectTemplates";
 import { latestDraft } from "../utils/drafts";
 
