@@ -274,7 +274,7 @@
         />
       </div>
 
-      <!-- 8. Number Input -->
+      <!-- 8. Number Input: Up and Down leave the number alone; the browser would change it -->
       <TextInput
         v-else-if="isNumberControl"
         :id="'q_input_' + question.question_code"
@@ -287,6 +287,8 @@
         :aria-errormessage="errorMessage ? 'q_err_' + question.question_code : undefined"
         @update:modelValue="(val) => $emit('update:modelValue', val)"
         @keydown.enter="onInputEnter"
+        @keydown.up.prevent
+        @keydown.down.prevent
         enterkeyhint="next"
         :placeholder="__('Enter value')"
         size="lg"

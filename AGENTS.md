@@ -330,6 +330,7 @@ cost real time to learn. Add to it when you learn something new.
 - **Number boxes and the wheel.** One rule in `main.css` stops scrolling from changing any `type="number"` box, so
   don't add `@wheel` handlers. OmniQuery Settings > Scrolling Changes Numbers turns it off through
   `data-scroll-changes-numbers` on `<html>`. Boxes with − and + also step on Left/Right (`stepOfKey` in `numberStep.js`).
+  A new number box also needs `@keydown.up.prevent` and `@keydown.down.prevent`, or the browser changes the number.
 - `frappe.render_template` refuses a template *string* containing `.__` ("Illegal template"),
   which the page has. In tests render it by path instead:
   `frappe.render_template("omniquery/www/omniquery.html", ctx)`.

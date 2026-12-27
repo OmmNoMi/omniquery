@@ -23,6 +23,8 @@ test.beforeAll(async ({ playwright, baseURL, storageState }) => {
           number("women", "Q1b. Women"),
           number("boys", "Q1c. Boys"),
           { ...number("village", "Village"), field_type: "Text" },
+          { ...number("rent", "Monthly rent"), field_type: "Currency (INR)" },
+          number("rooms", "Rooms in the house"),
         ],
       },
     ),
@@ -77,6 +79,47 @@ for (const [width, height] of [[375, 740], [1280, 800]]) {
     await expect(box("village")).toBeFocused();
     await press("Shift+Tab");
     await expect(box("boys")).toBeFocused();
+  });
+}
+
+for (const [width, height] of [[375, 740], [1280, 800]]) {
+  test(`a money question with taps and the keyboard at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await startSurvey(page, PROJECT_NAME);
+    const card = page.locator("#qc_rent");
+    const rent = card.locator("input");
+    const rooms = page.locator("#qc_rooms input");
+    const press = (key) => page.keyboard.press(key);
+
+    await card.getByRole("button", { name: "Add ₹5,000" }).click();
+    await expect(rent).toHaveValue("5000");
+    await press("Enter");
+    await expect(rooms, "Enter after a tap goes to the next question").toBeFocused();
+    await expect(rent, "and adds nothing").toHaveValue("5000");
+
+    await rent.focus();
+    await press("ArrowDown");
+    await expect(rent, "Down leaves the amount alone").toHaveValue("5000");
+    await expect(rent).toBeFocused();
+    await press("ArrowUp");
+    await expect(card.getByRole("button", { name: "Add ₹5,000" }), "Up goes to the amounts").toBeFocused();
+    await press("ArrowLeft");
+    await press("Space");
+    await expect(rent).toHaveValue("6000");
+    await press("ArrowDown");
+    await expect(rent).toBeFocused();
+    await expect(rent).toHaveValue("6000");
+    await press("Enter");
+    await expect(rooms).toBeFocused();
+
+    await page.keyboard.type("4");
+    await press("ArrowDown");
+    await press("ArrowUp");
+    await expect(rooms, "Up and Down leave a number question alone").toHaveValue("4");
+
+    await card.getByRole("button", { name: "Clear" }).click();
+    await expect(rent).toHaveValue("");
+    await expect(rent).toBeFocused();
   });
 }
 

@@ -256,6 +256,39 @@ describe("focus reaches the element frappe-ui exposes", () => {
     expect(focused()).toBe(chips[1]);
   });
 
+  it("adds an amount with Space, and moves on with Enter without adding it again", () => {
+    mountHere(FCurrencyInput, { id: "q_revenue", modelValue: 5000, increments: [100, 5000] });
+    const chip = wrapper.findAll("button").find((b) => b.text() === "+₹5,000").element;
+    chip.focus();
+    press(" ");
+    expect(wrapper.emitted("update:modelValue")).toEqual([[10000]]);
+    press("Enter");
+    expect(wrapper.emitted("update:modelValue")).toHaveLength(1);
+    expect(wrapper.emitted("enter")).toHaveLength(1);
+  });
+
+  it("puts focus in the amount box after Clear, which goes away with the amount", async () => {
+    mountHere(FCurrencyInput, { id: "q_revenue", modelValue: 5000, increments: [100] });
+    const clear = wrapper.findAll("button").find((b) => b.text() === "Clear");
+    clear.element.focus();
+    await clear.trigger("click");
+    expect(wrapper.emitted("update:modelValue")).toEqual([[""]]);
+    expect(focused()).toBe(wrapper.find("#q_revenue").element);
+  });
+
+  // The browser changes a number box on Up and Down unless the key's default is stopped
+  for (const field_type of ["Integer", "Decimal", "Currency (INR)"]) {
+    it(`leaves a ${field_type} question's number alone on Up and Down`, () => {
+      mountHere(QuestionCard, { question: { question_code: "rent", label_en: "Rent", field_type }, modelValue: 5000 });
+      for (const key of ["ArrowUp", "ArrowDown"]) {
+        const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+        wrapper.find("#q_input_rent").element.dispatchEvent(e);
+        expect(e.defaultPrevented, key).toBe(true);
+      }
+      expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+    });
+  }
+
   it("scrolls a combobox's highlighted option into view", async () => {
     const options = ["Amer", "Bassi", "Chomu"].map((v) => ({ label: v, value: v }));
     mountHere(FCombobox, { modelValue: "", options });

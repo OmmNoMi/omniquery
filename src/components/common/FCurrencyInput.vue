@@ -1,6 +1,7 @@
 <template>
   <div class="flex flex-col gap-2">
-    <!-- 1. Auto Suggestion Chips (tabindex="-1", navigated via Left/Right Arrows) -->
+    <!-- 1. Auto Suggestion Chips (tabindex="-1", navigated via Left/Right Arrows). Space or a tap
+         adds the amount; Enter moves on, as it does from any answer -->
     <div
       role="toolbar"
       :aria-label="__('Quick Amount Increments')"
@@ -47,6 +48,8 @@
       :aria-describedby="ariaDescribedby"
       @update:modelValue="onTextInput"
       @keydown="onInputKeydown"
+      @keydown.up.prevent
+      @keydown.down.prevent
       @keydown.enter="$emit('enter')"
       enterkeyhint="next"
       @keydown.esc.stop="$emit('esc')"
@@ -135,7 +138,11 @@ function handleChipKeydown(e, idx) {
     e.preventDefault();
     e.stopPropagation();
     focusInput();
-  } else if (e.key === "Enter" || e.key === " ") {
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    e.stopPropagation();
+    emit("enter");
+  } else if (e.key === " ") {
     e.preventDefault();
     e.stopPropagation();
     addAmount(props.increments[idx], idx);
@@ -165,7 +172,6 @@ function handleClearKeydown(e) {
     e.preventDefault();
     e.stopPropagation();
     reset();
-    focusInput();
   }
 }
 
@@ -203,8 +209,10 @@ function addAmount(amount, idx) {
   emit("update:modelValue", current + amount);
 }
 
+// Clear leaves the page with the amount it cleared, so focus goes to the box
 function reset() {
   emit("update:modelValue", "");
+  focusInput();
 }
 
 defineExpose({
