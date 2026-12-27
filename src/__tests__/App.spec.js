@@ -301,6 +301,12 @@ describe("a survey left before the server answers stays closed", () => {
     slowSchema[name] = new Promise((resolve) => (answer = resolve));
   };
   const saveOnDevice = (name) => db.templates.put({ template_name: name, title: schemas[name].title, project: "P-1", schema: schemas[name] });
+  // the server's copy is dated when it is saved, and the page has it by then
+  const lateAnswer = async () => {
+    answer();
+    await vi.waitFor(async () => expect((await db.templates.get("OQS-WATER")).modified).toBeTruthy());
+    await settle();
+  };
   // toasts outlast the test that raised them, so count them rather than look for none
   const notDownloadedToasts = () => [...document.body.querySelectorAll("li")].filter((li) => li.textContent.includes("not yet downloaded on your device")).length;
   const surveyShown = () => document.body.textContent.includes("Water source");
@@ -329,26 +335,18 @@ describe("a survey left before the server answers stays closed", () => {
   it.each([
     ["All surveys", () => wrapper.vm.s.goHome(), "catalog", { type: "catalog" }],
     ["the project page", () => wrapper.vm.s.openProjectPage("P-1"), "Village Water", { type: "project", projectId: "P-1" }],
-    ["Back", () => goBack(), "catalog", { type: "catalog" }],
+    ["Back", () => goBack(), "Village Water", { type: "project", projectId: "P-1" }],
   ])("when left by %s", async (way, leave, page, route) => {
-    // Back needs an entry before the one the survey opens from
-    if (way === "Back") {
-      wrapper.vm.s.closeProjectPage();
-      wrapper.vm.s.openProjectPage("P-1");
-      await settle();
-    }
     const toasts = notDownloadedToasts();
-    let done = false;
-    wrapper.vm.s.selectSurvey("OQS-WATER").then(() => (done = true));
-    await vi.waitFor(() => expect(surveyShown(), "the copy on the device shows at once").toBe(true));
+    await wrapper.vm.s.selectSurvey("OQS-WATER");
+    await settle();
+    expect(surveyShown(), "the copy on the device shows at once").toBe(true);
     await leave();
     await settle();
     const visited = entries.length;
     expect(shownView()).toBe(page);
 
-    answer();
-    await vi.waitFor(() => expect(done).toBe(true));
-    await settle();
+    await lateAnswer();
     expect(shownView(), "after the late answer").toBe(page);
     expect(wrapper.vm.s.activeTemplate).toBeNull();
     expect(wrapper.vm.s.loadingSurveyId).toBe("");
@@ -374,31 +372,30 @@ describe("a survey left before the server answers stays closed", () => {
   });
 
   it("and does not replace another survey opened meanwhile", async () => {
-    let done = false;
-    wrapper.vm.s.selectSurvey("OQS-WATER").then(() => (done = true));
-    await vi.waitFor(() => expect(surveyShown()).toBe(true));
+    await wrapper.vm.s.selectSurvey("OQS-WATER");
     await wrapper.vm.s.goHome();
     await wrapper.vm.s.selectSurvey("OQS-INTAKE", { startNew: true });
     wrapper.vm.s.responses.q_note = "kept";
 
-    answer();
-    await vi.waitFor(() => expect(done).toBe(true));
-    await settle();
+    await lateAnswer();
     expect(wrapper.vm.s.activeTemplate.template_name).toBe("OQS-INTAKE");
     expect(wrapper.vm.s.responses.q_note).toBe("kept");
     expect(window.history.state).toEqual({ type: "survey", surveyName: "OQS-INTAKE" });
   });
 
-  it("but one the surveyor stays on opens as before", async () => {
-    let done = false;
-    wrapper.vm.s.selectSurvey("OQS-WATER").then(() => (done = true));
-    await vi.waitFor(() => expect(surveyShown()).toBe(true));
-    answer();
-    await vi.waitFor(() => expect(done).toBe(true));
-    await settle();
-    expect(surveyShown()).toBe(true);
-    expect(window.history.state).toEqual({ type: "survey", surveyName: "OQS-WATER" });
+  it("but one the surveyor stays on has its address, scroll and focus before the answer, which moves none of them", async () => {
+    await wrapper.vm.s.selectSurvey("OQS-WATER");
     await vi.waitFor(() => expect(document.activeElement.id).toBe("section_heading"));
+    expect(window.history.state).toEqual({ type: "survey", surveyName: "OQS-WATER" });
+
+    const button = document.body.querySelector("main button");
+    button.focus();
+    window.scrollTo.mockClear();
+    await lateAnswer();
+    expect(surveyShown()).toBe(true);
+    expect(document.activeElement, "focus stays where the surveyor put it").toBe(button);
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    expect(window.history.state).toEqual({ type: "survey", surveyName: "OQS-WATER" });
   });
 });
 
