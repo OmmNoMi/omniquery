@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-2">
     <!-- 1. Auto Suggestion Chips (tabindex="-1", navigated via Left/Right Arrows). Space or a tap
-         adds the amount; Enter moves on, as it does from any answer -->
+         adds the amount; Enter goes to the box, and Enter there to the next question -->
     <div
       role="toolbar"
       :aria-label="__('Quick Amount Increments')"
@@ -141,7 +141,7 @@ function handleChipKeydown(e, idx) {
   } else if (e.key === "Enter") {
     e.preventDefault();
     e.stopPropagation();
-    emit("enter");
+    focusInput();
   } else if (e.key === " ") {
     e.preventDefault();
     e.stopPropagation();

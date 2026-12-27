@@ -25,6 +25,16 @@ test.beforeAll(async ({ playwright, baseURL, storageState }) => {
           { ...number("village", "Village"), field_type: "Text" },
           { ...number("rent", "Monthly rent"), field_type: "Currency (INR)" },
           number("rooms", "Rooms in the house"),
+          ...["Online platforms (%)", "Local traders and shopkeepers (%)"].map((label, i) => ({
+            ...number(`sales_${i}`, `Q3${"ab"[i]}. ${label}`),
+            field_type: "Single Choice (Radio)",
+            options_json: JSON.stringify(["0%", "upto 15%", "upto 30%", "upto 45%", "upto 60%", "upto 75%", "upto 90%", "100%"]),
+          })),
+          ...["Do you own a phone?", "Do you use it for your business?"].map((label, i) => ({
+            ...number(`phone_${i}`, `Q4${"ab"[i]}. ${label}`),
+            field_type: "Single Choice (Radio)",
+            options_json: JSON.stringify(["Yes", "No"]),
+          })),
         ],
       },
     ),
@@ -94,8 +104,11 @@ for (const [width, height] of [[375, 740], [1280, 800]]) {
     await card.getByRole("button", { name: "Add ₹5,000" }).click();
     await expect(rent).toHaveValue("5000");
     await press("Enter");
-    await expect(rooms, "Enter after a tap goes to the next question").toBeFocused();
+    await expect(rent, "Enter after a tap goes to the amount box").toBeFocused();
     await expect(rent, "and adds nothing").toHaveValue("5000");
+    await press("Enter");
+    await expect(rooms, "Enter in the box goes to the next question").toBeFocused();
+    await expect(rent).toHaveValue("5000");
 
     await rent.focus();
     await press("ArrowDown");
@@ -106,6 +119,9 @@ for (const [width, height] of [[375, 740], [1280, 800]]) {
     await press("ArrowLeft");
     await press("Space");
     await expect(rent).toHaveValue("6000");
+    await press("Enter");
+    await expect(rent, "Enter after Space goes to the amount box").toBeFocused();
+    await press("ArrowUp");
     await press("ArrowDown");
     await expect(rent).toBeFocused();
     await expect(rent).toHaveValue("6000");
@@ -120,6 +136,47 @@ for (const [width, height] of [[375, 740], [1280, 800]]) {
     await card.getByRole("button", { name: "Clear" }).click();
     await expect(rent).toHaveValue("");
     await expect(rent).toBeFocused();
+  });
+}
+
+for (const width of [320, 375, 640, 768, 1280]) {
+  test(`a table's questions and answers are all in view at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await startSurvey(page, PROJECT_NAME);
+    await expect(page.locator("#qc_sales_0 [role=radio]")).toHaveCount(8);
+    const rows = await page.locator("[data-subquestion-code]").evaluateAll((els) =>
+      els.map((row) => {
+        const box = (el) => el.getBoundingClientRect();
+        const label = row.querySelector("label");
+        const controls = [...row.querySelectorAll("button, input")].map(box);
+        const [l, r] = [box(label), box(row)];
+        return {
+          code: row.dataset.subquestionCode,
+          covered: controls.some((c) => c.left < l.right && c.right > l.left && c.top < l.bottom && c.bottom > l.top),
+          cutOff: controls.some((c) => c.left < r.left || c.right > r.right),
+          labelSpills: label.scrollWidth > label.clientWidth + 1 && getComputedStyle(label).display !== "inline",
+          beside: controls[0].top < l.bottom,
+        };
+      }),
+    );
+    expect(rows.length).toBeGreaterThanOrEqual(7);
+    expect(rows.filter((r) => r.covered || r.cutOff || r.labelSpills)).toEqual([]);
+    if (width >= 768) expect(rows.find((r) => r.code === "phone_0").beside, "short answers stay beside the question").toBe(true);
+  });
+}
+
+for (const scale of ["md", "lg", "xl"]) {
+  test(`a table's title is never smaller than its rows at text size ${scale}`, async ({ page }) => {
+    await startSurvey(page, PROJECT_NAME);
+    await expect(page.locator("#qc_sales_0 [role=radio]")).toHaveCount(8);
+    const [title, row] = await page.evaluate((size) => {
+      document.documentElement.classList.remove("text-scale-sm", "text-scale-md", "text-scale-lg", "text-scale-xl");
+      document.documentElement.classList.add(`text-scale-${size}`);
+      const label = document.querySelector("#qc_sales_0 label");
+      const px = (el) => parseFloat(getComputedStyle(el).fontSize);
+      return [px(label.closest("[data-question-card]").querySelector(".question-title")), px(label)];
+    }, scale);
+    expect(title).toBeGreaterThanOrEqual(row);
   });
 }
 

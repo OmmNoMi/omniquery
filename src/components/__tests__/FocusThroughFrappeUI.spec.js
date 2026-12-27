@@ -256,15 +256,18 @@ describe("focus reaches the element frappe-ui exposes", () => {
     expect(focused()).toBe(chips[1]);
   });
 
-  it("adds an amount with Space, and moves on with Enter without adding it again", () => {
+  it("adds an amount with Space, then Enter goes to the box and Enter there moves on", () => {
     mountHere(FCurrencyInput, { id: "q_revenue", modelValue: 5000, increments: [100, 5000] });
     const chip = wrapper.findAll("button").find((b) => b.text() === "+₹5,000").element;
     chip.focus();
     press(" ");
     expect(wrapper.emitted("update:modelValue")).toEqual([[10000]]);
     press("Enter");
-    expect(wrapper.emitted("update:modelValue")).toHaveLength(1);
+    expect(focused()).toBe(wrapper.find("#q_revenue").element);
+    expect(wrapper.emitted("enter")).toBeUndefined();
+    press("Enter");
     expect(wrapper.emitted("enter")).toHaveLength(1);
+    expect(wrapper.emitted("update:modelValue"), "Enter adds nothing").toHaveLength(1);
   });
 
   it("puts focus in the amount box after Clear, which goes away with the amount", async () => {
