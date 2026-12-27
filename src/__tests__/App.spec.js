@@ -15,7 +15,13 @@ const assigned = {
 let bootstrap = assigned;
 // get_schema by template name, as the server answers it; a slug is resolved only by the page (omniquery.py)
 const schemas = {
-  "OQS-WATER": { template_name: "OQS-WATER", title: "Water Access Survey", project: "P-1", sections: [{ section_title: "Water source", questions: [] }] },
+  "OQS-WATER": {
+    template_name: "OQS-WATER",
+    title: "Water Access Survey",
+    project: "P-1",
+    sections: [{ section_code: "s1", section_title: "Water source" }],
+    questions: [{ question_code: "q_source", section_code: "s1", field_type: "Data", label_en: "Main source" }],
+  },
   // a required question, an optional one and another required one, for where a survey opens (#20)
   "OQS-INTAKE": {
     template_name: "OQS-INTAKE",
@@ -50,18 +56,23 @@ const schemas = {
   },
 };
 
+// a promise by template name holds that survey's get_schema until it resolves, as a slow server does
+const slowSchema = {};
+
 vi.mock("frappe-ui", async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
     call: vi.fn(async (method, args) => {
       if (method === "omniquery.api.survey.get_bootstrap_data") return bootstrap;
+      if (method === "omniquery.api.survey.get_schema") await slowSchema[args.template_name];
       if (method === "omniquery.api.survey.get_schema") return schemas[args.template_name] ?? null;
       return {};
     }),
   };
 });
 
+import { call } from "frappe-ui";
 import App from "../App.vue";
 import { db } from "../services/db";
 import { useTranslation } from "../composables/useTranslation";
@@ -282,6 +293,114 @@ describe("Back and Forward show the page each entry was (#38)", () => {
   });
 });
 
+describe("a survey left before the server answers stays closed", () => {
+  let wrapper;
+  let answer;
+
+  const holdAnswer = (name) => {
+    slowSchema[name] = new Promise((resolve) => (answer = resolve));
+  };
+  const saveOnDevice = (name) => db.templates.put({ template_name: name, title: schemas[name].title, project: "P-1", schema: schemas[name] });
+  // toasts outlast the test that raised them, so count them rather than look for none
+  const notDownloadedToasts = () => [...document.body.querySelectorAll("li")].filter((li) => li.textContent.includes("not yet downloaded on your device")).length;
+  const surveyShown = () => document.body.textContent.includes("Water source");
+
+  beforeEach(async () => {
+    bootstrap = assigned;
+    useTranslation().setLanguage("en");
+    await db.templates.clear();
+    await db.responses.clear();
+    window.scrollTo = vi.fn();
+    recordHistory();
+    openLink("/omniquery/project/P-1", { initial_project_id: "P-1" });
+    wrapper = mount(App, { attachTo: document.body });
+    await settle();
+    await saveOnDevice("OQS-WATER");
+    holdAnswer("OQS-WATER");
+  });
+  afterEach(() => {
+    delete slowSchema["OQS-WATER"];
+    wrapper?.unmount();
+    document.body.innerHTML = "";
+    delete window.frappe;
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["All surveys", () => wrapper.vm.s.goHome(), "catalog", { type: "catalog" }],
+    ["the project page", () => wrapper.vm.s.openProjectPage("P-1"), "Village Water", { type: "project", projectId: "P-1" }],
+    ["Back", () => goBack(), "catalog", { type: "catalog" }],
+  ])("when left by %s", async (way, leave, page, route) => {
+    // Back needs an entry before the one the survey opens from
+    if (way === "Back") {
+      wrapper.vm.s.closeProjectPage();
+      wrapper.vm.s.openProjectPage("P-1");
+      await settle();
+    }
+    const toasts = notDownloadedToasts();
+    let done = false;
+    wrapper.vm.s.selectSurvey("OQS-WATER").then(() => (done = true));
+    await vi.waitFor(() => expect(surveyShown(), "the copy on the device shows at once").toBe(true));
+    await leave();
+    await settle();
+    const visited = entries.length;
+    expect(shownView()).toBe(page);
+
+    answer();
+    await vi.waitFor(() => expect(done).toBe(true));
+    await settle();
+    expect(shownView(), "after the late answer").toBe(page);
+    expect(wrapper.vm.s.activeTemplate).toBeNull();
+    expect(wrapper.vm.s.loadingSurveyId).toBe("");
+    expect(window.history.state).toEqual(route);
+    expect(entries.length, "no entry for the survey that was left").toBe(visited);
+    expect(notDownloadedToasts()).toBe(toasts);
+  });
+
+  it("when its Start is pressed and the list is opened before anything shows", async () => {
+    await db.templates.clear();
+    call.mockClear();
+    let done = false;
+    wrapper.vm.s.selectSurvey("OQS-WATER").then(() => (done = true));
+    await vi.waitFor(() => expect(call).toHaveBeenCalledWith("omniquery.api.survey.get_schema", { template_name: "OQS-WATER" }));
+    wrapper.vm.s.closeProjectPage();
+    await settle();
+
+    answer();
+    await vi.waitFor(() => expect(done).toBe(true));
+    await settle();
+    expect(shownView()).toBe("catalog");
+    expect((await db.templates.get("OQS-WATER"))?.title, "still saved for offline use").toBe("Water Access Survey");
+  });
+
+  it("and does not replace another survey opened meanwhile", async () => {
+    let done = false;
+    wrapper.vm.s.selectSurvey("OQS-WATER").then(() => (done = true));
+    await vi.waitFor(() => expect(surveyShown()).toBe(true));
+    await wrapper.vm.s.goHome();
+    await wrapper.vm.s.selectSurvey("OQS-INTAKE", { startNew: true });
+    wrapper.vm.s.responses.q_note = "kept";
+
+    answer();
+    await vi.waitFor(() => expect(done).toBe(true));
+    await settle();
+    expect(wrapper.vm.s.activeTemplate.template_name).toBe("OQS-INTAKE");
+    expect(wrapper.vm.s.responses.q_note).toBe("kept");
+    expect(window.history.state).toEqual({ type: "survey", surveyName: "OQS-INTAKE" });
+  });
+
+  it("but one the surveyor stays on opens as before", async () => {
+    let done = false;
+    wrapper.vm.s.selectSurvey("OQS-WATER").then(() => (done = true));
+    await vi.waitFor(() => expect(surveyShown()).toBe(true));
+    answer();
+    await vi.waitFor(() => expect(done).toBe(true));
+    await settle();
+    expect(surveyShown()).toBe(true);
+    expect(window.history.state).toEqual({ type: "survey", surveyName: "OQS-WATER" });
+    await vi.waitFor(() => expect(document.activeElement.id).toBe("section_heading"));
+  });
+});
 
 describe("the microphone records for the draft being filled (#37)", () => {
   let wrapper;
@@ -441,7 +560,7 @@ describe("an opened survey starts at the top, with focus where the work is (#20)
 
   it("resets scroll and focus when Back returns to a survey", async () => {
     await openCatalog();
-    // a survey with no questions, so no draft an earlier test's debounced save left can resume
+    // a survey no test here answers, so no draft an earlier test's debounced save left can resume
     await wrapper.vm.s.selectSurvey("OQS-WATER");
     await settle();
     await wrapper.vm.s.goHome();
@@ -472,6 +591,91 @@ describe("an opened survey starts at the top, with focus where the work is (#20)
     await wrapper.vm.s.selectSurvey("OQS-INTAKE", { draftId: "OQS-DRAFT-1" });
     await vi.waitFor(() => expect(cardHasFocus("q_village")).toBe(true));
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+  });
+});
+
+describe("a survey with no questions says so", () => {
+  let wrapper;
+  // every way a template can reach the app with nothing to ask
+  const withNothingToAsk = {
+    "no sections": { sections: [], questions: [] },
+    "sections but no questions": { sections: [{ section_code: "s1", section_title: "Enterprise" }, { section_code: "s2", section_title: "Income" }], questions: [] },
+    "no questions list at all": { sections: [{ section_code: "s1", section_title: "Enterprise" }] },
+    "questions only in a section it does not have": { sections: [{ section_code: "s1", section_title: "Enterprise" }], questions: [{ question_code: "q_lost", section_code: "gone", field_type: "Data", label_en: "Lost" }] },
+  };
+  const heading = () => document.getElementById("section_heading");
+  const button = (label) => Array.from(document.body.querySelectorAll("button")).find((b) => (b.getAttribute("aria-label") || b.textContent).trim() === label);
+
+  beforeEach(async () => {
+    bootstrap = assigned;
+    useTranslation().setLanguage("en");
+    await db.templates.clear();
+    await db.responses.clear();
+    window.scrollTo = vi.fn();
+    recordHistory();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+    document.body.innerHTML = "";
+    delete schemas["OQS-EMPTY"];
+    delete window.frappe;
+  });
+
+  async function open(schema, { guest = false } = {}) {
+    schemas["OQS-EMPTY"] = { template_name: "OQS-EMPTY", title: "Enterprise Census", project: "P-1", ...schema };
+    openLink("/omniquery/OQS-EMPTY", { initial_survey_id: "OQS-EMPTY" });
+    if (guest) window.frappe.user = "Guest";
+    wrapper = mount(App, { attachTo: document.body });
+    await settle();
+  }
+
+  it.each(Object.entries(withNothingToAsk))("shows the message for %s", async (_, schema) => {
+    await open(schema);
+    expect(heading()?.textContent.trim()).toBe("This survey has no questions yet");
+    expect(document.body.textContent, "names the survey").toContain("Enterprise Census");
+    expect(document.body.textContent).not.toContain("Completed");
+    for (const label of ["Next", "Submit Survey"]) expect(button(label), label).toBeUndefined();
+    expect(button("Unmute / record microphone"), "nothing to record").toBeUndefined();
+    expect(document.querySelector('[title="Overall Form Progress"]'), "no progress to show").toBeNull();
+    await vi.waitFor(() => expect(document.activeElement, "focus on the message").toBe(heading()));
+  });
+
+  // a site set to English serves no Hindi messages, so the device's own list has to have these
+  it.each([true, false])("is all in Hindi on a site set to English (guest: %s)", async (guest) => {
+    useTranslation().setLanguage("hi");
+    await open(withNothingToAsk["no sections"], { guest });
+    const main = document.querySelector("main").textContent.replace("Enterprise Census", "");
+    expect(main).toContain("इस सर्वेक्षण");
+    expect(main).not.toMatch(/[A-Za-z]/);
+  });
+
+  it("goes back to the surveys without asking about saved responses", async () => {
+    await open(withNothingToAsk["sections but no questions"]);
+    button("All surveys").click();
+    await vi.waitFor(() => expect(surveyTitles()).toContain("Water Access Survey"));
+    expect(await db.responses.count(), "no empty draft").toBe(0);
+  });
+
+  it("leaves by the header's home button with no exit dialog", async () => {
+    await open(withNothingToAsk["no sections"]);
+    button("Return to Home").click();
+    await vi.waitFor(() => expect(surveyTitles()).toContain("Water Access Survey"));
+    expect(document.body.textContent).not.toContain("Exit Survey?");
+  });
+
+  it("offers a guest no surveys list, which needs a login", async () => {
+    await open(withNothingToAsk["no sections"], { guest: true });
+    expect(heading()?.textContent.trim()).toBe("This survey has no questions yet");
+    expect(button("All surveys")).toBeUndefined();
+  });
+
+  it("still opens a survey that has one section without questions", async () => {
+    await open({
+      sections: [{ section_code: "s1", section_title: "Introduction" }, { section_code: "s2", section_title: "Income" }],
+      questions: [{ question_code: "q_income", section_code: "s2", field_type: "Data", label_en: "Income" }],
+    });
+    expect(heading().textContent.trim()).toBe("Introduction");
+    expect(button("Next")).toBeTruthy();
   });
 });
 

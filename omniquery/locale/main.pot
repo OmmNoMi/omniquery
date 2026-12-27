@@ -2267,3 +2267,15 @@ msgstr ""
 #: src/utils/requiredMessage.js
 msgid "Capture the location"
 msgstr ""
+
+#: src/views/NoQuestions.vue
+msgid "This survey has no questions yet"
+msgstr ""
+
+#: src/views/NoQuestions.vue
+msgid "Ask your project manager to add its questions. You can fill in another survey meanwhile."
+msgstr ""
+
+#: src/views/NoQuestions.vue
+msgid "Ask the person who sent you this link to check the survey."
+msgstr ""

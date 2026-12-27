@@ -38,7 +38,7 @@
       <div class="flex items-center gap-2">
         <!-- Chip 1: Overall Progress in Percentage -->
         <div
-          v-if="showBack"
+          v-if="showBack && !hasNoQuestions"
           class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#e6efe8] dark:bg-[#1c2c22] border border-[#b8cdbf] dark:border-[#2a4033] text-slate-800 dark:text-emerald-100 flex items-center gap-1 shadow-2xs select-none"
           :title="__('Overall Form Progress')"
         >
@@ -263,7 +263,7 @@ const { theme } = useTheme();
 
 const { email: userEmail, displayName: userDisplayName, userInitial } = useSession();
 
-const { isOnline, pendingWALCount, textSize, progressPercent, isRecording, isAudioPaused, canRecord } = useOmniqueryContext();
+const { isOnline, pendingWALCount, textSize, progressPercent, isRecording, isAudioPaused, canRecord, hasNoQuestions } = useOmniqueryContext();
 const { isGuest, isManager, isSurveyor, isAdmin } = useUserRoles();
 
 const roleLabel = computed(() => {

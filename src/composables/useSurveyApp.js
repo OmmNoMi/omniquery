@@ -41,7 +41,7 @@ export function useSurveySession() {
   return injectOrThrow(SURVEY_SESSION, "useSurveySession");
 }
 
-// isOnline, pendingWALCount, textSize, progressPercent, isRecording, isAudioPaused and canRecord, as refs
+// isOnline, pendingWALCount, textSize, progressPercent, isRecording, isAudioPaused, canRecord and hasNoQuestions, as refs
 export function useOmniqueryContext() {
   return injectOrThrow(OMNIQUERY_CONTEXT, "useOmniqueryContext");
 }
@@ -71,6 +71,7 @@ export function useSurveyApp() {
     isUnassigned,
     sections,
     activeSection,
+    hasNoQuestions,
     activeQuestions,
     sectionGrids,
     questionsByCode,
@@ -84,6 +85,7 @@ export function useSurveyApp() {
     loadActiveDrafts,
     loadAvailableTemplates,
     loadTemplate,
+    cancelLoad,
     saveDraftLocally,
     generateSurveyId,
     isQuestionVisible,
@@ -103,6 +105,12 @@ export function useSurveyApp() {
   const isLoading = ref(true);
   const loadingSurveyId = ref("");
   const downloadingSurveyId = ref("");
+
+  // Call on every way out of a survey, or one still waiting on the server opens over the next page
+  function stopOpening() {
+    cancelLoad();
+    loadingSurveyId.value = "";
+  }
 
   async function handleDownloadSurvey(surveyId) {
     if (!surveyId) return;
@@ -159,6 +167,7 @@ export function useSurveyApp() {
       typeof projectIdOrData === "string"
         ? projectIdOrData
         : projectIdOrData?.name || projectIdOrData?.id || projectIdOrData?.project_name || selectedProject.value;
+    stopOpening();
     activeProjectId.value = pId;
     activeTemplate.value = null;
     pushRoute(projectRoute(pId));
@@ -168,6 +177,7 @@ export function useSurveyApp() {
   }
 
   function closeProjectPage() {
+    stopOpening();
     activeProjectId.value = "";
     pushRoute(catalogRoute());
   }
@@ -277,19 +287,22 @@ export function useSurveyApp() {
   // someone in no project with no public survey to fill has no catalog to show (#57)
   const showCatalog = computed(() => !isUnassigned.value || availableTemplates.value.length > 0);
 
-  // Shows a route without adding a history entry: the first page, and Back or Forward (#38)
+  // Shows a route without adding a history entry: the first page, and Back or Forward (#38).
+  // Resolves to whether it opened a survey the surveyor is still on
   async function showRoute(route) {
+    stopOpening();
     if (route.type === "project") {
       activeProjectId.value = route.projectId;
       activeTemplate.value = null;
     } else if (route.type === "survey") {
       activeProjectId.value = "";
-      await loadTemplate(route.surveyName);
+      return Boolean(await loadTemplate(route.surveyName));
     } else {
       activeProjectId.value = "";
       activeTemplate.value = null;
       await loadAvailableTemplates();
     }
+    return false;
   }
 
   async function init() {
@@ -297,10 +310,10 @@ export function useSurveyApp() {
     await loadAvailableTemplates();
     const route = bootRoute();
     replaceRoute(route); // so Back to this first entry shows it, with the survey name the server resolved
-    if (route.type !== "catalog") await showRoute(route);
+    const surveyOpened = route.type !== "catalog" && (await showRoute(route));
     isLoading.value = false;
     // after the spinner goes: the survey is not on the page while it shows
-    if (route.type === "survey") showSurveyStart();
+    if (surveyOpened) showSurveyStart();
   }
 
   watch(activeTemplate, (tmpl, before) => {
@@ -438,7 +451,7 @@ export function useSurveyApp() {
   function onExit() {
     if (isGuest.value) {
       showExitDialog.value = true;
-    } else if (activeTemplate.value) {
+    } else if (activeTemplate.value && !hasNoQuestions.value) {
       showExitDialog.value = true;
     } else if (activeProjectId.value) {
       closeProjectPage();
@@ -450,7 +463,7 @@ export function useSurveyApp() {
   function onHome() {
     if (isGuest.value) {
       showExitDialog.value = true;
-    } else if (activeTemplate.value) {
+    } else if (activeTemplate.value && !hasNoQuestions.value) {
       showExitDialog.value = true;
     } else {
       goHome();
@@ -523,6 +536,7 @@ export function useSurveyApp() {
       signIn();
       return;
     }
+    stopOpening();
     if (draftSyncTimer) {
       clearTimeout(draftSyncTimer);
       draftSyncTimer = null;
@@ -552,6 +566,7 @@ export function useSurveyApp() {
     activeProjectId.value = "";
     loadingSurveyId.value = surveyName;
     const tmpl = await loadTemplate(surveyName, options);
+    if (tmpl === undefined) return; // left meanwhile, or another survey is opening
     loadingSurveyId.value = "";
     if (!tmpl) {
       toast.warning(__("This survey is not yet downloaded on your device. Please connect to the internet once to download it."));
@@ -714,7 +729,7 @@ export function useSurveyApp() {
 
   // The microphone records for the draft being filled, and only while one is: not on the project
   // page or the success screen (#37)
-  const canRecord = computed(() => Boolean(activeTemplate.value) && !isSubmitted.value);
+  const canRecord = computed(() => Boolean(activeTemplate.value) && !hasNoQuestions.value && !isSubmitted.value);
   const recordingDraftId = computed(() => (canRecord.value ? currentDraftId.value || "" : ""));
 
   // Leaving the draft by any route (Home, Back, another survey, a resumed draft, submitting) releases
@@ -767,8 +782,7 @@ export function useSurveyApp() {
   // The entry's own route; one with none (a link from outside the app) is read from its path
   const onPopState = async (event) => {
     const route = routeFromState(event.state) || routeFromPath(window.location.pathname);
-    await showRoute(route);
-    if (route.type === "survey") showSurveyStart();
+    if (await showRoute(route)) showSurveyStart();
   };
 
   onMounted(() => {
@@ -793,6 +807,7 @@ export function useSurveyApp() {
     isRecording,
     isAudioPaused,
     canRecord,
+    hasNoQuestions,
     triggerSync,
   };
 
@@ -824,6 +839,7 @@ export function useSurveyApp() {
     showCatalog,
     sections,
     activeSection,
+    hasNoQuestions,
     activeSectionTitle,
     activeQuestions,
     sectionGrids,
