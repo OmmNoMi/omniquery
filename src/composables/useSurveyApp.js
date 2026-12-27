@@ -413,8 +413,9 @@ export function useSurveyApp() {
   const reducedMotion = usePreferredReducedMotion();
   const revealInPage = useRevealInPage();
 
-  // the control a question card is answered with
+  // the control a question card is answered with, or the one it says to start from (a matrix's years)
   const answerControl = (card) =>
+    card.querySelector("[data-card-entry]") ||
     card.querySelector("input[data-search-input]") ||
     card.querySelector("input:not([type=hidden]):not([disabled]), select, textarea, button[role='radio'][aria-checked='true'], button[role='checkbox'][aria-checked='true'], button[role='radio'], button[role='checkbox'], [role='combobox'], [tabindex='0']");
 
@@ -766,7 +767,7 @@ export function useSurveyApp() {
   async function showSectionStart() {
     await nextTick();
     if (isFocusMode.value) return;
-    const controls = Array.from(document.querySelectorAll("[data-question-card]"), (card) => answerControl(card) || card.querySelector("button:not([disabled])"));
+    const controls = Array.from(document.querySelectorAll("[data-question-card], [data-matrix-question-card]"), (card) => answerControl(card) || card.querySelector("button:not([disabled])"));
     const target = controls.find(Boolean) || document.getElementById("section_heading");
     target?.focus({ preventScroll: true });
     // after the focus: a card scrolls itself to the top on focus, which hides the section's name

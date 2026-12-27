@@ -327,6 +327,9 @@ cost real time to learn. Add to it when you learn something new.
 - **One Tab stop per row.** In a group or matrix, a row's − and + are `tabindex="-1"` and named after the row;
   Up/Down move between rows and Enter emits `next`. Keep every row a stop: a phone's number keypad has no
   Enter, and its next arrow skips `tabindex="-1"`. Emit `answered` only for a finished choice, never per keystroke.
+- **A card with something to choose before its first field** (a matrix's years) marks that control
+  `data-card-entry`. Enter from the question before, a new section and focus mode all land there, and Enter on
+  it goes to the first field. The years and Add Instance are one Tab stop, with Left/Right through them all. `survey_table_keys.spec.js` checks it in a browser.
 - **Number boxes and the wheel.** One rule in `main.css` stops scrolling from changing any `type="number"` box, so
   don't add `@wheel` handlers. OmniQuery Settings > Scrolling Changes Numbers turns it off through
   `data-scroll-changes-numbers` on `<html>`. Boxes with − and + also step on Left/Right (`stepOfKey` in `numberStep.js`).

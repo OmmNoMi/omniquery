@@ -17,7 +17,10 @@ test.beforeAll(async ({ playwright, baseURL, storageState }) => {
       { project_name: PROJECT_NAME, grantor_organization: "UI Test Grantor" },
       {
         title: TEMPLATE_TITLE,
-        sections: [{ section_code: "SEC_1", section_title: "Household" }],
+        sections: [
+          { section_code: "SEC_1", section_title: "Household" },
+          { section_code: "SEC_2", section_title: "Turnover" },
+        ],
         questions: [
           number("men", "Q1a. Men"),
           number("women", "Q1b. Women"),
@@ -35,6 +38,11 @@ test.beforeAll(async ({ playwright, baseURL, storageState }) => {
             field_type: "Single Choice (Radio)",
             options_json: JSON.stringify(["Yes", "No"]),
           })),
+          { ...number("other_method", "Other record keeping method"), field_type: "Text" },
+          { ...number("season_turnover", "Seasonal turnovers"), field_type: "Dynamic Grid" },
+          { ...number("remarks", "Remarks"), field_type: "Text" },
+          { ...number("past_turnover", "Past turnovers"), section_code: "SEC_2", field_type: "Dynamic Grid" },
+          { ...number("closing", "Closing remarks"), section_code: "SEC_2", field_type: "Text" },
         ],
       },
     ),
@@ -136,6 +144,80 @@ for (const [width, height] of [[375, 740], [1280, 800]]) {
     await card.getByRole("button", { name: "Clear" }).click();
     await expect(rent).toHaveValue("");
     await expect(rent).toBeFocused();
+  });
+}
+
+for (const [width, height] of [[375, 740], [1280, 800]]) {
+  test(`a table with years is entered through its years at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await startSurvey(page, PROJECT_NAME);
+    const card = page.locator("#qc_season_turnover");
+    const year = (name) => card.getByRole("radio", { name });
+    const cell = (at) => card.locator(`input[data-cell="${at}"]`);
+    const press = (key) => page.keyboard.press(key);
+
+    await page.locator("#qc_other_method input").focus();
+    await press("Enter");
+    await expect(year("Year 1"), "Enter lands on the year, not in a number").toBeFocused();
+    await page.waitForTimeout(500);
+    await expect(year("Year 1")).toBeFocused();
+    await expect(year("Year 1")).toBeInViewport({ ratio: 1 });
+    await press("Enter");
+    await expect(cell("0_0"), "Enter on the year goes to its first number").toBeFocused();
+    await page.keyboard.type("4");
+
+    // the years and Add Instance are one Tab stop, and the arrow keys go through them all
+    const add = card.getByRole("button", { name: "Add Instance" });
+    await press("Shift+Tab");
+    await expect(year("Year 1"), "one Shift+Tab is back on the year").toBeFocused();
+    await press("ArrowLeft");
+    await expect(add).toBeFocused();
+    await expect(year("Year 1"), "reaching Add Instance changes no year").toBeChecked();
+    await expect(card.getByRole("radio"), "and adds none").toHaveCount(3);
+    await press("ArrowRight");
+    await expect(year("Year 1")).toBeFocused();
+    await press("ArrowRight");
+    await expect(year("Year 2")).toBeFocused();
+    await expect(year("Year 2")).toBeChecked();
+    await expect(cell("0_0"), "Year 2 has its own numbers").toHaveValue("");
+    await press("ArrowLeft");
+    await expect(cell("0_0")).toHaveValue("4");
+    await press("ArrowRight");
+    await press("Enter");
+    await expect(cell("0_0")).toBeFocused();
+    await page.keyboard.type("7");
+    await expect(cell("0_0")).toHaveValue("7");
+
+    // coming back lands on the year in use
+    await page.locator("#qc_other_method input").focus();
+    await press("Enter");
+    await expect(year("Year 2")).toBeFocused();
+
+    await press("ArrowRight");
+    await expect(year("Year 3")).toBeFocused();
+    await press("ArrowRight");
+    await expect(add).toBeFocused();
+    await expect(add).toBeInViewport({ ratio: 1 });
+    await press("Shift+Tab");
+    await expect(year("Year 3"), "Shift+Tab from Add Instance is the year in use").toBeFocused();
+    await press("ArrowRight");
+    await press("Enter");
+    await expect(year("Year 4"), "a new year takes focus, so Enter does not add another").toBeFocused();
+    await press("Enter");
+    await expect(cell("0_0")).toBeFocused();
+    await expect(card.getByRole("radio")).toHaveCount(4);
+
+    await cell("2_2").focus();
+    await press("Enter");
+    await expect(page.locator("#qc_remarks input")).toBeFocused();
+  });
+
+  test(`a section that starts with a table opens on its years at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await startSurvey(page, PROJECT_NAME);
+    await page.getByRole("button", { name: "Next", exact: true }).press("Enter");
+    await expect(page.locator("#section_heading")).toHaveText("Turnover");
+    await expect(page.locator("#qc_past_turnover").getByRole("radio", { name: "Year 1" })).toBeFocused();
   });
 }
 

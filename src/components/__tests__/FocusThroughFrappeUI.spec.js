@@ -96,6 +96,28 @@ describe("focus reaches the element frappe-ui exposes", () => {
     expect(focused().matches("input, select, button"), `focus is on ${focused().outerHTML.slice(0, 80)}`).toBe(true);
   });
 
+  // focus mode goes to a question through this focus()
+  it("puts the focus of a matrix with years on the year in use, and Enter goes to its first cell", async () => {
+    mountHere(MatrixQuestionCard, { question: { question_code: "q_turnover", label_en: "Turnover" }, modelValue: {} });
+    const years = wrapper.findAll("[role=radio]").map((y) => y.element);
+    wrapper.vm.focus();
+    expect(focused()).toBe(years[0]);
+    press("ArrowLeft");
+    await nextTick();
+    expect(focused().textContent, "the arrow keys go round, through Add Instance").toContain("Add Instance");
+    expect(focused().tabIndex, "which is no Tab stop of its own").toBe(-1);
+    press("ArrowLeft");
+    await nextTick();
+    expect(focused()).toBe(years[2]);
+    expect(years.map((y) => y.tabIndex), "one Tab stop").toEqual([-1, -1, 0]);
+    wrapper.vm.focus();
+    expect(focused()).toBe(years[2]);
+    press("Enter");
+    expect(focused().dataset.cell).toBe("0_0");
+    expect(wrapper.emitted("update:modelValue"), "no answer changes").toBeUndefined();
+    expect(wrapper.emitted("next")).toBeUndefined();
+  });
+
   describe("a matrix renders a table on a wide screen and cards on a narrow one, never both (#118)", () => {
     const matrix = {
       question_code: "q_herd",
