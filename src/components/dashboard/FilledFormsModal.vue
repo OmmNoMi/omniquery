@@ -11,13 +11,14 @@
       <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 sm:px-6 flex items-center justify-between gap-3 shrink-0 shadow-xs">
         <div class="flex items-center gap-3 min-w-0">
           <Button
-            @click="closeModal"
-            class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer shrink-0"
+            variant="subtle"
+            size="md"
+            :iconLeft="ArrowLeft"
+            :label="__('Back')"
             :title="__('Return to Dashboard')"
-          >
-            <span>←</span>
-            <span>{{ __('Back') }}</span>
-          </Button>
+            class="shrink-0"
+            @click="closeModal"
+          />
 
           <div class="min-w-0">
             <DialogTitle as="h1" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">
@@ -39,14 +40,13 @@
           </span>
 
           <Button
-            @click="closeModal"
-            class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 flex items-center justify-center font-bold text-sm transition cursor-pointer"
-            :title="__('Close')"
-            :aria-label="__('Close')"
+            variant="ghost"
+            size="md"
+            :icon="X"
             :label="__('Close')"
-          >
-            <X class="w-4 h-4" />
-          </Button>
+            :title="__('Close')"
+            @click="closeModal"
+          />
         </div>
       </header>
 
@@ -61,14 +61,13 @@
           <span>{{ syncFeedbackMessage }}</span>
         </div>
         <Button
-          @click="syncFeedbackMessage = ''"
-          class="text-xs opacity-80 hover:opacity-100 cursor-pointer"
-          :title="__('Dismiss')"
-          :aria-label="__('Dismiss')"
+          variant="ghost"
+          size="md"
+          :icon="X"
           :label="__('Dismiss')"
-        >
-          <X class="w-4 h-4" />
-        </Button>
+          :title="__('Dismiss')"
+          @click="syncFeedbackMessage = ''"
+        />
       </div>
 
       <p
@@ -84,68 +83,74 @@
              that more chips sat off to the right -->
         <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold py-0.5">
           <Button
+            v-bind="choiceButtonProps(activeFilter === 'all')"
+            size="md"
+            :aria-pressed="activeFilter === 'all'"
+            :label="`${__('All')} (${responsesList.length})`"
+            class="shrink-0"
             @click="activeFilter = 'all'"
-            class="px-3 py-1.5 rounded-lg transition whitespace-nowrap cursor-pointer"
-            :class="activeFilter === 'all' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'"
-          >
-            {{ __('All') }} ({{ responsesList.length }})
-          </Button>
+          />
           <Button
             v-if="draftsCount > 0"
+            v-bind="choiceButtonProps(activeFilter === 'drafts')"
+            size="md"
+            :aria-pressed="activeFilter === 'drafts'"
+            :label="`${__('Drafts')} (${draftsCount})`"
+            class="shrink-0"
             @click="activeFilter = 'drafts'"
-            class="px-3 py-1.5 rounded-lg transition whitespace-nowrap cursor-pointer"
-            :class="activeFilter === 'drafts' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'"
-          >
-            {{ __('Drafts') }} ({{ draftsCount }})
-          </Button>
+          />
           <Button
             v-if="queuedCount > 0"
+            v-bind="choiceButtonProps(activeFilter === 'queue')"
+            size="md"
+            :aria-pressed="activeFilter === 'queue'"
+            :label="`${__('In Queue')} (${queuedCount})`"
+            class="shrink-0"
             @click="activeFilter = 'queue'"
-            class="px-3 py-1.5 rounded-lg transition whitespace-nowrap cursor-pointer"
-            :class="activeFilter === 'queue' ? 'bg-amber-600 text-white font-bold shadow-xs' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 hover:bg-amber-100'"
-          >
-            {{ __('In Queue') }} ({{ queuedCount }})
-          </Button>
+          />
           <Button
             v-if="quarantinedCount > 0"
+            v-bind="choiceButtonProps(activeFilter === 'quarantined')"
+            size="md"
+            :aria-pressed="activeFilter === 'quarantined'"
+            :label="`${__('Needs Review')} (${quarantinedCount})`"
+            class="shrink-0"
             @click="activeFilter = 'quarantined'"
-            class="px-3 py-1.5 rounded-lg transition whitespace-nowrap cursor-pointer"
-            :class="activeFilter === 'quarantined' ? 'bg-rose-600 text-white font-bold shadow-xs' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200 hover:bg-rose-100'"
-          >
-            {{ __('Needs Review') }} ({{ quarantinedCount }})
-          </Button>
+          />
           <Button
             v-if="syncedCount > 0"
+            v-bind="choiceButtonProps(activeFilter === 'synced')"
+            size="md"
+            :aria-pressed="activeFilter === 'synced'"
+            :label="`${__('Synced')} (${syncedCount})`"
+            class="shrink-0"
             @click="activeFilter = 'synced'"
-            class="px-3 py-1.5 rounded-lg transition whitespace-nowrap cursor-pointer"
-            :class="activeFilter === 'synced' ? 'bg-emerald-600 text-white font-bold shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'"
-          >
-            {{ __('Synced') }} ({{ syncedCount }})
-          </Button>
+          />
         </div>
 
         <!-- Clean Action Controls -->
         <div class="flex items-center gap-2 shrink-0">
           <Button
             v-if="queuedCount > 0"
+            v-bind="primaryButtonProps"
+            size="md"
+            :iconLeft="Zap"
+            :loading="isSyncingLocal"
+            :label="isSyncingLocal ? __('Syncing...') : __('Sync Queue')"
+            :disabled="!isOnline"
             @click="handleForceSync"
-            :disabled="isSyncingLocal || !isOnline"
-            class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
-          >
-            <span v-if="isSyncingLocal" class="animate-spin inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full" />
-            <Zap v-else class="w-3.5 h-3.5" />
-            <span>{{ isSyncingLocal ? __('Syncing...') : __('Sync Queue') }}</span>
-          </Button>
+          />
 
           <!-- Consolidated Export Dropdown -->
           <div class="relative">
             <Button
+              variant="outline"
+              size="md"
+              :iconRight="ChevronDown"
+              :label="__('Export')"
+              :aria-expanded="isExportMenuOpen"
               @click.stop="isExportMenuOpen = !isExportMenuOpen"
-              class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition flex items-center gap-1.5 shadow-2xs cursor-pointer select-none active:scale-95"
-            >
-              <span>{{ __('Export') }}</span>
-              <ChevronDown class="w-3.5 h-3.5 text-slate-400" />
-            </Button>
+            />
 
             <div
               v-if="isExportMenuOpen"
@@ -153,41 +158,46 @@
               class="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-1.5 space-y-1 z-50 text-xs font-semibold animate-fade-in"
             >
               <Button
-                @click="exportToZip(); isExportMenuOpen = false"
+                variant="ghost"
+                size="lg"
+                :label="isExportingZip ? __('Compressing...') : __('ZIP Archive')"
                 :disabled="isExportingZip || responsesList.length === 0"
-                class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer disabled:opacity-40"
-              >
-                <span>{{ isExportingZip ? __('Compressing...') : __('ZIP Archive') }}</span>
-              </Button>
+                class="w-full !justify-start"
+                @click="exportToZip(); isExportMenuOpen = false"
+              />
               <Button
+                variant="ghost"
+                size="lg"
+                :label="__('Spreadsheet (CSV)')"
+                :disabled="responsesList.length === 0"
+                class="w-full !justify-start"
                 @click="exportToCsv(); isExportMenuOpen = false"
-                :disabled="responsesList.length === 0"
-                class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer disabled:opacity-40"
-              >
-                <span>{{ __('Spreadsheet (CSV)') }}</span>
-              </Button>
+              />
               <Button
+                variant="ghost"
+                size="lg"
+                :label="__('JSON Backup')"
+                :disabled="responsesList.length === 0"
+                class="w-full !justify-start"
                 @click="exportToJson(); isExportMenuOpen = false"
-                :disabled="responsesList.length === 0"
-                class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer disabled:opacity-40"
-              >
-                <span>{{ __('JSON Backup') }}</span>
-              </Button>
+              />
               <Button
+                variant="ghost"
+                size="lg"
+                :label="hasCopiedAll ? __('Copied!') : __('Copy All JSON')"
+                :disabled="responsesList.length === 0"
+                class="w-full !justify-start"
                 @click="copyFullBackupJson(); isExportMenuOpen = false"
-                :disabled="responsesList.length === 0"
-                class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer border-t border-slate-100 dark:border-slate-800 pt-2 disabled:opacity-40 text-emerald-700 dark:text-emerald-400"
-              >
-                <span>{{ hasCopiedAll ? __('Copied!') : __('Copy All JSON') }}</span>
-              </Button>
+              />
               <Button
-                @click="handleCompactStorage(); isExportMenuOpen = false"
-                class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer border-t border-slate-100 dark:border-slate-800 pt-2 text-slate-600 dark:text-slate-400"
+                variant="ghost"
+                size="lg"
+                :label="__('Prune Old Synced Data')"
+                :iconLeft="Trash2"
                 :title="__('Safely prune synced responses older than 30 days to free device storage')"
-              >
-                <Trash2 class="w-3.5 h-3.5 text-slate-400" />
-                <span>{{ __('Prune Old Synced Data') }}</span>
-              </Button>
+                class="w-full !justify-start"
+                @click="handleCompactStorage(); isExportMenuOpen = false"
+              />
             </div>
           </div>
         </div>
@@ -224,15 +234,15 @@
             >
               <!-- Top Row: Survey Code, Status Pill & Time -->
               <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 min-w-0 max-w-full">
                   <Button
                     variant="subtle"
                     size="sm"
-                    class="font-mono font-bold"
+                    class="font-mono font-bold min-w-0 max-w-full"
                     :title="__('Click to copy code')"
                     @click="copyCode(resp.response_uid)"
                   >
-                    {{ resp.response_uid }}
+                    <span class="block truncate">{{ resp.response_uid }}</span>
                     <template #suffix>
                       <Check v-if="copiedCode === resp.response_uid" class="w-3 h-3" aria-hidden="true" />
                     </template>
@@ -245,7 +255,7 @@
                     class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider"
                     :class="[
                       resp.status === 'Draft'
-                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-800'
                         : resp.is_quarantined || resp.wal_status === 'quarantined'
                           ? 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
                           : resp.is_in_queue || !resp.synced
@@ -294,12 +304,12 @@
                 </p>
                 <div class="pt-1 flex items-center gap-2">
                   <Button
-                    @click="handleRetryQuarantined(resp.wal_id)"
+                    v-bind="primaryButtonProps"
+                    size="md"
+                    :label="__('Retry Sync')"
                     :disabled="!isOnline"
-                    class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-xs transition cursor-pointer disabled:opacity-50 flex items-center gap-1 shadow-2xs"
-                  >
-                    <span>{{ __('Retry Sync') }}</span>
-                  </Button>
+                    @click="handleRetryQuarantined(resp.wal_id)"
+                  />
                 </div>
               </div>
 
@@ -309,43 +319,42 @@
                   <!-- Draft: Resume button -->
                   <Button
                     v-if="resp.status === 'Draft'"
+                    v-bind="primaryButtonProps"
+                    size="md"
+                    :iconRight="ArrowRight"
+                    :label="__('Resume Draft')"
                     @click="resumeSpecificDraft(resp.template_name, resp.response_uid)"
-                    class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs active:scale-95 transition flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>{{ __('Resume Draft') }}</span>
-                    <span>→</span>
-                  </Button>
+                  />
 
                   <!-- View Answers (Primary for submitted, secondary for drafts) -->
                   <Button
+                    variant="outline"
+                    size="md"
+                    :label="__('View Answers')"
                     @click="inspectResponse(resp)"
-                    class="px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer"
-                    :class="resp.status === 'Draft' ? 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700' : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-2xs font-bold'"
-                  >
-                    {{ __('View Answers') }}
-                  </Button>
+                  />
                 </div>
 
                 <div class="flex items-center gap-2">
                   <!-- Draft: Discard Option -->
                   <Button
                     v-if="resp.status === 'Draft'"
-                    @click="deleteSpecificDraft(resp.response_uid)"
-                    class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-rose-600 text-xs font-medium transition cursor-pointer"
+                    variant="ghost"
+                    size="md"
+                    :label="__('Discard')"
                     :title="__('Discard draft')"
-                  >
-                    {{ __('Discard') }}
-                  </Button>
+                    @click="deleteSpecificDraft(resp.response_uid)"
+                  />
 
                   <!-- Submitted: Subtle Copy JSON -->
                   <Button
                     v-else
-                    @click="copyResponseJson(resp)"
-                    class="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition cursor-pointer font-medium"
+                    variant="ghost"
+                    size="md"
+                    :label="copiedJsonId === resp.response_uid ? __('Copied') : __('Copy JSON')"
                     :title="__('Copy raw JSON to clipboard')"
-                  >
-                    {{ copiedJsonId === resp.response_uid ? __('Copied') : __('Copy JSON') }}
-                  </Button>
+                    @click="copyResponseJson(resp)"
+                  />
                 </div>
               </div>
             </div>
@@ -371,13 +380,14 @@
                 </DialogDescription>
               </div>
               <Button
-                @click="selectedInspectResponse = null"
-                class="w-8 h-8 rounded-full text-slate-500 dark:text-slate-400 flex items-center justify-center cursor-pointer shrink-0"
+                variant="ghost"
+                size="md"
+                :icon="X"
                 :label="__('Close')"
                 :title="__('Close')"
-              >
-                <X class="w-4 h-4" aria-hidden="true" />
-              </Button>
+                class="shrink-0"
+                @click="selectedInspectResponse = null"
+              />
             </div>
             <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
             <div v-if="selectedInspectResponse" class="p-4 sm:p-5 space-y-3">
@@ -398,20 +408,19 @@
             <div class="px-4 py-3 sm:px-5 border-t border-slate-200 dark:border-slate-800 shrink-0">
               <div v-if="selectedInspectResponse" class="w-full flex justify-between gap-2 items-center">
                 <Button
+                  variant="outline"
+                  size="md"
+                  :iconLeft="copiedJsonId === selectedInspectResponse.response_uid ? Check : Copy"
+                  :label="copiedJsonId === selectedInspectResponse.response_uid ? __('Copied') : __('Copy JSON')"
                   @click="copyResponseJson(selectedInspectResponse)"
-                  class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer flex items-center gap-1.5"
-                >
-                  <Check v-if="copiedJsonId === selectedInspectResponse.response_uid" class="w-3.5 h-3.5" />
-                  <Copy v-else class="w-3.5 h-3.5" />
-                  <span>{{ copiedJsonId === selectedInspectResponse.response_uid ? __('Copied') : __('Copy JSON') }}</span>
-                </Button>
+                />
                 <Button
+                  v-bind="primaryButtonProps"
+                  size="md"
+                  :iconRight="Check"
+                  :label="__('Verified Good')"
                   @click="selectedInspectResponse = null"
-                  class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 active:scale-95 transition cursor-pointer flex items-center gap-1.5"
-                >
-                  <span>{{ __('Verified Good') }}</span>
-                  <Check class="w-3.5 h-3.5" />
-                </Button>
+                />
               </div>
             </div>
           </div>
@@ -434,7 +443,9 @@ import { computed, ref, watch } from "vue";
 import { useClipboard } from "@vueuse/core";
 import { Button, Dialog, toast } from "frappe-ui";
 import { DialogDescription, DialogTitle } from "reka-ui";
-import { X, Zap, ChevronDown, Trash2, FileText, Calendar, Check, Copy } from "lucide-vue-next";
+import { ArrowLeft, ArrowRight, X, Zap, ChevronDown, Trash2, FileText, Calendar, Check, Copy } from "lucide-vue-next";
+import { primaryButtonProps } from "../../utils/brandButton";
+import { choiceButtonProps } from "../../utils/choiceButton";
 import JSZip from "jszip";
 import { useTranslation } from "../../composables/useTranslation";
 import { useWAL } from "../../composables/useWAL";

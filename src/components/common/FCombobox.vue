@@ -4,71 +4,38 @@
       <!-- Trigger Button -->
       <Button
         ref="triggerBtn"
+        variant="outline"
+        size="lg"
         role="combobox"
         :aria-expanded="isOpen ? 'true' : 'false'"
-        :aria-haspopup="multiple ? 'listbox' : 'listbox'"
+        aria-haspopup="listbox"
         :label="ariaLabel || __('Select options')"
+        :iconRight="ChevronDown"
         :disabled="disabled"
         @click="toggleCombobox"
         @keydown="onTriggerKeydown"
-        class="w-full min-h-[50px] flex items-center justify-between gap-2 rounded-xl border text-left transition-all focus:border-[#4285F4] py-2.5 px-3.5"
-        :class="[
-          disabled
-            ? 'opacity-50 cursor-not-allowed bg-slate-100 dark:bg-slate-800'
-            : 'cursor-pointer bg-white dark:bg-slate-800 hover:border-slate-400 dark:hover:border-slate-600',
-          'border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white shadow-xs'
-        ]"
+        class="w-full min-h-[50px] !justify-between text-left"
       >
-        <!-- Multi-select Summary Display (Compact single-line, zero wrapping explosion) -->
-        <div v-if="multiple" class="flex items-center gap-2 flex-1 min-w-0 pr-8 truncate">
-          <template v-if="selectedOptions.length === 1">
-            <span class="font-bold text-slate-900 dark:text-white truncate">
-              {{ selectedOptions[0].label }}
-            </span>
-          </template>
-          <template v-else-if="selectedOptions.length > 1">
-            <span class="font-bold text-slate-900 dark:text-white truncate">
-              {{ selectedOptions[0].label }}
-            </span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-black bg-blue-50 dark:bg-blue-950/90 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">
-              +{{ selectedOptions.length - 1 }} {{ __('more') }}
-            </span>
-          </template>
-          <span v-else class="text-slate-400 dark:text-slate-500 text-sm font-medium">
-            {{ placeholder || __('Select options...') }}
+        <!-- One line: the first choice, then how many more -->
+        <span class="flex items-center gap-2 min-w-0" :class="{ 'pr-8': canClear }">
+          <span v-if="displayLabel" class="truncate font-semibold">{{ displayLabel }}</span>
+          <span v-else class="truncate font-medium text-ink-gray-6">
+            {{ placeholder || (multiple ? __('Select options...') : __('Select an option...')) }}
           </span>
-        </div>
-
-        <!-- Single-select Display Label -->
-        <span v-else class="flex items-center gap-2 min-w-0 flex-1 truncate pr-8">
-          <span v-if="displayLabel" class="truncate font-semibold text-slate-900 dark:text-white">
-            {{ displayLabel }}
-          </span>
-          <span v-else class="truncate text-slate-400 dark:text-slate-500 text-sm font-medium">
-            {{ placeholder || __('Select an option...') }}
-          </span>
-        </span>
-
-        <!-- Caret Indicator -->
-        <span class="flex items-center shrink-0 text-slate-400 dark:text-slate-500">
-          <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="{ 'rotate-180 text-[#4285F4]': isOpen }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
+          <Badge v-if="multiple && selectedOptions.length > 1" theme="gray" size="md" class="shrink-0" :label="`+${selectedOptions.length - 1} ${__('more')}`" />
         </span>
       </Button>
 
-      <!-- Absolute Clear Button (sibling over trigger to keep HTML5 tree spec valid) -->
+      <!-- Clear button: a sibling over the trigger, since a button can't hold a button -->
       <Button
-        v-if="clearable && hasSelection && !disabled"
-        @click.stop="clearAll"
+        v-if="canClear"
+        variant="ghost"
+        size="md"
+        :icon="X"
         :label="__('Clear selection')"
-        class="absolute right-9 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-md transition cursor-pointer"
-      >
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-      </Button>
+        class="absolute right-9"
+        @click.stop="clearAll"
+      />
     </div>
 
     <!-- Dropdown Popover Panel -->
@@ -80,35 +47,32 @@
     >
       <!-- Search Input -->
       <div class="relative px-1 pt-1 pb-2">
-        <div class="relative flex items-center">
-          <svg class="absolute left-3 w-3.5 h-3.5 text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <TextInput
-            ref="searchInput"
-            :modelValue="searchQuery"
-            @update:modelValue="(val) => (searchQuery = val)"
-            type="text"
-            :placeholder="searchPlaceholder || __('Search options...')"
-            @keydown="onSearchKeydown"
-            enterkeyhint="done"
-            class="w-full text-xs pl-8 pr-7 py-2.5 rounded-xl border transition bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400"
-            aria-autocomplete="list"
-          />
-          <Button
-            v-if="searchQuery"
-            @mousedown.prevent
-            @click="onClearSearch"
-            class="absolute right-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 cursor-pointer"
-            :label="__('Clear search')"
-          >
-            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </Button>
-        </div>
+        <TextInput
+          ref="searchInput"
+          :modelValue="searchQuery"
+          @update:modelValue="(val) => (searchQuery = val)"
+          type="text"
+          size="md"
+          variant="outline"
+          :placeholder="searchPlaceholder || __('Search options...')"
+          @keydown="onSearchKeydown"
+          enterkeyhint="done"
+          class="w-full"
+          aria-autocomplete="list"
+        >
+          <template #prefix><Search class="size-4 text-ink-gray-6" aria-hidden="true" /></template>
+          <template #suffix>
+            <Button
+              v-if="searchQuery"
+              variant="ghost"
+              size="sm"
+              :icon="X"
+              :label="__('Clear search')"
+              @mousedown.prevent
+              @click="onClearSearch"
+            />
+          </template>
+        </TextInput>
       </div>
 
       <!-- Count Header -->
@@ -130,46 +94,22 @@
             :aria-selected="isOptionSelected(option.value) ? 'true' : 'false'"
             @click="selectOption(option)"
             @mouseenter="highlightedIndex = index"
-            class="w-full text-left p-2.5 sm:p-3 rounded-xl border-2 transition-all flex items-center gap-2.5 cursor-pointer select-none active:scale-[0.98]"
-            :class="[
-              isOptionSelected(option.value)
-                ? (multiple
-                    ? 'bg-blue-50 dark:bg-blue-950/60 border-[#4285F4] text-blue-950 dark:text-blue-100 font-bold shadow-xs'
-                    : 'bg-[#4285F4] text-white border-[#4285F4] shadow-xs font-bold')
-                : index === highlightedIndex
-                  ? 'bg-slate-100 dark:bg-slate-700/80 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white font-medium'
-                  : 'bg-slate-50/80 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-blue-400 hover:bg-blue-50/30'
-            ]"
+            v-bind="choiceButtonProps(isOptionSelected(option.value))"
+            class="w-full !h-auto min-h-11 !justify-start text-left px-3 py-2.5 rounded-xl gap-2.5"
+            :class="{ 'outline outline-2 outline-offset-1 outline-current': index === highlightedIndex }"
           >
-            <!-- Left: Sharp Square Checkbox for Multi-Select -->
-            <span
-              v-if="multiple"
-              :class="[
-                'w-5 h-5 rounded-[4px] border-2 flex items-center justify-center transition shrink-0',
-                isOptionSelected(option.value)
-                  ? 'bg-[#4285F4] border-[#4285F4] text-white shadow-2xs'
-                  : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'
-              ]"
-            >
-              <svg v-if="isOptionSelected(option.value)" class="w-3 h-3 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-            </span>
-
-            <!-- Left: Radio Circle for Single-Select -->
-            <span
-              v-else
-              :class="[
-                'w-5 h-5 rounded-full border-2 flex items-center justify-center transition shrink-0',
-                isOptionSelected(option.value)
-                  ? 'border-white bg-white/20 text-white'
-                  : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'
-              ]"
-            >
-              <span v-if="isOptionSelected(option.value)" class="w-2 h-2 rounded-full bg-white"></span>
-            </span>
-
-            <span class="truncate text-xs sm:text-sm font-semibold leading-snug flex-1">{{ option.label }}</span>
+            <!-- A square for many answers, a circle for one -->
+            <template #prefix>
+              <span
+                class="size-5 border-2 border-current flex items-center justify-center shrink-0"
+                :class="multiple ? 'rounded-[4px]' : 'rounded-full'"
+                aria-hidden="true"
+              >
+                <Check v-if="multiple && isOptionSelected(option.value)" class="size-3.5" />
+                <span v-else-if="isOptionSelected(option.value)" class="size-2 rounded-full bg-current"></span>
+              </span>
+            </template>
+            <span class="text-sm font-semibold leading-snug">{{ option.label }}</span>
           </Button>
         </div>
 
@@ -180,12 +120,7 @@
 
       <!-- Multiselect Bottom Action Footer (Clean Done Button on Right, No Duplicate Selected Count) -->
       <div v-if="multiple" class="pt-2 mt-1 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-end px-1">
-        <Button
-          @click="closeCombobox"
-          class="px-4 py-1.5 rounded-lg bg-[#4285F4] hover:bg-blue-600 active:scale-95 text-white font-bold text-xs shadow-xs transition cursor-pointer"
-        >
-          {{ __('Done') }}
-        </Button>
+        <Button v-bind="primaryButtonProps" size="md" :label="__('Done')" @click="closeCombobox" />
       </div>
     </div>
   </div>
@@ -193,7 +128,10 @@
 
 <script setup>
 import { ref, computed, nextTick, watch, onMounted, onUnmounted } from "vue";
-import { Button, TextInput } from "frappe-ui";
+import { Badge, Button, TextInput } from "frappe-ui";
+import { Check, ChevronDown, Search, X } from "lucide-vue-next";
+import { primaryButtonProps } from "../../utils/brandButton";
+import { choiceButtonProps } from "../../utils/choiceButton";
 import { useTranslation } from "../../composables/useTranslation";
 
 const props = defineProps({
@@ -267,6 +205,8 @@ const selectedOptions = computed(() => {
 });
 
 const hasSelection = computed(() => selectedList.value.length > 0);
+
+const canClear = computed(() => props.clearable && hasSelection.value && !props.disabled);
 
 const displayLabel = computed(() => {
   if (selectedOptions.value.length === 0) return "";

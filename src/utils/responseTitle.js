@@ -15,7 +15,8 @@ export function resolveResponseTitle(responses = {}, formatString = "", fallback
   // 1. Normalize response keys (case-insensitive & trimmed)
   const normMap = new Map();
   for (const [k, v] of Object.entries(responses)) {
-    if (isAnswered(v)) {
+    // a location or a table is not a name or a place to put in a title
+    if (isAnswered(v) && (typeof v !== "object" || Array.isArray(v))) {
       normMap.set(k.toLowerCase().trim(), String(v).trim());
     }
   }

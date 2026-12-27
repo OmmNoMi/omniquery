@@ -26,6 +26,12 @@ export async function createSurvey(api, project, template) {
 export async function removeSurvey(api, projectName, templateTitle) {
   const { data: templates } = await api.get_list("OmniQuery Template", ["name", "docstatus"], [["title", "=", templateTitle]]);
   for (const t of templates) {
+    // answers typed in a spec sync as draft responses, and a linked template cannot be deleted
+    const { data: responses } = await api.get_list("OmniQuery Response", ["name", "docstatus"], [["survey_template", "=", t.name]]);
+    for (const r of responses) {
+      if (r.docstatus === 1) await api.call("frappe.client.cancel", { doctype: "OmniQuery Response", name: r.name });
+      await api.remove_doc("OmniQuery Response", r.name);
+    }
     if (t.docstatus === 1) await api.call("frappe.client.cancel", { doctype: "OmniQuery Template", name: t.name });
     await api.remove_doc("OmniQuery Template", t.name);
   }

@@ -55,8 +55,8 @@
           :notApplicable="!s.isQuestionVisible(item.question)"
           @answered="s.onQuestionAnswered(item.question)"
           @next="s.goToNextQuestion(item.question)"
-          :gpsAlert="s.gpsAlert"
-          @capture-gps="s.captureGPS()"
+          v-bind="s.locationProps(item.question.question_code)"
+          @capture-gps="s.captureLocation(item.question.question_code)"
         />
       </template>
     </SectionCard>
@@ -80,8 +80,8 @@
       @update-response="({ code, value }) => s.setResponse(code, value)"
       @toggle-auto-advance="s.autoAdvance = !s.autoAdvance"
       @toggle-full-form="s.toggleFullForm()"
-      :gpsAlert="s.gpsAlert"
-      @capture-gps="s.captureGPS()"
+      :locationProps="s.locationProps"
+      @capture-gps="s.captureLocation($event)"
     />
   </div>
 </template>

@@ -63,20 +63,9 @@
 
     <!-- Controls based on Field Type / Variant -->
     <div :class="['mt-2', notApplicable ? 'pointer-events-none opacity-60 select-none' : '']">
-      <!-- 1. Binary Switch (Yes / No) -->
-      <FSwitch
-        v-if="isSwitchControl"
-        :id="'q_input_' + question.question_code"
-        :modelValue="modelValue"
-        :ariaLabel="questionLabel"
-        :ariaDescribedby="questionDescription ? 'q_desc_' + question.question_code : undefined"
-        @update:modelValue="onControlInput"
-        @next="$emit('next')"
-      />
-
       <!-- 2. Range / Slider Control (Years, Scales, Ratings) -->
       <FRangeSlider
-        v-else-if="isRangeControl"
+        v-if="isRangeControl"
         :id="'q_input_' + question.question_code"
         :modelValue="modelValue"
         :min="rangeMin"
@@ -259,20 +248,24 @@
         </Button>
       </div>
 
-      <!-- 7. Geolocation Input -->
-      <div v-else-if="isGeolocationControl" class="flex flex-col gap-2">
+      <!-- 7. Location -->
+      <div v-else-if="isLocationControl" class="flex flex-col gap-2">
         <!-- frappe-ui's Alert is the live region (role="alert"); Retry GPS below asks again -->
         <Alert v-if="gpsAlert" theme="red" :title="gpsAlert.title" :description="gpsAlert.description" :dismissable="false" />
-        <div v-if="modelValue" class="p-3 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-semibold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
-          <Check class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span>{{ __('Location captured') }}: {{ formatCoords(modelValue) }}</span>
+        <div role="status">
+          <p v-if="hasFix" class="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+            <Check class="size-4 shrink-0" aria-hidden="true" />
+            <span>{{ __('Location captured') }}: {{ formatFix(modelValue) }}</span>
+          </p>
         </div>
+        <!-- not :loading, which disables the button and drops the surveyor's focus -->
         <Button
-          variant="solid"
+          v-bind="primaryButtonProps"
           size="lg"
           :iconLeft="MapPin"
-          :label="modelValue || gpsAlert ? __('Retry GPS') : __('Capturing GPS...')"
-          @click="$emit('capture-gps')"
+          :label="locationLabel"
+          :aria-disabled="gpsLocating || undefined"
+          @click="gpsLocating || $emit('capture-gps')"
         />
       </div>
 
@@ -296,11 +289,11 @@
         class="w-full"
       />
 
-      <!-- 9. Date Input -->
+      <!-- 9. Date or Time Input -->
       <TextInput
-        v-else-if="isDateControl"
+        v-else-if="isDateControl || isTimeControl"
         :id="'q_input_' + question.question_code"
-        type="date"
+        :type="isTimeControl ? 'time' : 'date'"
         :modelValue="modelValue"
         :aria-label="questionLabel"
         :aria-describedby="questionDescription ? 'q_desc_' + question.question_code : undefined"
@@ -314,7 +307,23 @@
         class="w-full"
       />
 
-      <!-- 10. Default Text Input; a Phone question (#22) brings up the phone keypad, and the section
+      <!-- 10. Long Text: Enter starts a new line, so it does not move to the next question -->
+      <Textarea
+        v-else-if="isLongTextControl"
+        :id="'q_input_' + question.question_code"
+        :modelValue="String(modelValue ?? '')"
+        :aria-label="questionLabel"
+        :aria-describedby="questionDescription ? 'q_desc_' + question.question_code : undefined"
+        :aria-invalid="Boolean(errorMessage)"
+        :aria-errormessage="errorMessage ? 'q_err_' + question.question_code : undefined"
+        @update:modelValue="(val) => $emit('update:modelValue', val)"
+        :placeholder="__('Enter value')"
+        :rows="4"
+        size="lg"
+        variant="outline"
+      />
+
+      <!-- 11. Default Text Input; a Phone question (#22) brings up the phone keypad, and the section
            check, not each keystroke, says whether it is a 10-digit number -->
       <TextInput
         v-else
@@ -346,8 +355,10 @@
       {{ shownError }}
     </p>
 
-    <!-- Card Footer: Status Badge (Right) -->
-    <div v-if="cardStatus === 'not-applicable' || (cardStatus === 'answered' && !isInputFocused)" class="flex items-center justify-end mt-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+    <!-- Card Footer: Status Badge (Right). While the surveyor types, the badge is hidden but keeps its
+         room: a row that came on leaving the field pushed the next card down under the finger, and
+         the tap that left the field was lost. -->
+    <div v-if="cardStatus === 'not-applicable' || cardStatus === 'answered'" class="flex items-center justify-end mt-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
       <!-- Status Badge (Bottom-Right) -->
       <div class="min-h-[22px] flex items-center">
         <!-- Not Applicable Badge -->
@@ -363,6 +374,7 @@
         <!-- Answered Badge -->
         <span
           v-else
+          :class="{ invisible: isInputFocused }"
           class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/50 px-2.5 py-0.5 rounded-full"
         >
           <Check class="w-3.5 h-3.5" />
@@ -393,7 +405,7 @@
         </div>
 
         <!-- Display Format Switcher (Choice Control) -->
-        <div v-if="isChoiceControl" class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200/70 dark:border-slate-700/60 space-y-2.5">
+        <div v-if="isChoiceControl && !isSwitchControl" class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200/70 dark:border-slate-700/60 space-y-2.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <div class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
@@ -500,7 +512,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from "vue";
-import { Alert, Button, Dialog, TabButtons, TextInput } from "frappe-ui";
+import { Alert, Button, Dialog, TabButtons, Textarea, TextInput } from "frappe-ui";
 import { DialogDescription } from "reka-ui";
 import {
   X,
@@ -518,13 +530,14 @@ import {
 import { useTranslation } from "../../composables/useTranslation";
 import { useCardEscape } from "../../composables/useCardEscape";
 import { useRevealInPage } from "../../composables/useRevealInPage";
-import FSwitch from "../common/FSwitch.vue";
 import FRating from "../common/FRating.vue";
 import FCurrencyInput from "../common/FCurrencyInput.vue";
 import FCombobox from "../common/FCombobox.vue";
 import FRangeSlider from "../common/FRangeSlider.vue";
 import ParentGridCard from "./ParentGridCard.vue";
 import { choiceButtonProps } from "../../utils/choiceButton";
+import { primaryButtonProps } from "../../utils/brandButton";
+import { formatFix, isFix, isLocationQuestion } from "../../utils/location";
 import { choiceGroupState } from "../../utils/choiceGroup";
 import { choiceOptions, choicesWaitMessage, hasOptions } from "../../utils/cascadingOptions";
 import { isPhoneQuestion } from "../../utils/phone";
@@ -562,6 +575,11 @@ const props = defineProps({
   gpsAlert: {
     type: Object,
     default: null,
+  },
+  // this question's location is being fetched
+  gpsLocating: {
+    type: Boolean,
+    default: false,
   },
   // the grid this question sits under, from parentGrid (#140)
   parentQuestion: {
@@ -617,7 +635,7 @@ const revealInPage = useRevealInPage();
 
 function onCardClick() {
   if (!isFocused.value && cardRef.value) {
-    cardRef.value.scrollIntoView({ behavior: "smooth", block: "start" });
+    revealInPage(cardRef.value, "start");
   }
 }
 
@@ -630,7 +648,7 @@ function onFocusIn(e) {
   }
 
   if (fromOutside) {
-    cardRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+    revealInPage(cardRef.value, "start");
   } else {
     revealInPage(e.target);
   }
@@ -703,10 +721,11 @@ const inputTypeLabel = computed(() => {
   if (isRatingControl.value) return __("Rating");
   if (isCurrencyControl.value) return __("Currency");
   if (isYearControl.value) return __("Year");
-  if (isGeolocationControl.value) return __("GPS");
+  if (isLocationControl.value) return __("GPS");
   if (isChoiceControl.value) return isMultiSelect.value ? __("Multi-select") : __("Select");
   if (isPhoneControl.value) return __("Phone");
   if (isDateControl.value) return __("Date");
+  if (isTimeControl.value) return __("Time");
   if (isNumberControl.value) return __("Number");
   return __("Text");
 });
@@ -744,6 +763,7 @@ const parsedQuestionMeta = computed(() => splitQuestionNumber(questionLabel.valu
 
 const questionDescription = computed(() => getDescription(props.question));
 
+// Yes/No is two choices in the grid, not a switch: a switch has no way to say "not answered yet"
 const isSwitchControl = computed(() => {
   const variant = (props.question.control_variant || "").toLowerCase();
   const type = (props.question.field_type || "").toLowerCase();
@@ -758,12 +778,14 @@ const isYesNoOptions = computed(() => {
 });
 
 const isRatingControl = computed(() => {
+  if (isSwitchControl.value) return false;
   const variant = (props.question.control_variant || "").toLowerCase();
   const type = (props.question.field_type || "").toLowerCase();
   return variant === "rating" || type.startsWith("rating");
 });
 
 const isRangeControl = computed(() => {
+  if (isSwitchControl.value) return false;
   const variant = (props.question.control_variant || "").toLowerCase();
   const type = (props.question.field_type || "").toLowerCase();
   const code = (props.question.question_code || "").toLowerCase();
@@ -804,6 +826,7 @@ const rangeUnit = computed(() => {
 });
 
 const isCurrencyControl = computed(() => {
+  if (isSwitchControl.value) return false;
   const variant = (props.question.control_variant || "").toLowerCase();
   const type = (props.question.field_type || "").toLowerCase();
   const label = (props.question.label_en || "").toLowerCase();
@@ -867,7 +890,8 @@ const isMultiSelect = computed(() => {
 });
 
 const isChoiceControl = computed(() => {
-  if (isSwitchControl.value || isRatingControl.value || isRangeControl.value || isCurrencyControl.value || isYearControl.value) {
+  if (isSwitchControl.value) return true;
+  if (isRatingControl.value || isRangeControl.value || isCurrencyControl.value || isYearControl.value) {
     return false;
   }
   const type = props.question.field_type || "";
@@ -875,9 +899,15 @@ const isChoiceControl = computed(() => {
 });
 
 // a dependent question (Block under District) offers only the parent answer's choices (#24)
-const normalizedOptions = computed(() =>
-  choiceOptions(props.question, props.parentValue).map((opt) => ({ value: opt.value, label: getOptionLabel(opt) }))
-);
+const normalizedOptions = computed(() => {
+  if (isSwitchControl.value && !hasOptions(props.question.options)) {
+    return [
+      { value: true, label: __("Yes") },
+      { value: false, label: __("No") },
+    ];
+  }
+  return choiceOptions(props.question, props.parentValue).map((opt) => ({ value: opt.value, label: getOptionLabel(opt) }));
+});
 
 // a dependent question with nothing to offer says which question to answer first
 const choicesWait = computed(() =>
@@ -891,6 +921,7 @@ const displayedGridOptions = computed(() => {
 });
 
 const effectiveMode = computed(() => {
+  if (isSwitchControl.value) return "grid";
   if (localMode.value) return localMode.value;
   const qId = props.question.question_code || props.question.name;
   if (typeof localStorage !== "undefined") {
@@ -930,6 +961,10 @@ function setDisplayMode(mode) {
 function isOptionSelected(val) {
   if (isMultiSelect.value) {
     return Array.isArray(props.modelValue) && props.modelValue.includes(val);
+  }
+  // a draft from when this was a switch holds true/false where the question's own choices are Yes/No
+  if (isSwitchControl.value && typeof props.modelValue === "boolean" && typeof val === "string") {
+    return val.trim().toLowerCase() === (props.modelValue ? "yes" : "no");
   }
   return props.modelValue === val;
 }
@@ -1173,9 +1208,11 @@ const yearOptions = computed(() => {
   return [current, current - 1, current - 2, current - 3, current - 4];
 });
 
-const isGeolocationControl = computed(() => {
-  const type = props.question.field_type || "";
-  return type === "Geolocation" || props.question.control_variant === "GPS";
+const isLocationControl = computed(() => isLocationQuestion(props.question));
+const hasFix = computed(() => isFix(props.modelValue));
+const locationLabel = computed(() => {
+  if (props.gpsLocating) return __("Capturing GPS...");
+  return hasFix.value || props.gpsAlert ? __("Retry GPS") : __("Capture GPS");
 });
 
 // a typed number; a Currency (INR) question lands here when its label reads as a year or an age
@@ -1190,16 +1227,18 @@ const isDateControl = computed(() => {
   return type.includes("date");
 });
 
+const isTimeControl = computed(() => props.question.field_type === "Time");
+const isLongTextControl = computed(() => props.question.field_type === "Long Text");
 const isPhoneControl = computed(() => isPhoneQuestion(props.question));
 
 // what the control in this card asks for, in the order the template picks the control (#23)
 const answerAction = computed(() => {
-  if (isSwitchControl.value || isRangeControl.value || isRatingControl.value) return "choose";
+  if (isRangeControl.value || isRatingControl.value) return "choose";
   if (isCurrencyControl.value) return "enter";
   if (isChoiceControl.value || isYearControl.value) return "choose";
-  if (isGeolocationControl.value) return "location";
+  if (isLocationControl.value) return "location";
   if (isNumberControl.value) return "enter";
-  if (isDateControl.value) return "choose";
+  if (isDateControl.value || isTimeControl.value) return "choose";
   return isPhoneControl.value ? "phone" : "enter";
 });
 
@@ -1212,13 +1251,6 @@ const cardStatus = computed(() => {
   if (props.errorMessage) return "invalid";
   return isCompleted.value ? "answered" : "empty";
 });
-
-function formatCoords(coords) {
-  if (typeof coords === "object" && coords.latitude) {
-    return `${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}`;
-  }
-  return String(coords);
-}
 
 onMounted(() => {
   window.addEventListener("omniquery:choicemode", onGlobalChoiceMode);
@@ -1259,13 +1291,7 @@ function focusPrimaryInput() {
       firstOptionBtn.focus({ preventScroll: true });
       return;
     }
-    // 4. Binary switch control
-    const switchBtn = cardRef.value.querySelector("button[role=switch]");
-    if (switchBtn) {
-      switchBtn.focus({ preventScroll: true });
-      return;
-    }
-    // 5. Any interactive button inside control area
+    // 4. Any interactive button inside control area
     const anyBtn = cardRef.value.querySelector("button:not([disabled])");
     if (anyBtn) {
       anyBtn.focus({ preventScroll: true });

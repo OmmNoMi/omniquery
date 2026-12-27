@@ -192,7 +192,7 @@ describe("the survey view's answers (#24, #46)", () => {
       activeSection: { section_code: "S1", section_title: "Place" }, activeSectionIndex: 0, sections: [{}],
       isSectionComplete: () => false, displayQuestionItems: items, responses: { district: "Baran" },
       validationErrors: {}, isQuestionVisible: () => true, setResponse: vi.fn(), onQuestionAnswered: vi.fn(),
-      activeQuestions: [], focusQuestionIndex: 0, isFocusMode: false, gpsAlert: null,
+      activeQuestions: [], focusQuestionIndex: 0, isFocusMode: false, locationProps: () => ({}),
       questionsByCode: new Map([["district", district], ["block", block]]),
     });
     const wrapper = track(mount(Survey, { global: { provide: { [SURVEY_SESSION]: session } } }));

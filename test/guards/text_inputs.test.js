@@ -14,15 +14,11 @@ const appDir = path.resolve(__dirname, "../..");
 const rel = (file) => path.relative(appDir, file);
 
 export const TEXT_INPUT_STYLE_ALLOWLIST = {
-  "src/components/common/FCombobox.vue": 1,
-  "src/components/common/FCurrencyInput.vue": 1,
   "src/components/common/FRangeSlider.vue": 1,
-  "src/components/survey/GroupedQuestionCard.vue": 2,
-  "src/components/survey/MatrixQuestionCard.vue": 6,
 };
 
-// layout classes, under any responsive prefix (sm:, md:)
-const LAYOUT = /^(?:(?:sm|md|lg|xl|2xl):)*(?:(?:min-|max-)?w-.+|-?m[trblxyse]?-.+|flex-.+|grow(?:-0)?|shrink(?:-0)?|basis-.+|order-.+|col-.+|row-.+|self-.+|justify-self-.+|block|inline-block|hidden|flex|contents)$/;
+// layout classes, under any responsive prefix (sm:, md:), and how a number lines up in its cell
+const LAYOUT = /^(?:(?:sm|md|lg|xl|2xl):)*(?:(?:min-|max-)?w-.+|-?m[trblxyse]?-.+|flex-.+|grow(?:-0)?|shrink(?:-0)?|basis-.+|order-.+|col-.+|row-.+|self-.+|justify-self-.+|block|inline-block|hidden|flex|contents|\[&_input\]:text-(?:center|right))$/;
 
 export const styleClasses = (classText) => classTokens(classText).filter((t) => !LAYOUT.test(t));
 

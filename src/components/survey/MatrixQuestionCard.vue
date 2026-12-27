@@ -57,31 +57,27 @@
           {{ __('Dimension') }}:
         </span>
         <Button
-          v-for="(inst, idx) in matrixInstances"
+          v-for="inst in matrixInstances"
           :key="inst"
+          v-bind="choiceButtonProps(activeInstance === inst)"
+          size="md"
+          :aria-pressed="activeInstance === inst"
+          :iconRight="isInstanceCompleted(inst) ? Check : undefined"
+          :label="isInstanceCompleted(inst) ? `${inst}, ${__('Completed')}` : inst"
           @click="activeInstance = inst"
-          class="px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-95"
-          :class="[
-            activeInstance === inst
-              ? 'bg-emerald-600 text-white shadow-xs'
-              : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600'
-          ]"
         >
-          <span>{{ inst }}</span>
-          <span
-            v-if="isInstanceCompleted(inst)"
-            class="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0"
-          />
+          {{ inst }}
         </Button>
       </div>
 
       <!-- 4D Toggle pill / add instance -->
       <Button
+        variant="ghost"
+        size="md"
+        :iconLeft="Plus"
+        :label="__('Add Instance')"
         @click="addCustomInstance"
-        class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline px-2 py-0.5 cursor-pointer"
-      >
-        + {{ __('Add Instance') }}
-      </Button>
+      />
     </div>
 
     <!-- 3D / 4D Matrix Content: the table from Tailwind's sm breakpoint up, else one card per row.
@@ -126,12 +122,13 @@
               <!-- Number input / Stepper -->
               <div v-if="col.type === 'number'" class="flex items-center gap-1">
                 <Button
+                  variant="outline"
+                  size="md"
+                  :icon="Minus"
+                  :label="`${__('Decrease')}: ${cellLabel(row, col)}`"
                   tabindex="-1"
                   @click="stepCellValue(row.id, col.key, -1)"
-                  class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-200 flex items-center justify-center cursor-pointer active:scale-95"
-                >
-                  -
-                </Button>
+                />
                 <TextInput
                   :data-cell="`${rIdx}_${cIdx}`"
                   :aria-label="cellLabel(row, col)"
@@ -141,22 +138,22 @@
                   @keydown="onCellKeydown($event, rIdx, cIdx)"
                   enterkeyhint="next"
                   :placeholder="col.placeholder || '0'"
-                  class="w-16 sm:w-20 text-center rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/60 transition"
+                  size="md"
+                  variant="outline"
+                  class="w-16 sm:w-20 [&_input]:text-center"
                 />
                 <Button
+                  variant="outline"
+                  size="md"
+                  :icon="Plus"
+                  :label="`${__('Increase')}: ${cellLabel(row, col)}`"
                   tabindex="-1"
                   @click="stepCellValue(row.id, col.key, 1)"
-                  class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-200 flex items-center justify-center cursor-pointer active:scale-95"
-                >
-                  +
-                </Button>
+                />
               </div>
 
               <!-- Currency input -->
-              <div v-else-if="col.type === 'currency'" class="relative rounded-lg shadow-2xs">
-                <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400 dark:text-slate-500 font-bold text-xs pointer-events-none">
-                  ₹
-                </span>
+              <div v-else-if="col.type === 'currency'" class="w-full">
                 <TextInput
                   :data-cell="`${rIdx}_${cIdx}`"
                   :aria-label="cellLabel(row, col)"
@@ -166,8 +163,12 @@
                   @keydown="onCellKeydown($event, rIdx, cIdx)"
                   enterkeyhint="next"
                   :placeholder="col.placeholder || '0'"
-                  class="w-full text-right rounded-lg border border-slate-200 dark:border-slate-700 pl-6 pr-2.5 text-xs font-bold text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/60 transition"
-                />
+                  size="md"
+                  variant="outline"
+                  class="w-full [&_input]:text-right"
+                >
+                  <template #prefix><span class="text-ink-gray-6" aria-hidden="true">₹</span></template>
+                </TextInput>
               </div>
 
               <!-- Select Dropdown -->
@@ -194,7 +195,9 @@
                 @keydown="onCellKeydown($event, rIdx, cIdx)"
                 enterkeyhint="next"
                 :placeholder="col.placeholder || __('Enter text')"
-                class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 text-xs font-medium text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/60 transition"
+                size="md"
+                variant="outline"
+                class="w-full"
               />
             </td>
           </tr>
@@ -256,12 +259,13 @@
             <!-- Number input / Stepper -->
             <div v-if="col.type === 'number'" class="flex items-center gap-1 shrink-0">
               <Button
+                variant="outline"
+                size="md"
+                :icon="Minus"
+                :label="`${__('Decrease')}: ${cellLabel(row, col)}`"
                 tabindex="-1"
                 @click="stepCellValue(row.id, col.key, -1)"
-                class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold flex items-center justify-center cursor-pointer active:scale-95"
-              >
-                -
-              </Button>
+              />
               <TextInput
                 :data-cell="`${rIdx}_${cIdx}`"
                 :aria-label="cellLabel(row, col)"
@@ -271,22 +275,22 @@
                 @keydown="onCellKeydown($event, rIdx, cIdx)"
                 enterkeyhint="next"
                 :placeholder="col.placeholder || '0'"
-                class="w-14 text-center rounded-lg border border-slate-300 dark:border-slate-600 px-1.5 text-xs font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900"
+                size="md"
+                variant="outline"
+                class="w-14 [&_input]:text-center"
               />
               <Button
+                variant="outline"
+                size="md"
+                :icon="Plus"
+                :label="`${__('Increase')}: ${cellLabel(row, col)}`"
                 tabindex="-1"
                 @click="stepCellValue(row.id, col.key, 1)"
-                class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold flex items-center justify-center cursor-pointer active:scale-95"
-              >
-                +
-              </Button>
+              />
             </div>
 
             <!-- Currency input -->
-            <div v-else-if="col.type === 'currency'" class="relative rounded-lg shadow-2xs w-32 shrink-0">
-              <span class="absolute inset-y-0 left-0 flex items-center pl-2 text-slate-400 dark:text-slate-500 font-bold text-xs pointer-events-none">
-                ₹
-              </span>
+            <div v-else-if="col.type === 'currency'" class="w-32 shrink-0">
               <TextInput
                 :data-cell="`${rIdx}_${cIdx}`"
                 :aria-label="cellLabel(row, col)"
@@ -296,8 +300,12 @@
                 @keydown="onCellKeydown($event, rIdx, cIdx)"
                 enterkeyhint="next"
                 :placeholder="col.placeholder || '0'"
-                class="w-full text-right rounded-lg border border-slate-300 dark:border-slate-600 pl-5 pr-2 text-xs font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900"
-              />
+                size="md"
+                variant="outline"
+                class="w-full [&_input]:text-right"
+              >
+                <template #prefix><span class="text-ink-gray-6" aria-hidden="true">₹</span></template>
+              </TextInput>
             </div>
 
             <!-- Select Dropdown -->
@@ -324,7 +332,9 @@
               @keydown="onCellKeydown($event, rIdx, cIdx)"
               enterkeyhint="next"
               :placeholder="col.placeholder || __('Enter text')"
-              class="w-36 rounded-lg border border-slate-300 dark:border-slate-600 px-2 text-xs font-medium text-slate-900 dark:text-white bg-white dark:bg-slate-900 shrink-0"
+              size="md"
+              variant="outline"
+              class="w-36 shrink-0"
             />
           </div>
         </div>
@@ -381,7 +391,8 @@
 <script setup>
 import { computed, ref, reactive, watch, nextTick, useTemplateRef } from "vue";
 import { Button, TextInput, Select } from "frappe-ui";
-import { Check, Ban } from "lucide-vue-next";
+import { Check, Ban, Minus, Plus } from "lucide-vue-next";
+import { choiceButtonProps } from "../../utils/choiceButton";
 import { useTranslation } from "../../composables/useTranslation";
 import { useCardEscape } from "../../composables/useCardEscape";
 import { useRevealInPage } from "../../composables/useRevealInPage";

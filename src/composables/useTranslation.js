@@ -66,6 +66,11 @@ const CORE_HINDI = {
   "Ask the person who sent you this link to check the survey.": "जिसने आपको यह लिंक भेजा है, उनसे सर्वेक्षण की जाँच करने को कहें।",
   "Section": "अनुभाग",
   "of": "का",
+  "Capture GPS": "जीपीएस लें",
+  "Location captured": "स्थान दर्ज हुआ",
+  "Time": "समय",
+  "Yes": "हाँ",
+  "No": "नहीं",
   "Completed": "पूर्ण",
   "Previous": "पिछला",
   "Next": "अगला",
@@ -240,12 +245,19 @@ export function useTranslation() {
     return fillPlaceholders(translate(text), args);
   }
 
-  function translate(text, useSiteMessages = true) {
+  function translate(text) {
+    const live = siteTranslation(text);
+    return live === text ? builtIn(text) : live;
+  }
+
+  const builtIn = (text) => (currentLang.value === "hi" && CORE_HINDI[text]) || text;
+
+  function siteTranslation(text, useSiteMessages = true) {
     const lang = currentLang.value;
     if (lang === "en") return text;
     const cached = translationCache.value[lang] || {};
     const globalDict = (useSiteMessages && typeof window !== "undefined" && window.__messages) || {};
-    return cached[text] || globalDict[text] || (lang === "hi" && CORE_HINDI[text]) || text;
+    return cached[text] || globalDict[text] || text;
   }
 
   // the next of the survey's languages, back to the first after the last
@@ -288,16 +300,17 @@ export function useTranslation() {
   // unless the account's Frappe language is not the one chosen: a Hindi account must not see Hindi in
   // a Marwari survey. compiled is its *_translated field, frappe._(text) run once when the template
   // was submitted, so in the submitter's language, not the surveyor's: it is the fallback only in
-  // Hindi, and only when it differs from the text (#140, #165)
+  // Hindi, and only when it differs from the text (#140, #165). The app's own words come last: a survey's
+  // "Yes" may be worded another way
   function localise(text, compiled, translations) {
     const source = text === null || text === undefined ? "" : String(text);
     const lang = currentLang.value;
     const own = translations && translations[lang];
     if (typeof own === "string" && own && own !== source) return own;
-    const live = translate(source, !siteLang || siteLang === lang);
+    const live = siteTranslation(source, !siteLang || siteLang === lang);
     if (live !== source) return live;
-    if (lang === "hi" && typeof compiled === "string" && compiled) return compiled;
-    return source;
+    if (lang === "hi" && typeof compiled === "string" && compiled && compiled !== source) return compiled;
+    return builtIn(source);
   }
 
   function getQuestionLabel(question) {

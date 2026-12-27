@@ -144,6 +144,39 @@ button.choice-selected:is(:hover, :active) {
   --tw-shadow: inset 0 0 0 1.5px theme("colors.emerald.400");
 }
 
+/* Our green Button looks (src/utils/brandButton.js), over frappe-ui's solid and outline variants.
+   A disabled or loading Button keeps frappe-ui's own gray. White on emerald-600 is 3.8:1, so the
+   green starts at 700. */
+button.button-primary:not(:disabled) {
+  background-color: theme("colors.emerald.700");
+  color: theme("colors.white");
+}
+button.button-primary:not(:disabled):is(:hover, :active) {
+  background-color: theme("colors.emerald.800");
+}
+/* a green ring touching a green button cannot be seen, so it stands off it */
+button.button-primary:focus-visible {
+  outline: 2px solid var(--outline-gray-3);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+button.button-soft:not(:disabled) {
+  background-color: theme("colors.emerald.50");
+  border-color: theme("colors.emerald.600");
+  color: theme("colors.emerald.800");
+}
+button.button-soft:not(:disabled):is(:hover, :active) {
+  background-color: theme("colors.emerald.100");
+}
+.dark button.button-soft:not(:disabled) {
+  background-color: theme("colors.emerald.950");
+  border-color: theme("colors.emerald.500");
+  color: theme("colors.emerald.200");
+}
+.dark button.button-soft:not(:disabled):is(:hover, :active) {
+  background-color: theme("colors.emerald.900");
+}
+
 /* Scoped Typography Scale: Only scales survey question text, labels, inputs and options without resizing UI wrappers */
 html.text-scale-md main label { font-size: 1.05rem; }
 html.text-scale-lg main label { font-size: 1.25rem !important; }

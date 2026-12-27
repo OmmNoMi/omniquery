@@ -25,7 +25,19 @@ export function useGPS() {
     return { status: SERVER_STATUS[gpsStatus.value] || "Not captured" };
   });
 
-  function captureGPS() {
+  // a fix that arrives after a newer request, or after the interview it was for, is dropped
+  let request = 0;
+
+  function resetGPS() {
+    request += 1;
+    gpsStatus.value = "idle";
+    gpsCoords.value = null;
+    gpsAccuracy.value = null;
+  }
+
+  // onFix gets { latitude, longitude, accuracy }
+  function captureGPS(onFix) {
+    const current = (request += 1);
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       gpsStatus.value = "unsupported";
       return;
@@ -33,14 +45,17 @@ export function useGPS() {
     gpsStatus.value = "locating";
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (current !== request) return;
         gpsCoords.value = {
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
         };
         gpsAccuracy.value = Math.round(pos.coords.accuracy);
         gpsStatus.value = "success";
+        onFix?.({ ...gpsCoords.value, accuracy: gpsAccuracy.value });
       },
       (err) => {
+        if (current !== request) return;
         console.warn("[GPS Warning]", err);
         gpsStatus.value = ERROR_STATES[err.code] || "unavailable";
       },
@@ -54,5 +69,6 @@ export function useGPS() {
     gpsAccuracy,
     gpsReport,
     captureGPS,
+    resetGPS,
   };
 }

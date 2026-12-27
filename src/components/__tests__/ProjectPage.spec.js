@@ -7,7 +7,7 @@ const { call } = vi.hoisted(() => ({ call: vi.fn() }));
 // frappe-ui's own Tabs, so the tests drive its real tablist, roving tabindex and arrow keys (#17)
 vi.mock("frappe-ui", async (importOriginal) => ({
   ...(await importOriginal()),
-  Button: { name: "Button", emits: ["click"], template: "<button @click=\"$emit('click')\"><slot /></button>" },
+  Button: { name: "Button", props: ["label"], emits: ["click"], template: "<button @click=\"$emit('click')\"><slot>{{ label }}</slot></button>" },
   call,
 }));
 

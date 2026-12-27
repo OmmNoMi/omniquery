@@ -145,6 +145,12 @@ describe("labels, section titles and choices in the surveyor's language", () => 
     expect(getOptionLabel({ value: "Yes", label: "Yes", compiled: "हाँ" })).toBe("Yes");
   });
 
+  it("falls back to the app's own Hindi when the survey has none", async () => {
+    const { getOptionLabel } = await load("hi");
+    expect(getOptionLabel({ value: "Yes", label: "Yes", compiled: "" })).toBe("हाँ");
+    expect(getOptionLabel({ value: "Yes", label: "Yes", compiled: "Yes" }), "compiled with no translation").toBe("हाँ");
+  });
+
   it("keeps a template's own Hindi ahead of the compiled text", async () => {
     const { getQuestionLabel, getSectionTitle } = await load("hi");
     expect(getQuestionLabel({ label_en: "Village", label_hi: "ग्राम", label_translated: "गाँव" })).toBe("ग्राम");

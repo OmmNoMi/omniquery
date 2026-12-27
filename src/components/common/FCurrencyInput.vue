@@ -15,7 +15,8 @@
         :aria-label="__('Add') + ' ₹' + increment.toLocaleString()"
         @keydown="handleChipKeydown($event, idx)"
         @click="addAmount(increment, idx)"
-        class="px-3.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-xs font-black text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 active:scale-95 transition focus-visible:border-emerald-500 cursor-pointer select-none"
+        v-bind="softButtonProps"
+        size="md"
       >
         +₹{{ increment.toLocaleString() }}
       </Button>
@@ -26,39 +27,40 @@
         tabindex="-1"
         @keydown="handleClearKeydown"
         @click="reset"
-        class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-200 active:scale-95 transition cursor-pointer select-none"
+        variant="outline"
+        size="md"
       >
         {{ __('Clear') }}
       </Button>
     </div>
 
     <!-- 2. Main Input Field Below Suggestion Chips (Primary Tab Stop) -->
-    <div class="relative rounded-2xl shadow-xs">
-      <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-        <span class="text-slate-400 dark:text-slate-500 font-extrabold text-xl">₹</span>
-      </div>
-      <TextInput
-        ref="inputRef"
-        :id="id"
-        type="number"
-        :modelValue="modelValue"
-        :aria-label="ariaLabel || __('Amount in Indian Rupees')"
-        :aria-describedby="ariaDescribedby"
-        @update:modelValue="onTextInput"
-        @keydown="onInputKeydown"
-        @keydown.enter="$emit('enter')"
-        enterkeyhint="next"
-        @keydown.esc.stop="$emit('esc')"
-        :placeholder="__('Enter amount...')"
-        class="block w-full min-h-[56px] rounded-2xl border-2 border-slate-300 dark:border-slate-700 py-3.5 pl-9 pr-4 text-xl sm:text-2xl font-black text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-800 transition"
-      />
-    </div>
+    <TextInput
+      ref="inputRef"
+      :id="id"
+      type="number"
+      inputmode="decimal"
+      size="lg"
+      variant="outline"
+      :modelValue="modelValue"
+      :aria-label="ariaLabel || __('Amount in Indian Rupees')"
+      :aria-describedby="ariaDescribedby"
+      @update:modelValue="onTextInput"
+      @keydown="onInputKeydown"
+      @keydown.enter="$emit('enter')"
+      enterkeyhint="next"
+      @keydown.esc.stop="$emit('esc')"
+      :placeholder="__('Enter amount...')"
+    >
+      <template #prefix><span class="font-semibold text-ink-gray-6" aria-hidden="true">₹</span></template>
+    </TextInput>
   </div>
 </template>
 
 <script setup>
 import { ref } from "vue";
 import { Button, TextInput } from "frappe-ui";
+import { softButtonProps } from "../../utils/brandButton";
 import { useTranslation } from "../../composables/useTranslation";
 
 const props = defineProps({
@@ -106,10 +108,6 @@ function getAllChipButtons() {
 
 function onTextInput(val) {
   emit("update:modelValue", val);
-}
-
-function onInput(event) {
-  emit("update:modelValue", event.target.value);
 }
 
 // frappe-ui TextInput exposes its input element as `el`

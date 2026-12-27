@@ -117,4 +117,28 @@ describe("the location of an interview (#27)", () => {
 
     expect(batchPush.mock.calls[0][0][0]).toMatchObject({ gps_latitude: null, gps_accuracy: null, gps_status: "Denied" });
   });
+
+  it("records the fix as the question's answer and shows it on the card", async () => {
+    restore = fakeGeolocation({ latitude: 26.9124, longitude: 75.7873, accuracy: 7.6 });
+    gpsButton().click();
+    await nextTick();
+
+    expect(wrapper.vm.s.responses.q_loc).toEqual({ latitude: 26.9124, longitude: 75.7873, accuracy: 8 });
+    expect(card().querySelector("[role='status']").textContent).toContain("26.9124, 75.7873");
+    expect(gpsButton().textContent.trim()).toBe("Retry GPS");
+  });
+
+  it("starts the next interview without the last one's location", async () => {
+    restore = fakeGeolocation({ latitude: 26.9, longitude: 75.8, accuracy: 7.6 });
+    gpsButton().click();
+    await nextTick();
+
+    const s = wrapper.vm.s;
+    s.currentDraftId = "OQS-TEST-NEXT";
+    s.responses = { q_name: "Radha" };
+    await nextTick();
+    await s.submitForm();
+    await vi.waitFor(() => expect(batchPush).toHaveBeenCalled());
+    expect(batchPush.mock.calls[0][0][0]).toMatchObject({ gps_latitude: null, gps_status: "Not captured" });
+  });
 });

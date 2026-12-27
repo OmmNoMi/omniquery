@@ -69,4 +69,35 @@ describe("useGPS", () => {
     expect(gpsStatus.value).toBe("timeout");
     expect(gpsReport.value).toEqual({ latitude: 26.9, longitude: 75.8, accuracy: 5, status: "Captured" });
   });
+
+  it("hands the fix to the question that asked for it", () => {
+    restore = fakeGeolocation({ latitude: 26.9, longitude: 75.8, accuracy: 5.4 });
+    const onFix = vi.fn();
+    useGPS().captureGPS(onFix);
+    expect(onFix).toHaveBeenCalledExactlyOnceWith({ latitude: 26.9, longitude: 75.8, accuracy: 5 });
+  });
+
+  it("hands nothing over when there is no fix", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    restore = fakeGeolocation(positionError(1));
+    const onFix = vi.fn();
+    useGPS().captureGPS(onFix);
+    expect(onFix).not.toHaveBeenCalled();
+  });
+
+  it("forgets the last interview's location, even a fix still on its way", () => {
+    const answers = [];
+    const original = Object.getOwnPropertyDescriptor(navigator, "geolocation");
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition: (ok) => answers.push(ok) } });
+    restore = () => (original ? Object.defineProperty(navigator, "geolocation", original) : delete navigator.geolocation);
+
+    const { gpsReport, gpsStatus, captureGPS, resetGPS } = useGPS();
+    const onFix = vi.fn();
+    captureGPS(onFix);
+    resetGPS();
+    answers[0]({ coords: { latitude: 26.9, longitude: 75.8, accuracy: 5 } });
+    expect(onFix).not.toHaveBeenCalled();
+    expect(gpsStatus.value).toBe("idle");
+    expect(gpsReport.value).toEqual({ status: "Not captured" });
+  });
 });

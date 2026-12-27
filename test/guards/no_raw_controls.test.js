@@ -6,13 +6,11 @@ import { getSourceFiles } from "./sourceFiles.js";
 /**
  * Static Architectural Guard: No Hand-Rolled Controls (Issue #12)
  *
- * Enforces 100% Frappe-UI native components:
+ * OmniQuery's UI is its own layer on top of frappe-ui: our F* components and green look stay, and
+ * they are built from frappe-ui parts, not raw HTML controls:
  * - <Button> instead of raw <button>
- * - <Dialog> instead of BaseModal
- * - <Combobox> / <Autocomplete> instead of FCombobox
- * - <Switch> instead of FSwitch
+ * - <Dialog> instead of a hand-built modal
  * - <FormControl> / <TextInput> instead of raw <input>, <select>, <textarea>
- * - <Rating> instead of FRating
  * - createResource / createListResource / call instead of raw fetch()
  *
  * This test uses a shrinking allowlist during migration.

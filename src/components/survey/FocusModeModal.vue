@@ -80,8 +80,8 @@
             @update:modelValue="onQuestionInput"
             @answered="onQuestionAnswered"
             @next="nextQuestion"
-            :gpsAlert="gpsAlert"
-            @capture-gps="$emit('capture-gps')"
+            v-bind="locationProps(currentQuestion.question_code)"
+            @capture-gps="$emit('capture-gps', currentQuestion.question_code)"
           />
         </div>
       </div>
@@ -168,10 +168,10 @@ const props = defineProps({
     type: String,
     default: "",
   },
-  // why the last location request failed, shown on a Geolocation question (#27)
-  gpsAlert: {
-    type: Object,
-    default: null,
+  // (question_code) => { gpsAlert, gpsLocating } for a location question (#27, #132)
+  locationProps: {
+    type: Function,
+    default: () => ({}),
   },
 });
 

@@ -92,14 +92,23 @@
           </DialogDescription>
         </div>
         <div class="space-y-2 pt-1">
-          <Button @click="s.triggerSync" :disabled="!s.isOnline" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs sm:text-sm transition shadow-xs flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer">
-            <Zap class="w-4 h-4" />
-            <span>{{ s.__('Sync all records now') }}</span>
-          </Button>
-          <Button @click="s.openRecoveryFromWALDrawer" class="w-full py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer">
-            <ClipboardList class="w-4 h-4 text-emerald-600" />
-            <span>{{ s.__('View saved responses') }}</span>
-          </Button>
+          <Button
+            v-bind="primaryButtonProps"
+            size="lg"
+            :iconLeft="Zap"
+            :label="s.__('Sync all records now')"
+            :disabled="!s.isOnline"
+            class="w-full"
+            @click="s.triggerSync"
+          />
+          <Button
+            variant="outline"
+            size="lg"
+            :iconLeft="ClipboardList"
+            :label="s.__('View saved responses')"
+            class="w-full"
+            @click="s.openRecoveryFromWALDrawer"
+          />
         </div>
       </div>
       </template>
@@ -137,6 +146,7 @@ import { useTemplateRef } from "vue";
 import { Alert, Button, Dialog, FrappeUIProvider } from "frappe-ui";
 import { DialogDescription, DialogTitle } from "reka-ui";
 import { AlertTriangle, ClipboardList, KeyRound, X, Zap } from "lucide-vue-next";
+import { primaryButtonProps } from "./utils/brandButton";
 import { provideSurveyApp } from "./composables/useSurveyApp";
 import CompactHeader from "./components/header/CompactHeader.vue";
 import ProjectPage from "./components/project/ProjectPage.vue";

@@ -11,12 +11,12 @@
 
       <Button
         v-if="cachedSurveysCount < surveys.length && isOnline"
+        v-bind="softButtonProps"
+        size="md"
+        :iconLeft="Download"
+        :label="__('Download all for offline')"
         @click="$emit('download-project-surveys', projectId)"
-        class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 font-bold text-xs transition active:scale-95 cursor-pointer flex items-center gap-1.5 shadow-2xs"
-      >
-        <Download class="w-3.5 h-3.5" />
-        <span>{{ __('Download all for offline') }}</span>
-      </Button>
+      />
     </div>
 
     <div v-if="surveys.length === 0" class="p-8 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-2">
@@ -63,13 +63,13 @@
             </span>
             <Button
               v-else-if="isOnline"
-              @click.stop="$emit('download-survey', s.name)"
-              class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 text-xs font-bold transition active:scale-95 cursor-pointer flex items-center gap-1 shadow-2xs"
+              v-bind="softButtonProps"
+              size="md"
+              :iconLeft="Download"
+              :label="__('Download for Offline')"
               :title="__('Pre-cache survey questions so you can fill it without internet')"
-            >
-              <Download class="w-3.5 h-3.5" />
-              <span>{{ __('Download for Offline') }}</span>
-            </Button>
+              @click.stop="$emit('download-survey', s.name)"
+            />
             <span
               v-else
               class="text-xs font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1"
@@ -80,12 +80,12 @@
           </div>
 
           <Button
+            v-bind="primaryButtonProps"
+            size="lg"
+            :iconRight="ArrowRight"
+            :label="__('Start Survey')"
             @click="$emit('select-survey', s.name)"
-            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-xs transition shadow-xs flex items-center gap-1.5 cursor-pointer"
-          >
-            <span>{{ __('Start Survey') }}</span>
-            <span>→</span>
-          </Button>
+          />
         </div>
       </div>
     </div>
@@ -95,7 +95,8 @@
 <script setup>
 import { computed } from "vue";
 import { Button } from "frappe-ui";
-import { Download, Inbox, AlertTriangle } from "lucide-vue-next";
+import { ArrowRight, Download, Inbox, AlertTriangle } from "lucide-vue-next";
+import { primaryButtonProps, softButtonProps } from "../../utils/brandButton";
 import { useTranslation } from "../../composables/useTranslation";
 import { addsFact } from "../../utils/text";
 

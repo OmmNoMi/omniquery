@@ -9,6 +9,7 @@ import FRating from "../common/FRating.vue";
 import FRangeSlider from "../common/FRangeSlider.vue";
 import GroupedQuestionCard from "../survey/GroupedQuestionCard.vue";
 import { fakeScreen } from "../../test/matchMedia";
+import { useTranslation } from "../../composables/useTranslation";
 
 // A ref on a frappe-ui component holds the component, not its element: TextInput exposes its <input>
 // as `el`, and Button its <button> as `rootRef`. Calling focus() on the component throws.
@@ -181,7 +182,8 @@ describe("focus reaches the element frappe-ui exposes", () => {
       mountHere(MatrixQuestionCard, { question: matrix, modelValue: {} });
       await nextTick();
       // a desktop browser focuses a button it clicks
-      const plus = wrapper.findAll("[data-matrix-layout=table] button").filter((b) => b.text() === "+")[1];
+      const increase = useTranslation().__("Increase");
+      const plus = wrapper.findAll("[data-matrix-layout=table] button").filter((b) => b.attributes("aria-label")?.startsWith(increase))[1];
       plus.element.focus();
 
       await resize(false);
