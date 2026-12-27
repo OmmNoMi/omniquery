@@ -70,6 +70,12 @@ cost real time to learn. Add to it when you learn something new.
   place the device reads it, and `omniquery/services/answer_comparisons.py` refuses on submit what
   the device could not check. Keep the two in step on what counts as a number: QuestionCard's
   `NUMBER_TYPES` and control variants against `NUMBER_FIELD_TYPES` / `NUMBER_CONTROL_VARIANTS` (#159).
+- A Date question's Validation Rules (JSON) take `{"default": "today", "max": "today"}`; `min` and
+  `max` are "today" or a `YYYY-MM-DD` date. `src/utils/dateRules.js` is the one place the device
+  reads them, and `date_rule_problem` in `answer_comparisons.py` refuses other values on submit.
+  "today" is the device's own day, never `toISOString()`, which is yesterday until 5:30 in India.
+  A date the app filled in is not an answer when deciding whether to save a draft
+  (`surveyorAnswers`), or opening a survey would leave one behind.
 - The compiled schema is built once, at template submit, so every `frappe._()` in
   `schema_compiler.py` (`label_translated`, `message_translated` and the rest) is in the
   submitter's language, not the surveyor's. `localise` in useTranslation is the one rule: the

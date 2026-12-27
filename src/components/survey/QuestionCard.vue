@@ -301,6 +301,7 @@
         v-else-if="isDateControl || isTimeControl"
         :id="'q_input_' + question.question_code"
         :type="isTimeControl ? 'time' : 'date'"
+        v-bind="dateLimits(question)"
         :modelValue="modelValue"
         :aria-label="questionLabel"
         :aria-describedby="questionDescription ? 'q_desc_' + question.question_code : undefined"
@@ -545,6 +546,7 @@ import { formatFix, isFix, isLocationQuestion } from "../../utils/location";
 import { choiceGroupState } from "../../utils/choiceGroup";
 import { choiceOptions, choicesWaitMessage, hasOptions } from "../../utils/cascadingOptions";
 import { isPhoneQuestion } from "../../utils/phone";
+import { dateLimits, isDateQuestion } from "../../utils/dateRules";
 import { errorText } from "../../utils/requiredMessage";
 import { splitQuestionNumber } from "../../utils/questionLayout";
 
@@ -1227,10 +1229,7 @@ const WHOLE_NUMBER_TYPES = ["Integer", "Int"];
 const isNumberControl = computed(() => NUMBER_TYPES.includes(props.question.field_type));
 const isWholeNumberControl = computed(() => WHOLE_NUMBER_TYPES.includes(props.question.field_type));
 
-const isDateControl = computed(() => {
-  const type = (props.question.field_type || "").toLowerCase();
-  return type.includes("date");
-});
+const isDateControl = computed(() => isDateQuestion(props.question));
 
 const isTimeControl = computed(() => props.question.field_type === "Time");
 const isLongTextControl = computed(() => props.question.field_type === "Long Text");

@@ -150,7 +150,8 @@
           <!-- Default Text Box; a Phone question brings up the phone keypad (#22) -->
           <div v-else>
             <TextInput
-              :type="isPhoneQuestion(q) ? 'tel' : 'text'"
+              :type="isPhoneQuestion(q) ? 'tel' : isDateQuestion(q) ? 'date' : 'text'"
+              v-bind="dateLimits(q)"
               :inputmode="isPhoneQuestion(q) ? 'tel' : undefined"
               :aria-labelledby="'sub_label_' + q.question_code"
               :aria-invalid="Boolean(validationErrors[q.question_code])"
@@ -206,6 +207,7 @@ import { choiceGroupState } from "../../utils/choiceGroup";
 import { isAnswered } from "../../utils/responsePayload";
 import { stepOfKey } from "../../utils/numberStep";
 import { isPhoneQuestion } from "../../utils/phone";
+import { dateLimits, isDateQuestion } from "../../utils/dateRules";
 import { errorText } from "../../utils/requiredMessage";
 import { splitQuestionNumber } from "../../utils/questionLayout";
 

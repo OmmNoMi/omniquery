@@ -391,6 +391,9 @@ def seed():
 			target_type = "Currency (INR)"
 		elif fieldtype == "Date":
 			target_type = "Date"
+			if fieldname == "survey_date":
+				# the day of the visit: earlier when a paper form is copied in, never later
+				validation_rules_json = json.dumps({"default": "today", "max": "today"})
 		elif fieldtype == "Table":
 			target_type = "Dynamic Grid"
 		elif fieldtype in ["Small Text", "Text"]:

@@ -9,7 +9,8 @@ import { useTextScale } from "./useTextScale";
 import { useTranslation } from "./useTranslation";
 import { useAudioRecorder } from "./useAudioRecorder";
 import { copyText } from "../utils/copyText";
-import { buildResponsePayload, draftStored, isAnswered, responseItems } from "../utils/responsePayload";
+import { buildResponsePayload, draftStored, isAnswered } from "../utils/responsePayload";
+import { surveyorAnswers } from "../utils/dateRules";
 import { staleDependentAnswers } from "../utils/cascadingOptions";
 import { layoutQuestions } from "../utils/questionLayout";
 import { useRevealInPage } from "./useRevealInPage";
@@ -524,8 +525,8 @@ export function useSurveyApp() {
   async function syncDraftToServer(draft = openDraft()) {
     const { template, responses: answers, responseId } = draft;
     if (!isOnline.value || !template || !responseId) return false;
+    if (surveyorAnswers(answers, template.questions).length === 0) return false;
     const payload = buildResponsePayload({ template, responses: answers, responseId, gps: gpsReport.value });
-    if (payload.items.length === 0) return false;
 
     try {
       isSyncingDraft.value = true;
@@ -611,7 +612,7 @@ export function useSurveyApp() {
   // itself. Call it straight after the survey loads: the answers are then only the draft's,
   // before any question card fills in its own.
   async function showSurveyStart() {
-    const resumed = responseItems(responses.value).length > 0;
+    const resumed = surveyorAnswers(responses.value, activeTemplate.value?.questions).length > 0;
     await nextTick();
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     const pendingCode = resumed && firstPendingCardCode();

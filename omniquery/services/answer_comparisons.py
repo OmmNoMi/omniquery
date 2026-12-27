@@ -7,8 +7,11 @@ the device, at Next and Submit; keep the two in step. A Response is not checked 
 answers to questions the surveyor was never shown, and only the device knows which those were.
 """
 
+import re
+
 import frappe
 from frappe import _
+from frappe.utils import getdate
 
 COMPARISON_OPERATORS = ("lte", "gte", "eq")
 # what QuestionCard takes a number for: these field types, or a control it draws as a number
@@ -29,12 +32,12 @@ def validate_comparison_rules(schema):
 
 
 def comparison_rule_problems(schema):
-	"""Every answer comparison in a compiled schema the device could not check, one message each."""
+	"""Every answer comparison and date rule in a compiled schema the device could not check, one message each."""
 	section_index = {s.get("section_code"): i for i, s in enumerate(schema.get("sections") or [])}
 	by_code = {q.get("question_code"): q for q in schema.get("questions") or []}
 	problems = []
 	for question in schema.get("questions") or []:
-		problem = rule_problem(question, by_code, section_index)
+		problem = rule_problem(question, by_code, section_index) or date_rule_problem(question)
 		if problem:
 			problems.append(problem)
 	return problems
@@ -62,3 +65,32 @@ def rule_problem(question, by_code, section_index):
 	if not str(rule.get("message") or "").strip():
 		return _("Question {0} is compared with {1}, so it needs a message to show the surveyor.").format(code, other_code)
 	return None
+
+
+def date_rule_problem(question):
+	"""A date question's min, max or default the device would ignore (src/utils/dateRules.js)."""
+	rule = question.get("validation_rules")
+	if not isinstance(rule, dict):
+		return None
+	code = question.get("question_code")
+	if "date" not in str(question.get("field_type") or "").lower():
+		if "today" in (rule.get("min"), rule.get("max"), rule.get("default")):
+			return _("Question {0} uses today in its rules, so it needs the field type Date.").format(code)
+		return None
+	for key in ("min", "max"):
+		if rule.get(key) is not None and not is_date_limit(rule[key]):
+			return _("Question {0} has {1} {2}; use today or a date such as 2026-04-01.").format(code, key, rule[key])
+	if rule.get("default") not in (None, "today"):
+		return _("Question {0} has default {1}; a date can only start with today.").format(code, rule["default"])
+	return None
+
+
+def is_date_limit(value):
+	if value == "today":
+		return True
+	if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+		return False
+	try:
+		return bool(getdate(value))
+	except frappe.ValidationError:
+		return False

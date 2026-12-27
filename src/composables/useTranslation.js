@@ -189,6 +189,11 @@ const CORE_HINDI = {
   "Not answered": "उत्तर नहीं दिया गया",
   // src/utils/answerComparison.js, for a comparison rule with no message (#159)
   "This answer does not fit with an earlier answer": "यह उत्तर पहले दिए गए उत्तर से मेल नहीं खाता",
+  // src/utils/dateRules.js, for a date outside the question's limits
+  "Choose today or an earlier date": "आज या उससे पहले की तारीख चुनें",
+  "Choose {0} or an earlier date": "{0} या उससे पहले की तारीख चुनें",
+  "Choose today or a later date": "आज या उसके बाद की तारीख चुनें",
+  "Choose {0} or a later date": "{0} या उसके बाद की तारीख चुनें",
   // focus mode and the survey mode menu, which field surveyors use on a phone
   "Focus mode": "फ़ोकस मोड",
   "Exit focus mode": "फ़ोकस मोड से बाहर निकलें",
