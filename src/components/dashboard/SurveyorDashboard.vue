@@ -125,7 +125,7 @@
     <!-- Manager Review Queue & Desk Access Banner -->
     <div
       v-else-if="isManager"
-      class="p-4 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 space-y-2"
+      class="p-4 rounded-xl bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 space-y-2"
     >
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
@@ -134,7 +134,7 @@
             {{ __('Manager Operations & Review Queue') }}
           </span>
         </div>
-        <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-300">
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
           {{ __('Manager View') }}
         </span>
       </div>
@@ -204,13 +204,16 @@
         <div class="flex items-center justify-between gap-1 text-[11px] text-amber-800/90 dark:text-amber-300 font-medium min-w-0">
           <span class="truncate">{{ pendingWALCount === 0 ? __('All synced') : __('Pending sync') }}</span>
           <div class="flex items-center gap-1 shrink-0">
+            <!-- Enter and Space here must not reach the tile, which opens the queue -->
             <Button
               v-if="pendingWALCount > 0"
+              v-bind="primaryButtonProps"
+              size="sm"
+              :label="__('Sync')"
               @click.stop="$emit('sync-now')"
-              class="px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold shadow-2xs active:scale-95 transition cursor-pointer"
-            >
-              {{ __('Sync') }}
-            </Button>
+              @keydown.enter.stop
+              @keydown.space.stop
+            />
             <span class="text-[10px] font-bold text-amber-700 dark:text-amber-400">View →</span>
           </div>
         </div>
@@ -223,7 +226,7 @@
         @keydown.space.prevent="$emit('open-filtered-forms', 'drafts')"
         role="button"
         tabindex="0"
-        class="p-3 sm:p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-800/60 text-left space-y-1 shadow-2xs hover:shadow-md hover:border-blue-400 active:scale-[0.98] transition cursor-pointer select-none group min-w-0"
+        class="p-3 sm:p-3.5 rounded-xl bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 text-left space-y-1 shadow-2xs hover:shadow-md hover:border-blue-400 active:scale-[0.98] transition cursor-pointer select-none group min-w-0"
         :title="__('Click to view all saved in-progress drafts')"
       >
         <div class="flex items-center justify-between text-blue-700 dark:text-blue-400 min-w-0">
@@ -275,13 +278,14 @@
         <span>{{ totalCompleted }} {{ __('total submitted forms stored on device') }}</span>
       </div>
       <Button
+        variant="subtle"
+        size="md"
+        :iconLeft="ClipboardList"
+        :iconRight="ArrowRight"
+        :label="__('View Filled Forms & Recovery')"
+        class="max-w-full"
         @click="$emit('open-filled-forms')"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition active:scale-95 shadow-2xs cursor-pointer shrink-0"
-      >
-        <ClipboardList class="w-3.5 h-3.5 text-slate-500" />
-        <span>{{ __('View Filled Forms & Recovery') }}</span>
-        <span>→</span>
-      </Button>
+      />
     </div>
   </div>
 </template>
@@ -289,7 +293,8 @@
 <script setup>
 import { computed, ref, onMounted, watch } from "vue";
 import { Button, call } from "frappe-ui";
-import { Target, ClipboardList, Zap, FileText, Trophy, Check, Clock, Play, UserX } from "lucide-vue-next";
+import { ArrowRight, Target, ClipboardList, Zap, FileText, Trophy, Check, Clock, Play, UserX } from "lucide-vue-next";
+import { primaryButtonProps } from "../../utils/brandButton";
 import { useTranslation } from "../../composables/useTranslation";
 import { useUserRoles } from "../../composables/useUserRoles";
 import { useSession } from "../../composables/useSession";

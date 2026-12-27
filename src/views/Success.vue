@@ -20,13 +20,12 @@
         </span>
         <Button
           v-if="s.submittedResponseId"
+          variant="ghost"
+          size="md"
+          :iconLeft="s.hasCopiedCode ? Check : ClipboardList"
+          :label="s.hasCopiedCode ? __('Copied') : __('Copy Code')"
           @click="s.copyResponseCode()"
-          class="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 hover:underline cursor-pointer active:scale-95 transition"
-        >
-          <Check v-if="s.hasCopiedCode" class="w-3.5 h-3.5" />
-          <ClipboardList v-else class="w-3.5 h-3.5" />
-          <span>{{ s.hasCopiedCode ? __('Copied') : __('Copy Code') }}</span>
-        </Button>
+        />
       </div>
 
       <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700">
@@ -50,13 +49,14 @@
         </span>
         <Button
           v-if="s.isOnline"
+          v-bind="primaryButtonProps"
+          size="md"
+          :iconLeft="Zap"
+          :loading="s.isSyncingSubmission"
+          :label="s.isSyncingSubmission ? __('Syncing...') : __('Sync Now')"
+          class="shrink-0"
           @click="s.handleSyncSubmittedNow()"
-          :disabled="s.isSyncingSubmission"
-          class="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] shrink-0 active:scale-95 transition cursor-pointer disabled:opacity-50 flex items-center gap-1"
-        >
-          <Zap v-if="!s.isSyncingSubmission" class="w-3 h-3" />
-          <span>{{ s.isSyncingSubmission ? __('Syncing...') : __('Sync Now') }}</span>
-        </Button>
+        />
       </div>
 
       <div v-if="s.activeTemplate" class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
@@ -70,19 +70,19 @@
 
     <div class="flex justify-center gap-3 pt-2">
       <Button
+        v-bind="primaryButtonProps"
+        size="lg"
+        :iconLeft="Plus"
+        :label="s.isGuest ? __('Fill again') : __('New response')"
         @click="s.resetSurvey()"
-        class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 active:scale-95 transition shadow-xs cursor-pointer flex items-center gap-1.5"
-      >
-        <Plus class="w-4 h-4" />
-        <span>{{ s.isGuest ? __('Fill again') : __('New response') }}</span>
-      </Button>
+      />
       <Button
         v-if="!s.isGuest"
+        variant="outline"
+        size="lg"
+        :label="__('All surveys')"
         @click="s.goHome()"
-        class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-300 text-sm hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer"
-      >
-        {{ __('All surveys') }}
-      </Button>
+      />
     </div>
   </div>
 </template>
@@ -90,6 +90,7 @@
 <script setup>
 import { Button } from "frappe-ui";
 import { Check, ClipboardList, Plus, Zap } from "lucide-vue-next";
+import { primaryButtonProps } from "../utils/brandButton";
 import { useTranslation } from "../composables/useTranslation";
 import { useSurveySession } from "../composables/useSurveyApp";
 

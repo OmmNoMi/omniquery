@@ -15,8 +15,9 @@ export function contrastRatio(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-// The Tailwind colour a CSS `theme("colors.<name>.<shade>")` call names, or null
+// The Tailwind colour a CSS `theme("colors.<name>.<shade>")` call names (or theme("colors.white")), or null
 export const themeColour = (text) => {
+  if (/theme\(\s*["']colors\.white["']\s*\)/.test(text)) return "#ffffff";
   const m = text?.match(/theme\(\s*["']colors\.([a-z]+)\.(\d+)["']\s*\)/);
   return m ? colors[m[1]]?.[m[2]] || null : null;
 };

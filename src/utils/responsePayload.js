@@ -6,6 +6,7 @@
  * gps is useGPS's gpsReport: { latitude, longitude, accuracy, status }.
  */
 import { byQuestionCode } from "./cascadingOptions";
+import { answeredFix, isFix } from "./location";
 
 /** A value the surveyor gave: 0 and false count, an empty or blank string does not. */
 export const isAnswered = (value) => value !== undefined && value !== null && String(value).trim() !== "";
@@ -21,6 +22,9 @@ export function responseItems(responses = {}, questions = []) {
 }
 
 export function buildResponsePayload({ template, responses = {}, responseId, gps = null, capturedAt = new Date().toISOString() }) {
+  // a resumed draft has its location as an answer, with no new fix from this session
+  const answered = isFix(gps) ? null : answeredFix(template.questions, responses);
+  if (answered) gps = { ...answered, status: "Captured" };
   return {
     idempotency_key: responseId,
     survey_template: template.name || template.template_name,

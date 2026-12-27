@@ -4,6 +4,7 @@ import path from "node:path";
 import { classTokens, elementClasses, elementProp, getSourceFiles } from "./sourceFiles";
 import { buttonElements, buttonWrappers, forwardsAttrsToButton } from "./frappeButtons";
 import { choiceButtonProps, CHOICE_SELECTED_CLASS } from "../../src/utils/choiceButton";
+import { primaryButtonProps, softButtonProps } from "../../src/utils/brandButton";
 import { contrastRatio, themeColour } from "./contrast";
 
 // Button colours come from variant and theme. frappe-ui Button puts its own colour classes
@@ -13,6 +14,8 @@ import { contrastRatio, themeColour } from "./contrast";
 // selected answers all did). Pick the look with variant (solid, subtle, outline, ghost) and theme
 // (gray, blue, green, red); for an answer choice use choiceButtonProps in src/utils/choiceButton.js,
 // whose selected green look is a class in src/styles/main.css (checked at the bottom of this file).
+// OmniQuery's green buttons are our own looks, applied the same way: primaryButtonProps for a card's
+// main action and softButtonProps for a lighter green one, both in src/utils/brandButton.js.
 // Keep theme gray. frappe-ui builds only gray from its light/dark tokens in every variant: green's
 // subtle, outline and ghost text is a fixed text-green-800, which is 1.5:1 on its own dark-mode
 // background, solid green is 3.1:1 in light mode, and blue and red hover with fixed colours too.
@@ -24,21 +27,8 @@ const appDir = path.resolve(__dirname, "../..");
 const rel = (file) => path.relative(appDir, file);
 
 export const BUTTON_COLOR_ALLOWLIST = {
-  "src/App.vue": 2,
-  "src/components/common/FCombobox.vue": 5,
-  "src/components/common/FCurrencyInput.vue": 2,
   "src/components/common/FRating.vue": 1,
-  "src/components/common/FSwitch.vue": 1,
-  "src/components/dashboard/FilledFormsModal.vue": 22,
-  "src/components/dashboard/ProjectHeaderCard.vue": 4,
-  "src/components/dashboard/SurveyorDashboard.vue": 2,
   "src/components/header/CompactHeader.vue": 3,
-  "src/components/project/ProjectPage.vue": 1,
-  "src/components/project/ProjectSurveyList.vue": 3,
-  "src/components/survey/GroupedQuestionCard.vue": 3,
-  "src/components/survey/MatrixQuestionCard.vue": 6,
-  "src/views/Catalog.vue": 3,
-  "src/views/Success.vue": 4,
 };
 
 const PALETTE =
@@ -157,4 +147,48 @@ describe("A selected answer choice reads in sunlight", () => {
     expect(selectedChoiceColours(sample, true).color).toBe(themeColour(`theme("colors.emerald.50")`));
     expect(selectedChoiceColours("button.other { color: red; }")).toBeNull();
   });
+});
+
+// The colours main.css gives one of our green buttons: { background, color, edge, hover } as hex. The
+// dark rule lies over the light one, as in the browser. A disabled Button keeps frappe-ui's look.
+export function brandButtonColours(css, name, dark = false) {
+  const body = (selector) => css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.():]/g, "\\$&")}\\s*\\{([^}]*)\\}`))?.[1] || "";
+  const base = `button.${name}:not(:disabled)`;
+  const bodies = (suffix) => [body(base + suffix), dark ? body(`.dark ${base}${suffix}`) : ""];
+  const prop = (rules, key) => themeColour(rules.map((r) => r.match(new RegExp(`(?:^|[;\\s])${key}:\\s*([^;]+);`))?.[1]).filter(Boolean).pop());
+  const rest = bodies("");
+  const hover = bodies(":is(:hover, :active)");
+  return { background: prop(rest, "background-color"), color: prop(rest, "color"), edge: prop(rest, "border-color"), hover: prop(hover, "background-color") };
+}
+
+describe("OmniQuery's green buttons read in light and dark", () => {
+  const css = fs.readFileSync(path.join(appDir, "src/styles/main.css"), "utf8");
+  const CARDS = { light: ["#ffffff", "#f8fafc"], dark: ["#0f172a", "#1e293b"] };
+
+  it("puts them on gray frappe-ui Buttons", () => {
+    expect(primaryButtonProps).toEqual({ variant: "solid", theme: "gray", class: "button-primary" });
+    expect(softButtonProps).toEqual({ variant: "outline", theme: "gray", class: "button-soft" });
+  });
+
+  it("keeps the focus ring off the solid green button, where it would not show", () => {
+    const rule = css.match(/\nbutton\.button-primary:focus-visible\s*\{([^}]*)\}/)?.[1] || "";
+    expect(rule).toMatch(/outline: 2px solid var\(--outline-gray-3\)/);
+    expect(rule).toMatch(/outline-offset: [2-9]px/);
+  });
+
+  for (const mode of ["light", "dark"]) {
+    for (const { class: name } of [primaryButtonProps, softButtonProps]) {
+      it(`${name} has 4.5:1 text in ${mode} mode, at rest and under the pointer`, () => {
+        const c = brandButtonColours(css, name, mode === "dark");
+        expect(c.background && c.color && c.hover, `${name}: background-color, color and a hover background`).toBeTruthy();
+        expect(contrastRatio(c.color, c.background)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(c.color, c.hover)).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+
+    it(`button-soft has a 3:1 edge on a card in ${mode} mode`, () => {
+      const { edge } = brandButtonColours(css, softButtonProps.class, mode === "dark");
+      for (const card of CARDS[mode]) expect(contrastRatio(edge, card), `${mode} edge on ${card}`).toBeGreaterThanOrEqual(3);
+    });
+  }
 });

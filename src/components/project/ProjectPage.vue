@@ -3,12 +3,12 @@
     <!-- 1. Top Navigation Bar & Breadcrumb -->
     <div class="flex items-center justify-between gap-3 pt-1">
       <Button
+        variant="outline"
+        size="lg"
+        :iconLeft="ArrowLeft"
+        :label="__('Back to Dashboard')"
         @click="$emit('back')"
-        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-extrabold text-xs sm:text-sm transition shadow-xs active:scale-95 cursor-pointer"
-      >
-        <span>←</span>
-        <span>{{ __('Back to Dashboard') }}</span>
-      </Button>
+      />
 
       <div class="flex items-center gap-2">
         <span
@@ -124,7 +124,7 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { Button, Tabs, call } from "frappe-ui";
-import { Landmark, Building2, ClipboardList, ShieldCheck, Phone, Mail, Scroll } from "lucide-vue-next";
+import { ArrowLeft, Landmark, Building2, ClipboardList, ShieldCheck, Phone, Mail, Scroll } from "lucide-vue-next";
 import ProjectSurveyList from "./ProjectSurveyList.vue";
 import { useTranslation } from "../../composables/useTranslation";
 import { projectHelp } from "../../utils/projectHelp";

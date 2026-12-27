@@ -130,6 +130,9 @@ cost real time to learn. Add to it when you learn something new.
   `--app-footer-height`. A grouped or matrix card sets `--card-header-height` from its sticky
   header, and `[data-card-header] ~ *` takes it as `scroll-margin-top`. Bring an element into view
   with `useRevealInPage()`, which honours reduced motion, never a hand-measured `scrollBy`.
+- Nothing may move the page between press and release: focus moves on press, so a row that comes on
+  at blur, or a scroll on focus, slides the control away and the click is lost. Hide with `invisible`
+  to keep the room, and scroll through `useRevealInPage()`, which waits for the release.
 - frappe-ui's Tailwind preset replaces whole scales rather than extending them. `borderRadius`
   stops at `2xl`, `boxShadow` has no `xs`, `2xs` or `inner`, and a class from a missing step
   builds nothing, with no warning from Vite or ESLint. A utility of our own (`no-scrollbar`) goes in
@@ -203,7 +206,7 @@ cost real time to learn. Add to it when you learn something new.
 
 - The theme is VueUse `useColorMode` behind `useTheme()` in `src/utils/theme.js` (shared, held by
   App.vue). Its `.store` is the saved choice (`auto` = System), `.state` the resolved light/dark.
-  Don't read or write the `omniquery-theme` key yourself, and don't toggle `.dark` anywhere but
+  Don't read or write the `omniquery_theme` key yourself, and don't toggle `.dark` anywhere but
   `applyTheme` (on `<html>`, with `data-theme` and the theme-color meta). The pre-paint script in
   `omniquery.html` must resolve System the same way (`thin_shell_boot.test.js` compares them).
 - frappe-ui's colour palettes stop at 900. A `*-950` class compiles only for palettes
@@ -237,6 +240,10 @@ cost real time to learn. Add to it when you learn something new.
   `test/guards/frappeButtons.js` (Button elements under any import alias, `$attrs` wrappers).
 - An in-app link that also has a real `href` uses `@click.left.exact.prevent`, not `@click.prevent`:
   a plain click stays in the SPA, while cmd/ctrl/shift-click and middle-click still open a tab.
+- OmniQuery's UI is its own layer on top of frappe-ui: our F* components and our green look stay. Build
+  on frappe-ui's controls, define a look once as a class in `src/styles/main.css` and apply it through a
+  helper: `primaryButtonProps` (green, a card's main action) and `softButtonProps` (pale green) from
+  `src/utils/brandButton.js`, `choiceButtonProps` for an answer choice.
 - `Button` defaults to `variant: 'subtle'`, `theme: 'gray'`, whose `bg-surface-gray-2` and
   `text-ink-gray-8` win over custom `bg-*`/`text-*` classes. Pick the look with `variant`
   (solid, subtle, outline, ghost), `size` and the `icon`/`iconLeft`/`iconRight` props, not colour classes.

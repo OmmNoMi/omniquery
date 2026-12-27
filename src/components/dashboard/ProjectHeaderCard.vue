@@ -25,30 +25,28 @@
       <!-- On-Card Left Carousel Arrow -->
       <Button
         v-if="projectList.length > 1"
-        @click.stop="scrollToIndex(activeIndex - 1)"
-        :disabled="activeIndex === 0"
-        class="absolute left-1.5 sm:left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-md border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 disabled:opacity-0 disabled:pointer-events-none transition-all active:scale-90 cursor-pointer"
-        :title="__('Previous project')"
+        variant="outline"
+        size="lg"
+        :icon="ChevronLeft"
         :label="__('Previous project')"
-      >
-        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-        </svg>
-      </Button>
+        :title="__('Previous project')"
+        :disabled="activeIndex === 0"
+        class="absolute left-1.5 sm:left-2 top-1/2 -translate-y-1/2 z-20 !rounded-full shadow-md disabled:opacity-0 disabled:pointer-events-none"
+        @click.stop="scrollToIndex(activeIndex - 1)"
+      />
 
       <!-- On-Card Right Carousel Arrow -->
       <Button
         v-if="projectList.length > 1"
-        @click.stop="scrollToIndex(activeIndex + 1)"
-        :disabled="activeIndex === projectList.length - 1"
-        class="absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 dark:bg-slate-800/95 shadow-md border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 disabled:opacity-0 disabled:pointer-events-none transition-all active:scale-90 cursor-pointer"
-        :title="__('Next project')"
+        variant="outline"
+        size="lg"
+        :icon="ChevronRight"
         :label="__('Next project')"
-      >
-        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-        </svg>
-      </Button>
+        :title="__('Next project')"
+        :disabled="activeIndex === projectList.length - 1"
+        class="absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 z-20 !rounded-full shadow-md disabled:opacity-0 disabled:pointer-events-none"
+        @click.stop="scrollToIndex(activeIndex + 1)"
+      />
 
       <!-- Scrollable Snap Container -->
       <div
@@ -135,13 +133,15 @@
             <!-- Carousel Switcher Controls directly on Card -->
             <div v-if="projectList.length > 1" class="flex items-center gap-1.5">
               <Button
-                @click.stop="scrollToIndex(activeIndex - 1)"
-                :disabled="activeIndex === 0"
-                class="px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 dark:hover:bg-slate-700 transition disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer flex items-center gap-1"
+                variant="outline"
+                size="md"
+                :iconLeft="ArrowLeft"
+                :label="__('Previous project')"
                 :title="__('Previous project')"
+                :disabled="activeIndex === 0"
+                @click.stop="scrollToIndex(activeIndex - 1)"
               >
-                <span>←</span>
-                <span class="hidden sm:inline">{{ __('Prev') }}</span>
+                {{ __('Prev') }}
               </Button>
 
               <div class="flex items-center gap-1 px-1">
@@ -155,13 +155,15 @@
               </div>
 
               <Button
-                @click.stop="scrollToIndex(activeIndex + 1)"
-                :disabled="activeIndex === projectList.length - 1"
-                class="px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 dark:hover:bg-slate-700 transition disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer flex items-center gap-1"
+                variant="outline"
+                size="md"
+                :iconRight="ArrowRight"
+                :label="__('Next project')"
                 :title="__('Next project')"
+                :disabled="activeIndex === projectList.length - 1"
+                @click.stop="scrollToIndex(activeIndex + 1)"
               >
-                <span class="hidden sm:inline">{{ __('Next') }}</span>
-                <span>→</span>
+                {{ __('Next') }}
               </Button>
             </div>
             <div v-else class="text-[11px] text-slate-400 font-medium"></div>
@@ -188,7 +190,7 @@
 <script setup>
 import { computed, ref, onMounted, nextTick } from "vue";
 import { Button } from "frappe-ui";
-import { Landmark, ClipboardList, Download, BookOpen, ArrowRight } from "lucide-vue-next";
+import { Landmark, ClipboardList, Download, BookOpen, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-vue-next";
 import { useTranslation } from "../../composables/useTranslation";
 import { templatesOfProject } from "../../utils/projectTemplates";
 import { addsFact, textKey } from "../../utils/text";

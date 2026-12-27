@@ -61,6 +61,33 @@ describe("Enter on the full form", () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(ageField()));
   });
 
+  // A quick surveyor has gone on to another question before the move comes (100 ms): their next key
+  // press must land where they are.
+  it("leaves a surveyor who has already gone to another question where they are", async () => {
+    const app = await openFullForm();
+    document.body.insertAdjacentHTML("beforeend", `<div id="qc_q_place"><button>Capture GPS</button></div>`);
+    app.autoAdvance.value = true;
+    document.querySelector("#qc_q_name input").focus();
+
+    app.onQuestionAnswered(app.activeQuestions.value[0]);
+    const place = document.querySelector("#qc_q_place button");
+    place.focus();
+    await settle();
+    expect(document.activeElement).toBe(place);
+    expect(Element.prototype.scrollIntoView, "nor does the page scroll away").not.toHaveBeenCalled();
+  });
+
+  it("still moves on when a picker gives focus back to the card just answered", async () => {
+    const app = await openFullForm();
+    document.body.insertAdjacentHTML("beforeend", `<button id="option">Asha</button>`);
+    app.autoAdvance.value = true;
+    document.querySelector("#option").focus();
+
+    app.onQuestionAnswered(app.activeQuestions.value[0]);
+    document.querySelector("#qc_q_name input").focus();
+    await vi.waitFor(() => expect(document.activeElement).toBe(ageField()));
+  });
+
   it("is what Survey.vue's question cards send next to, and an answer goes to onQuestionAnswered", () => {
     const source = fs.readFileSync(path.resolve(__dirname, "../../views/Survey.vue"), "utf8");
     const handler = (node, event) => node.props.find((p) => p.type === 7 && p.name === "on" && p.arg?.content === event)?.exp?.content;

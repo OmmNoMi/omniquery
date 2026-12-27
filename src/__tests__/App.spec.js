@@ -526,7 +526,7 @@ describe("an opened survey starts at the top, with focus where the work is (#20)
     await wrapper.vm.s.selectSurvey("OQS-INTAKE", { draftId: "OQS-DRAFT-1" });
     await vi.waitFor(() => expect(cardHasFocus("q_village"), "focus in the Village card").toBe(true));
     expect(cardHasFocus("q_note"), "not the optional question the surveyor skipped").toBe(false);
-    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+    expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ behavior: "smooth", block: "start" }));
     scrolledToTop();
   });
 

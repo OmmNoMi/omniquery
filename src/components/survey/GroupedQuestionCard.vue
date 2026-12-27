@@ -106,17 +106,13 @@
               v-for="(opt, optIdx) in getQuestionOptions(q)"
               :key="opt.value"
               :ref="(el) => setOptionRef(q.question_code, optIdx, el)"
+              v-bind="choiceButtonProps(responses[q.question_code] === opt.value)"
+              size="md"
               role="radio"
               :aria-checked="responses[q.question_code] === opt.value"
               :tabindex="getChoiceTabindex(q, opt.value, optIdx)"
               @keydown="onChoiceKeydown($event, q, optIdx, getQuestionOptions(q))"
               @click="onUpdateValue(q.question_code, opt.value)"
-              :class="[
-                'px-2.5 py-1.5 rounded-lg text-xs font-bold transition border cursor-pointer active:scale-95',
-                responses[q.question_code] === opt.value
-                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm hover:bg-emerald-700 hover:border-emerald-700 focus:bg-emerald-700'
-                  : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-600 hover:bg-slate-100 hover:border-slate-300 dark:hover:bg-slate-600 focus:border-emerald-500'
-              ]"
             >
               {{ getOptionLabel(opt) }}
             </Button>
@@ -128,26 +124,28 @@
             class="flex items-center gap-1.5 justify-end"
           >
             <Button
-              @click="stepNumber(q.question_code, -1)"
-              class="w-8 h-8 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-200 font-bold flex items-center justify-center hover:bg-slate-100 active:scale-95 transition"
+              variant="outline"
+              size="md"
+              :icon="Minus"
               :label="__('Decrease')"
-            >
-              -
-            </Button>
+              @click="stepNumber(q.question_code, -1)"
+            />
             <TextInput
               type="number"
               :modelValue="responses[q.question_code]"
               @update:modelValue="(val) => onUpdateValue(q.question_code, val)"
               :placeholder="__('0')"
-              class="w-20 sm:w-24 text-center rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-800"
+              size="md"
+              variant="outline"
+              class="w-20 sm:w-24 [&_input]:text-center"
             />
             <Button
-              @click="stepNumber(q.question_code, 1)"
-              class="w-8 h-8 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-200 font-bold flex items-center justify-center hover:bg-slate-100 active:scale-95 transition"
+              variant="outline"
+              size="md"
+              :icon="Plus"
               :label="__('Increase')"
-            >
-              +
-            </Button>
+              @click="stepNumber(q.question_code, 1)"
+            />
           </div>
 
           <!-- Default Text Box; a Phone question brings up the phone keypad (#22) -->
@@ -161,7 +159,9 @@
               :modelValue="responses[q.question_code]"
               @update:modelValue="(val) => onUpdateValue(q.question_code, val)"
               :placeholder="isPhoneQuestion(q) ? __('Enter 10-digit mobile number') : __('Enter value')"
-              class="w-full sm:w-44 rounded-lg border border-slate-300 dark:border-slate-600 text-xs sm:text-sm font-medium text-slate-900 dark:text-white bg-white dark:bg-slate-800"
+              size="md"
+              variant="outline"
+              class="w-full sm:w-44"
             />
           </div>
         </div>
@@ -201,7 +201,8 @@
 import { computed, ref, useTemplateRef } from "vue";
 import { useElementSize } from "@vueuse/core";
 import { Button, TextInput } from "frappe-ui";
-import { Check, Ban } from "lucide-vue-next";
+import { Check, Ban, Minus, Plus } from "lucide-vue-next";
+import { choiceButtonProps } from "../../utils/choiceButton";
 import { useTranslation } from "../../composables/useTranslation";
 import { useRevealInPage } from "../../composables/useRevealInPage";
 import { choiceOptions, choicesWaitMessage, dependsOnQuestion, hasOptions, parentAnswer } from "../../utils/cascadingOptions";
@@ -391,7 +392,7 @@ function onFocusIn(e) {
   }
 
   if (fromOutside) {
-    cardRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+    revealInPage(cardRef.value, "start");
   } else {
     revealInPage(e.target);
   }

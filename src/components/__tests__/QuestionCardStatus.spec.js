@@ -28,6 +28,16 @@ describe("Question card status and error copy (#23)", () => {
     expect(wrapper.text()).toContain(__("Answered"));
   });
 
+  it("hides Answered while the surveyor types, but keeps its room, so leaving the field moves nothing", async () => {
+    const wrapper = card(entrepreneur, "Shree Ganesh Textiles", "");
+    const badge = () => wrapper.findAll("span.rounded-full").find((span) => span.text() === __("Answered"));
+    expect(badge().classes()).not.toContain("invisible");
+    await wrapper.find("input").trigger("focusin");
+    expect(badge()?.classes(), "still in the page").toContain("invisible");
+    await wrapper.find("input").trigger("focusout");
+    expect(badge().classes()).not.toContain("invisible");
+  });
+
   it("a filled question with an error shows the error and not Answered", () => {
     const wrapper = card(phone, "98765", PHONE_ERROR);
     expect(alertOf(wrapper).text()).toBe("10 अंकों का मोबाइल नंबर दर्ज करें");

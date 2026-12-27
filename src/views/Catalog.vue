@@ -122,15 +122,14 @@
           </span>
           <Button
             v-else-if="s.isOnline"
-            @click.stop="s.handleDownloadSurvey(tmpl.name)"
-            :disabled="s.downloadingSurveyId === tmpl.name"
-            class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 text-xs font-bold transition active:scale-95 cursor-pointer flex items-center gap-1 shadow-2xs disabled:opacity-50"
+            v-bind="softButtonProps"
+            size="md"
+            :iconLeft="Download"
+            :loading="s.downloadingSurveyId === tmpl.name"
+            :label="s.downloadingSurveyId === tmpl.name ? __('Downloading...') : __('Download offline')"
             :title="__('Pre-cache survey questions so you can fill it without internet')"
-          >
-            <span v-if="s.downloadingSurveyId === tmpl.name" class="animate-spin inline-block w-3 h-3 border-2 border-emerald-600 border-t-transparent rounded-full"></span>
-            <Download v-else class="w-3.5 h-3.5" />
-            <span>{{ s.downloadingSurveyId === tmpl.name ? __('Downloading...') : __('Download offline') }}</span>
-          </Button>
+            @click.stop="s.handleDownloadSurvey(tmpl.name)"
+          />
           <span
             v-else
             class="text-[11px] font-medium text-amber-700 dark:text-amber-400 inline-flex items-center gap-1"
@@ -142,22 +141,21 @@
         <div class="flex items-center gap-2">
           <Button
             v-if="s.activeDrafts[tmpl.name] && tmpl.name !== resumedAbove"
-            @click.stop="s.selectSurvey(tmpl.name, { startNew: true })"
-            class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition active:scale-95 cursor-pointer flex items-center gap-1"
+            variant="subtle"
+            size="lg"
+            :iconLeft="Plus"
+            :label="startNewLabel"
             :title="__('Start a fresh blank survey without discarding saved drafts')"
-          >
-            <Plus class="w-3.5 h-3.5" />
-            <span>{{ startNewLabel }}</span>
-          </Button>
+            @click.stop="s.selectSurvey(tmpl.name, { startNew: true })"
+          />
           <Button
+            v-bind="primaryButtonProps"
+            size="lg"
+            :iconRight="ArrowRight"
+            :loading="s.loadingSurveyId === tmpl.name"
+            :label="s.loadingSurveyId === tmpl.name ? __('Loading...') : startLabel(tmpl.name)"
             @click="s.selectSurvey(tmpl.name, { startNew: tmpl.name === resumedAbove })"
-            :disabled="s.loadingSurveyId === tmpl.name"
-            class="px-4 sm:px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-bold transition shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-          >
-            <span v-if="s.loadingSurveyId === tmpl.name" class="animate-spin inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full"></span>
-            <span>{{ s.loadingSurveyId === tmpl.name ? __('Loading...') : startLabel(tmpl.name) }}</span>
-            <span v-if="s.loadingSurveyId !== tmpl.name">→</span>
-          </Button>
+          />
         </div>
       </div>
     </div>
@@ -178,6 +176,7 @@ import {
   AlertTriangle,
   Plus,
 } from "lucide-vue-next";
+import { primaryButtonProps, softButtonProps } from "../utils/brandButton";
 import ProjectHeaderCard from "../components/dashboard/ProjectHeaderCard.vue";
 import SurveyorDashboard from "../components/dashboard/SurveyorDashboard.vue";
 import { useTranslation } from "../composables/useTranslation";

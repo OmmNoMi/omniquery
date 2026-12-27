@@ -1,6 +1,6 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, provide, inject, reactive } from "vue";
 import { call, toast } from "frappe-ui";
-import { useClipboard, usePreferredReducedMotion, watchDebounced } from "@vueuse/core";
+import { useClipboard, usePreferredReducedMotion, useTimeoutFn, watchDebounced } from "@vueuse/core";
 import { db, mine, SYNCED, NOT_SYNCED } from "../services/db";
 import { useSurvey } from "./useSurvey";
 import { useWAL, syncCall } from "./useWAL";
@@ -61,7 +61,7 @@ export function useSurveyApp() {
   const { __, getQuestionLabel, getSectionTitle, setSupportedLanguages } = useTranslation();
   const { textSize, cycleTextSize, setTextSize } = useTextScale();
   const { isOnline, pendingWALCount, needsLogin, queueWAL, syncWAL, forceSyncAll, syncPendingAudio } = useWAL();
-  const { gpsStatus, gpsReport, captureGPS } = useGPS();
+  const { gpsStatus, gpsReport, captureGPS, resetGPS } = useGPS();
   const { state: audioState, isRecording, isPaused: isAudioPaused, toggleAudio, stopRecording, discardAudio, saveAudioForResponse } = useAudioRecorder();
 
   const {
@@ -388,23 +388,33 @@ export function useSurveyApp() {
     );
     if (currentIdx >= 0 && currentIdx < activeQuestions.value.length - 1) {
       const nextQ = activeQuestions.value[currentIdx + 1];
-      scrollAndHighlightQuestion(nextQ.question_code);
+      scrollAndHighlightQuestion(nextQ.question_code, cardCode(qCode));
     }
   }
 
   const reducedMotion = usePreferredReducedMotion();
 
-  function scrollAndHighlightQuestion(code) {
-    setTimeout(() => {
+  // fromCode: the card just answered, when moving on from one. A surveyor who has gone somewhere else
+  // before the move comes stays there, or their next key press lands in another question.
+  const { start: scheduleMove } = useTimeoutFn(
+    (code, fromCode, focusedThen) => {
       const el = document.getElementById("qc_" + code);
       if (!el) return;
+      const focused = document.activeElement;
+      const moved = focused && focused !== document.body && focused !== focusedThen;
+      if (fromCode && moved && !document.getElementById("qc_" + fromCode)?.contains(focused)) return;
       el.scrollIntoView({ behavior: reducedMotion.value === "reduce" ? "auto" : "smooth", block: "start" });
       const searchInput = el.querySelector("input[data-search-input]");
       const target = searchInput || el.querySelector("input:not([type=hidden]):not([disabled]), select, textarea, button[role='radio'][aria-checked='true'], button[role='checkbox'][aria-checked='true'], button[role='radio'], button[role='checkbox'], [role='combobox'], [tabindex='0']");
       if (target && typeof target.focus === "function") {
         target.focus({ preventScroll: true });
       }
-    }, 100);
+    },
+    100,
+    { immediate: false }
+  );
+  function scrollAndHighlightQuestion(code, fromCode) {
+    scheduleMove(code, fromCode, document.activeElement);
   }
 
   // Finish on a section's last question passes only a section that passes validation, as Next and
@@ -654,11 +664,15 @@ export function useSurveyApp() {
   // The card of that question on the page. A grouped question's card is its group's.
   function firstPendingCardCode() {
     const firstPending = activeQuestions.value[firstPendingIndex()];
-    if (!firstPending) return null;
+    return firstPending ? cardCode(firstPending.question_code) : null;
+  }
+
+  // the card a question is drawn on: its group's, for a question in one
+  function cardCode(code) {
     const groupItem = displayQuestionItems.value.find(
-      (item) => item.type === "group" && item.questions.some((q) => q.question_code === firstPending.question_code)
+      (item) => item.type === "group" && item.questions.some((q) => q.question_code === code)
     );
-    return groupItem ? groupItem.group_code : firstPending.question_code;
+    return groupItem ? groupItem.group_code : code;
   }
 
   function scrollToFirstPendingQuestion() {
@@ -764,6 +778,29 @@ export function useSurveyApp() {
     return alert ? { title: __(alert[0]), description: __(alert[1]) } : null;
   });
 
+  // The question that asked for the location gets the answer, the alert and the busy button (#132).
+  // A failed retry leaves an earlier answer as it was.
+  const gpsQuestionCode = ref("");
+  function captureLocation(code) {
+    gpsQuestionCode.value = code;
+    captureGPS((fix) => setResponse(code, fix));
+  }
+  const locationProps = (code) =>
+    code && code === gpsQuestionCode.value
+      ? { gpsAlert: gpsAlert.value, gpsLocating: gpsStatus.value === "locating" }
+      : { gpsAlert: null, gpsLocating: false };
+
+  // One interview's location never goes out with the next. A draft gets its id on its first save, so
+  // only a change from one id to another, or to another survey, is a new interview.
+  watch(
+    () => [activeTemplate.value?.name || "", currentDraftId.value || ""],
+    ([name, id], [oldName, oldId]) => {
+      if (name === oldName && (!oldId || id === oldId)) return;
+      resetGPS();
+      gpsQuestionCode.value = "";
+    }
+  );
+
   // Queued interviews wait while the session is gone; a guest's queue is not theirs to sign in for (#33)
   const sessionAlert = computed(() => {
     if (!needsLogin.value || isGuest.value) return null;
@@ -822,8 +859,8 @@ export function useSurveyApp() {
     setTextSize,
     isOnline,
     pendingWALCount,
-    captureGPS,
-    gpsAlert,
+    captureLocation,
+    locationProps,
     isRecording,
     isAudioPaused,
     toggleAudio,

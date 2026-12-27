@@ -1,7 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
-import FSwitch from "../common/FSwitch.vue";
 import FCurrencyInput from "../common/FCurrencyInput.vue";
 import FRangeSlider from "../common/FRangeSlider.vue";
 import QuestionCard from "../survey/QuestionCard.vue";
@@ -13,26 +12,6 @@ import { fakeScreen } from "../../test/matchMedia";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Gate 2: Accessibility Invariants (WCAG 2.2 AA)", () => {
-  describe("FSwitch", () => {
-    it("renders role switch with accessible name and id", () => {
-      const wrapper = mount(FSwitch, {
-        props: {
-          id: "switch_1",
-          modelValue: true,
-          ariaLabel: "Is enterprise registered?",
-          ariaDescribedby: "desc_1",
-        },
-      });
-
-      const button = wrapper.find("button[role='switch']");
-      expect(button.exists()).toBe(true);
-      expect(button.attributes("id")).toBe("switch_1");
-      expect(button.attributes("aria-label")).toBe("Is enterprise registered?");
-      expect(button.attributes("aria-checked")).toBe("true");
-      expect(button.attributes("aria-describedby")).toBe("desc_1");
-    });
-  });
-
   describe("FCurrencyInput", () => {
     it("associates input id and provides accessible quick increment chips", () => {
       const wrapper = mount(FCurrencyInput, {

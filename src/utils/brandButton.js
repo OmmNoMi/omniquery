@@ -1,0 +1,7 @@
+// OmniQuery's own green looks for a frappe-ui Button. The UI is ours, built on frappe-ui: Button
+// brings the focus ring, sizes and icons, and these classes in src/styles/main.css bring the brand
+// colours for light and dark mode (frappe-ui's own green theme fails contrast, see AGENTS.md).
+// Primary is the one main action on a screen or card; soft is a quieter one beside it.
+// test/guards/button_variants.test.js checks their contrast.
+export const primaryButtonProps = { variant: "solid", theme: "gray", class: "button-primary" };
+export const softButtonProps = { variant: "outline", theme: "gray", class: "button-soft" };

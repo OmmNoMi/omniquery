@@ -30,23 +30,21 @@ const MARKERS = /^(?:group|peer)(?:\/[\w-]+)?$/;
 // The dead classes each file has today, by name and count: #145 tracks fixing them (and ROADMAP.md).
 // New code adds none, a class can't be swapped for another one, and a fixed class comes off the list.
 export const DEAD_CLASS_ALLOWLIST = {
-  "src/App.vue": { "shadow-xs": 2 },
-  "src/components/common/FCombobox.vue": { "dark:bg-blue-950/60": 1, "dark:bg-blue-950/90": 1, "shadow-2xs": 1, "shadow-xs": 4, "text-blue-950": 1 },
-  "src/components/common/FCurrencyInput.vue": { "shadow-xs": 1 },
+  "src/App.vue": { "shadow-xs": 1 },
   "src/components/common/FRangeSlider.vue": { "shadow-inner": 1, "shadow-xs": 1 },
-  "src/components/dashboard/FilledFormsModal.vue": { "animate-fade-in": 2, "dark:bg-blue-950": 1, "rounded-3xl": 1, "shadow-2xs": 4, "shadow-xs": 10 },
+  "src/components/dashboard/FilledFormsModal.vue": { "animate-fade-in": 2, "rounded-3xl": 1, "shadow-2xs": 1, "shadow-xs": 3 },
   "src/components/dashboard/ProjectHeaderCard.vue": { "shadow-xs": 1 },
-  "src/components/dashboard/SurveyorDashboard.vue": { "dark:bg-blue-950/30": 1, "dark:bg-blue-950/40": 1, "shadow-2xs": 7, "shadow-xs": 4 },
+  "src/components/dashboard/SurveyorDashboard.vue": { "shadow-2xs": 5, "shadow-xs": 4 },
   "src/components/header/CompactHeader.vue": { "shadow-2xs": 3, "shadow-xs": 4 },
-  "src/components/project/ProjectPage.vue": { "animate-fade-in": 1, "rounded-3xl": 2, "shadow-xs": 3 },
-  "src/components/project/ProjectSurveyList.vue": { "rounded-3xl": 2, "shadow-2xs": 2, "shadow-xs": 1 },
+  "src/components/project/ProjectPage.vue": { "animate-fade-in": 1, "rounded-3xl": 2, "shadow-xs": 2 },
+  "src/components/project/ProjectSurveyList.vue": { "rounded-3xl": 2 },
   "src/components/survey/GroupedQuestionCard.vue": { "shadow-2xs": 5, "shadow-xs": 2 },
-  "src/components/survey/MatrixQuestionCard.vue": { "shadow-2xs": 7, "shadow-xs": 3 },
+  "src/components/survey/MatrixQuestionCard.vue": { "shadow-2xs": 5, "shadow-xs": 2 },
   "src/components/survey/QuestionCard.vue": { "shadow-2xs": 4, "shadow-xs": 1 },
   "src/components/survey/SectionCard.vue": { "pb-safe": 1, "shadow-2xs": 1, "shadow-xs": 1 },
   "src/components/survey/SurveyModeMenu.vue": { "dropdown-content": 1 },
-  "src/views/Catalog.vue": { "shadow-2xs": 2, "shadow-xs": 3 },
-  "src/views/Success.vue": { "shadow-2xs": 1, "shadow-xs": 2 },
+  "src/views/Catalog.vue": { "shadow-2xs": 1, "shadow-xs": 2 },
+  "src/views/Success.vue": { "shadow-2xs": 1, "shadow-xs": 1 },
 };
 
 // Class names in a .vue file's template that `known` doesn't have: ["shadow-xs", ...]
