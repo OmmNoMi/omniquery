@@ -88,6 +88,20 @@ body {
   box-sizing: border-box;
 }
 
+/* Scrolling the page over a selected number box must not change its number. A browser changes it through
+   the box's own up and down arrows, and does nothing once those are not displayed (opacity or
+   appearance: none would only hide them), while the page still scrolls. OmniQuery Settings > Scrolling
+   Changes Numbers gives the browser's behaviour back: the page (omniquery/www/omniquery.html) then
+   carries data-scroll-changes-numbers. survey_table_keys.spec.js checks both in a browser. */
+html:not([data-scroll-changes-numbers]) input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+html:not([data-scroll-changes-numbers]) input[type="number"]::-webkit-inner-spin-button,
+html:not([data-scroll-changes-numbers]) input[type="number"]::-webkit-outer-spin-button {
+  display: none;
+}
+
 /* Our surfaces, each defined here once and used by name in the templates. They sit in the components
    layer, so a template can still add its own padding, hover or layout utilities. Keep colours out of
    the templates: a new look belongs here. test/guards/looks.test.js checks it. */

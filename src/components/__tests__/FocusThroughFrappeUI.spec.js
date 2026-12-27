@@ -296,4 +296,120 @@ describe("focus reaches the element frappe-ui exposes", () => {
     press("ArrowDown");
     expect(focused()).toBe(goatYes);
   });
+
+  describe("a group of rows", () => {
+    const number = (code) => ({ question_code: code, label_en: code, field_type: "Integer" });
+    const rows = [
+      number("q_adults"),
+      { question_code: "q_cow", label_en: "q_cow", field_type: "Single Choice (Radio)", options: ["Yes", "No"] },
+      { question_code: "q_block", label_en: "Block", field_type: "Single Choice (Radio)", options: { Jaipur: ["Amer"] }, parent_question: "q_district" },
+      { question_code: "q_note", label_en: "q_note", field_type: "Text" },
+    ];
+    const mountRows = (questions = rows, responses = {}) => mountHere(GroupedQuestionCard, { group: { group_code: "g_rows", questions }, responses });
+    const control = (code) => wrapper.find(`#qc_${code} input, #qc_${code} [role=radio][tabindex="0"]`).element;
+
+    it("has one Tab stop in every row", () => {
+      mountRows([number("q_adults"), number("q_children"), rows[1], rows[3]]);
+      for (const row of wrapper.findAll("[data-subquestion-code]")) {
+        const stops = row.findAll("input, button").filter((el) => el.element.tabIndex >= 0);
+        expect(stops.length, row.attributes("id")).toBe(1);
+      }
+    });
+
+    it("names each number box and its buttons after their row", () => {
+      mountRows();
+      expect(control("q_adults").getAttribute("aria-labelledby")).toBe("sub_label_q_adults");
+      const labels = wrapper.findAll("#qc_q_adults button").map((b) => b.attributes("aria-label"));
+      expect(labels.every((label) => label.includes("q_adults"))).toBe(true);
+    });
+
+    it("moves between rows of any kind with Up and Down, leaving the number alone", () => {
+      mountRows([rows[0], rows[1], rows[3]]);
+      control("q_adults").focus();
+      press("ArrowUp");
+      expect(focused(), "the first row is the end").toBe(control("q_adults"));
+      for (const code of ["q_cow", "q_note", "q_note"]) {
+        press("ArrowDown");
+        expect(focused()).toBe(control(code));
+      }
+      press("ArrowUp");
+      press("ArrowUp");
+      expect(focused()).toBe(control("q_adults"));
+      expect(wrapper.emitted("update-response")).toBeUndefined();
+    });
+
+    it("moves on with Enter from every row, and Space picks a choice", () => {
+      mountRows([rows[0], rows[1], rows[3]]);
+      for (const code of ["q_adults", "q_cow", "q_note"]) {
+        control(code).focus();
+        press("Enter");
+        expect(wrapper.emitted("next").at(-1)[0].question_code).toBe(code);
+      }
+      expect(wrapper.emitted("update-response")).toBeUndefined();
+      control("q_cow").focus();
+      press(" ");
+      expect(wrapper.emitted("answered")).toEqual([[{ code: "q_cow", value: "Yes" }]]);
+    });
+
+    it("stays in the row while a number is typed or stepped", async () => {
+      mountRows();
+      await wrapper.find("#qc_q_adults input").setValue("12");
+      await wrapper.findAll("#qc_q_adults button")[1].trigger("click");
+      const values = wrapper.emitted("update-response").map(([answer]) => Number(answer.value));
+      expect(values).toEqual(expect.arrayContaining([12, 1]));
+      expect(wrapper.emitted("answered")).toBeUndefined();
+    });
+
+    it("steps a number with Left and Right, as its minus and plus do, and only a number", () => {
+      mountRows([rows[0], rows[3]], { q_adults: 1 });
+      control("q_adults").focus();
+      press("ArrowRight");
+      press("ArrowLeft");
+      expect(wrapper.emitted("update-response")).toEqual([[{ code: "q_adults", value: 2 }], [{ code: "q_adults", value: 0 }]]);
+      expect(wrapper.emitted("answered")).toBeUndefined();
+      expect(focused()).toBe(control("q_adults"));
+      control("q_note").focus();
+      press("ArrowRight");
+      expect(wrapper.emitted("update-response"), "text keeps its cursor keys").toHaveLength(2);
+    });
+
+    it("never steps a number below zero", () => {
+      mountRows([rows[0]], { q_adults: 0 });
+      control("q_adults").focus();
+      press("ArrowLeft");
+      expect(wrapper.emitted("update-response")).toEqual([[{ code: "q_adults", value: 0 }]]);
+    });
+  });
+
+  it("steps a matrix's counts with Left and Right, and leaves its money and text to the cursor", () => {
+    const columns = [{ key: "n", label: "Count", type: "number" }, { key: "rs", label: "Amount", type: "currency" }, { key: "t", label: "Note", type: "text" }];
+    mountHere(MatrixQuestionCard, { question: { question_code: "q_m", label_en: "M", rows: [{ id: "r1", label: "One" }], columns }, modelValue: { r1__n: 1 } });
+    const cell = (col) => wrapper.find(`input[data-cell="0_${col}"]`).element;
+    cell(0).focus();
+    press("ArrowRight");
+    expect(wrapper.emitted("update:modelValue").at(-1)[0].r1__n).toBe(2);
+    press("ArrowLeft");
+    press("ArrowLeft");
+    press("ArrowLeft");
+    expect(wrapper.emitted("update:modelValue").at(-1)[0].r1__n).toBe(0);
+    const sent = wrapper.emitted("update:modelValue").length;
+    for (const col of [1, 2]) {
+      cell(col).focus();
+      press("ArrowRight");
+    }
+    expect(wrapper.emitted("update:modelValue")).toHaveLength(sent);
+  });
+
+  it("gives the years one Tab stop, arrow keys, and Enter to move on", async () => {
+    mountHere(QuestionCard, { question: { question_code: "q_year", label_en: "Year", field_type: "Integer", control_variant: "Year" }, modelValue: "" });
+    const years = wrapper.findAll("[role=radio]");
+    expect(years).toHaveLength(5);
+    expect(years.filter((y) => y.element.tabIndex >= 0)).toHaveLength(1);
+    years[0].element.focus();
+    press("ArrowRight");
+    expect(focused()).toBe(years[1].element);
+    expect(wrapper.emitted("update:modelValue").at(-1)).toEqual([Number(years[1].text())]);
+    press("Enter");
+    expect(wrapper.emitted("next")).toHaveLength(1);
+  });
 });

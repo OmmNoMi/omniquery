@@ -319,6 +319,17 @@ cost real time to learn. Add to it when you learn something new.
 - Route on the client from `history.state` (`src/utils/route.js`), never from the boot globals:
   `initial_survey_id`/`initial_project_id` describe the first page only, and the service
   worker's offline shell boots none, so the path is the fallback.
+- Next in a survey adds a history entry (`sectionRoute`), so the browser's Back returns to the section
+  before; Previous goes back over it. Change section through `goToNextSection`/`goToPreviousSection`
+  in `useSurveyApp`, not `nextSection`/`prevSection` alone. They also put focus on the new section's first
+  question. Those entries set `history.scrollRestoration = "manual"`, or Chrome scrolls back to the old
+  place after the focus lands; happy-dom doesn't, so `survey_sections.spec.js` checks it in a browser.
+- **One Tab stop per row.** In a group or matrix, a row's − and + are `tabindex="-1"` and named after the row;
+  Up/Down move between rows and Enter emits `next`. Keep every row a stop: a phone's number keypad has no
+  Enter, and its next arrow skips `tabindex="-1"`. Emit `answered` only for a finished choice, never per keystroke.
+- **Number boxes and the wheel.** One rule in `main.css` stops scrolling from changing any `type="number"` box, so
+  don't add `@wheel` handlers. OmniQuery Settings > Scrolling Changes Numbers turns it off through
+  `data-scroll-changes-numbers` on `<html>`. Boxes with − and + also step on Left/Right (`stepOfKey` in `numberStep.js`).
 - `frappe.render_template` refuses a template *string* containing `.__` ("Illegal template"),
   which the page has. In tests render it by path instead:
   `frappe.render_template("omniquery/www/omniquery.html", ctx)`.

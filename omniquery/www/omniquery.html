@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ lang | e }}" dir="{{ ('rtl' if is_rtl() else 'ltr') | e }}">
+<html lang="{{ lang | e }}" dir="{{ ('rtl' if is_rtl() else 'ltr') | e }}"{% if scroll_changes_numbers %} data-scroll-changes-numbers{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">

@@ -384,6 +384,7 @@ import { useScreenIsWide } from "../../composables/useScreenIsWide";
 import { splitQuestionNumber } from "../../utils/questionLayout";
 import { useElementSize } from "@vueuse/core";
 import { isAnswered } from "../../utils/responsePayload";
+import { stepOfKey } from "../../utils/numberStep";
 
 const props = defineProps({
   question: {
@@ -678,6 +679,9 @@ function onCellKeydown(e, rIdx, cIdx) {
       }
       moveTo(nextR, nextC);
     }
+  } else if (matrixColumns.value[cIdx].type === "number" && stepOfKey(e)) {
+    e.preventDefault();
+    stepCellValue(matrixRows.value[rIdx].id, matrixColumns.value[cIdx].key, stepOfKey(e));
   }
 }
 

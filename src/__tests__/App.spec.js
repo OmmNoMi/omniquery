@@ -46,6 +46,19 @@ const schemas = {
       { question_code: "q_village", section_code: "s1", field_type: "Data", label_en: "Village", is_mandatory: 1 },
     ],
   },
+  // three sections, the first with a required question, to move between
+  "OQS-SECTIONS": {
+    template_name: "OQS-SECTIONS",
+    title: "Village Profile",
+    project: "P-1",
+    sections: [{ section_code: "s1", section_title: "People" }, { section_code: "s2", section_title: "Work" }, { section_code: "s3", section_title: "Money" }],
+    questions: [
+      { question_code: "q_person", section_code: "s1", field_type: "Data", label_en: "Person", is_mandatory: 1 },
+      { question_code: "q_job", section_code: "s2", field_type: "Data", label_en: "Job" },
+      { question_code: "q_farm", section_code: "s2", field_type: "Data", label_en: "Farm" },
+      { question_code: "q_income", section_code: "s3", field_type: "Data", label_en: "Income" },
+    ],
+  },
   "OQS-ONE-BY-ONE": {
     template_name: "OQS-ONE-BY-ONE",
     title: "Household Roster",
@@ -204,30 +217,39 @@ function shownView() {
 // history.back() does nothing: record each entry the app pushes or replaces, and go Back as a
 // browser does, to the entry before, with the URL and state the app gave it
 let entries = [];
+let shown = 0;
 const { pushState, replaceState } = window.history;
 function recordHistory() {
   vi.spyOn(window.history, "pushState").mockImplementation((state, _title, url) => {
     pushState.call(window.history, state, "", url);
-    entries.push({ state: structuredClone(state), url: window.location.pathname });
+    entries.splice(++shown, Infinity, { state: structuredClone(state), url: window.location.pathname });
   });
   vi.spyOn(window.history, "replaceState").mockImplementation((state, _title, url) => {
     replaceState.call(window.history, state, "", url);
-    entries[entries.length - 1] = { state: structuredClone(state), url: window.location.pathname };
+    entries[shown] = { state: structuredClone(state), url: window.location.pathname };
   });
+  // the app's own moves land later, as a browser's do
+  vi.spyOn(window.history, "go").mockImplementation((by) => void setTimeout(() => travel(by)));
+  vi.spyOn(window.history, "back").mockImplementation(() => void setTimeout(() => travel(-1)));
 }
-async function goBack() {
-  entries.pop();
-  const { state, url } = entries[entries.length - 1];
+function travel(by) {
+  shown += by;
+  const { state, url } = entries[shown];
   replaceState.call(window.history, state, "", url);
   // happy-dom's PopStateEvent is a plain Event that drops `state`; a browser's carries the entry's
   window.dispatchEvent(Object.defineProperty(new Event("popstate"), "state", { value: state }));
+}
+async function goBack(by = -1) {
+  travel(by);
   await settle();
 }
+const goForward = () => goBack(1);
 
 // A deep link as the portal page boots it: the path, plus the IDs omniquery.py resolved from it
 function openLink(path, boot = {}) {
   replaceState.call(window.history, null, "", path);
   entries = [{ state: null, url: path }];
+  shown = 0;
   window.frappe = { user: "surveyor@ommnomi.test", initial_project_id: "", initial_survey_id: "", ...boot };
 }
 
@@ -345,7 +367,7 @@ describe("a survey left before the server answers stays closed", () => {
     expect(surveyShown(), "the copy on the device shows at once").toBe(true);
     await leave();
     await settle();
-    const visited = entries.length;
+    const visited = shown;
     expect(shownView()).toBe(page);
 
     await lateAnswer();
@@ -353,7 +375,7 @@ describe("a survey left before the server answers stays closed", () => {
     expect(wrapper.vm.s.activeTemplate).toBeNull();
     expect(wrapper.vm.s.loadingSurveyId).toBe("");
     expect(window.history.state).toEqual(route);
-    expect(entries.length, "no entry for the survey that was left").toBe(visited);
+    expect(shown, "no entry for the survey that was left").toBe(visited);
     expect(notDownloadedToasts()).toBe(toasts);
   });
 
@@ -590,6 +612,162 @@ describe("an opened survey starts at the top, with focus where the work is (#20)
     await wrapper.vm.s.selectSurvey("OQS-INTAKE", { draftId: "OQS-DRAFT-1" });
     await vi.waitFor(() => expect(cardHasFocus("q_village")).toBe(true));
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+  });
+});
+
+describe("moving between a survey's sections", () => {
+  let wrapper;
+  const heading = () => document.getElementById("section_heading")?.textContent.trim();
+  const press = (label) => {
+    const button = Array.from(document.body.querySelectorAll("main button")).find((b) => b.textContent.trim() === label);
+    button.focus();
+    button.click();
+  };
+  const move = async (label) => {
+    press(label);
+    await settle();
+  };
+  const focusIsIn = (code) => expect(document.getElementById("qc_" + code)?.contains(document.activeElement), `focus on ${code}, not ${document.activeElement.outerHTML.slice(0, 80)}`).toBe(true);
+  const s = () => wrapper.vm.s;
+
+  beforeEach(async () => {
+    bootstrap = assigned;
+    useTranslation().setLanguage("en");
+    await db.templates.clear();
+    await db.responses.clear();
+    window.scrollTo = vi.fn();
+    recordHistory();
+    openLink("/omniquery/project/P-1", { initial_project_id: "P-1" });
+    wrapper = mount(App, { attachTo: document.body });
+    await settle();
+    await s().selectSurvey("OQS-SECTIONS", { startNew: true });
+    await settle();
+    s().setResponse("q_person", "Asha");
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+    document.body.innerHTML = "";
+    delete window.frappe;
+    vi.restoreAllMocks();
+  });
+
+  it("Next and Previous put focus on the section's first question, at the top of the page", async () => {
+    await move("Next");
+    expect(heading()).toBe("Work");
+    focusIsIn("q_job");
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, left: 0, behavior: "instant" });
+    await move("Next");
+    focusIsIn("q_income");
+    await move("Previous");
+    expect(heading()).toBe("Work");
+    focusIsIn("q_job");
+  });
+
+  it("Back goes to the section before with its answers kept, and leaves only from the first", async () => {
+    await move("Next");
+    s().setResponse("q_job", "Tailor");
+    await move("Next");
+    expect(heading()).toBe("Money");
+
+    await goBack();
+    expect(heading()).toBe("Work");
+    focusIsIn("q_job");
+    expect(s().responses).toMatchObject({ q_person: "Asha", q_job: "Tailor" });
+    await goBack();
+    expect(heading()).toBe("People");
+    focusIsIn("q_person");
+    await goForward();
+    expect(heading(), "Forward").toBe("Work");
+    await goBack();
+    await goBack();
+    expect(shownView()).toBe("Village Water");
+  });
+
+  it("Previous uses up the entry Next made, so Back never goes to a later section", async () => {
+    await move("Next");
+    await move("Next");
+    await move("Previous");
+    await goBack();
+    expect(heading()).toBe("People");
+    await goBack();
+    expect(shownView()).toBe("Village Water");
+  });
+
+  it("Forward does not pass a required question emptied since", async () => {
+    await move("Next");
+    await goBack();
+    s().setResponse("q_person", "");
+    await goForward();
+    await vi.waitFor(() => focusIsIn("q_person"));
+    expect(heading()).toBe("People");
+    expect(s().validationErrors.q_person).toBeTruthy();
+  });
+
+  it("a Next that is refused adds no entry", async () => {
+    s().setResponse("q_person", "");
+    const before = shown;
+    await move("Next");
+    expect(heading()).toBe("People");
+    expect(shown).toBe(before);
+  });
+
+  it("Back from the page after the survey returns to the section it was left in", async () => {
+    await move("Next");
+    await s().goHome();
+    await settle();
+    await goBack();
+    await vi.waitFor(() => expect(heading()).toBe("Work"));
+    expect(s().responses.q_person).toBe("Asha");
+    await goBack();
+    expect(heading()).toBe("People");
+  });
+
+  it("Back returns to the interview that was left, not a newer draft of the same survey", async () => {
+    await move("Next");
+    await s().goHome();
+    await settle();
+    const [left] = await db.responses.where("template_name").equals("OQS-SECTIONS").toArray();
+    await db.responses.put({ ...left, response_uid: "newer-draft", responses: { q_person: "Bina" }, updated_at: "2099-01-01T00:00:00Z" });
+    await goBack();
+    await vi.waitFor(() => expect(heading()).toBe("Work"));
+    expect(s().responses.q_person).toBe("Asha");
+  });
+
+  it("a page reloaded partway keeps its section, and Back still works", async () => {
+    await move("Next");
+    await s().goHome(); // saves the draft
+    await settle();
+    await goBack();
+    wrapper.unmount();
+    window.frappe = { user: "surveyor@ommnomi.test", initial_survey_id: "OQS-SECTIONS" };
+    wrapper = mount(App, { attachTo: document.body });
+    await vi.waitFor(() => expect(heading()).toBe("Work"));
+    await goBack();
+    await vi.waitFor(() => expect(heading()).toBe("People"));
+  });
+
+  it("Back from the success screen leaves the survey, and the next one opens on its questions", async () => {
+    await move("Next");
+    await move("Next");
+    await s().submitForm();
+    await settle();
+    expect(s().isSubmitted).toBe(true);
+    await goBack();
+    expect(shownView()).toBe("Village Water");
+    await s().selectSurvey("OQS-SECTIONS", { startNew: true });
+    await settle();
+    expect(heading()).toBe("People");
+  });
+
+  it("in focus mode Back shows the section before, still one question at a time", async () => {
+    s().isFocusMode = true;
+    s().onFocusModeFinishSection();
+    await settle();
+    expect(s().activeSectionIndex).toBe(1);
+    await goBack();
+    expect(s().activeSectionIndex).toBe(0);
+    expect(s().isFocusMode).toBe(true);
+    expect(document.activeElement.closest("[role=dialog]"), "focus stays in the dialog").toBeTruthy();
   });
 });
 
