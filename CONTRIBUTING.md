@@ -114,6 +114,7 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 3. Fill out the provided [Pull Request Template](.github/PULL_REQUEST_TEMPLATE.md).
 4. Ensure all GitHub Actions CI checks pass.
 5. A maintainer will review your code promptly.
+6. Every PR is retested on the local bench as the affected persona before merge. If the retest fails, the PR stays open and is not merged into `develop`. The full fix → PR → retest → merge loop is in [AGENTS.md](AGENTS.md).
 
 Thank you for helping build next-generation offline data collection tooling!
 

@@ -1,6 +1,6 @@
 import { ref, computed } from "vue";
 import { call } from "frappe-ui";
-import { db, audioRecordingsFor, NOT_SYNCED } from "../services/db";
+import { db, audioRecordingsFor, mine, NOT_SYNCED } from "../services/db";
 import { isAnswered, responseItems } from "../utils/responsePayload";
 import { PHONE_ERROR, isPhoneQuestion, isValidMobile } from "../utils/phone";
 import { comparisonError } from "../utils/answerComparison";
@@ -87,7 +87,7 @@ export function useSurvey() {
 
   async function loadActiveDrafts() {
     try {
-      const drafts = await db.responses.where("status").equals("Draft").toArray();
+      const drafts = await db.responses.where("status").equals("Draft").filter(mine).toArray();
       // Sort drafts descending by most recently updated
       drafts.sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0));
       allDrafts.value = drafts;
@@ -307,13 +307,14 @@ export function useSurvey() {
       try {
         let draft = null;
         if (targetDraftId) {
-          draft = await db.responses.get(targetDraftId);
+          const target = await db.responses.get(targetDraftId);
+          if (target && mine(target)) draft = target;
         } else {
           // Retrieve most recent draft for this template
           const matchingDrafts = await db.responses
             .where("template_name")
             .equals(surveyId)
-            .and((d) => d.status === "Draft")
+            .and((d) => mine(d) && d.status === "Draft")
             .toArray();
 
           if (matchingDrafts && matchingDrafts.length > 0) {
@@ -390,7 +391,7 @@ export function useSurvey() {
         : await db.responses
             .where("template_name")
             .equals(surveyId)
-            .and((d) => d.status === "Draft")
+            .and((d) => mine(d) && d.status === "Draft")
             .primaryKeys();
       await db.responses.bulkDelete(draftIds);
       // a draft's recordings go with it, or they would wait to upload for a response that never comes

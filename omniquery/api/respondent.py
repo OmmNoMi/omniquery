@@ -20,7 +20,7 @@ def get_manifest(district=None, block=None, respondent_type=None):
 	if respondent_type:
 		filters["respondent_type"] = respondent_type
 
-	respondents = frappe.get_all(
+	respondents = frappe.get_list(
 		"OmniQuery Respondent",
 		filters=filters,
 		fields=[
@@ -69,7 +69,6 @@ def register_respondent(payload):
 	if payload.get("id_number"):
 		doc.id_number_encrypted = payload.get("id_number")
 
-	doc.insert(ignore_permissions=True)
-	frappe.db.commit()
+	doc.insert()
 
 	return {"name": doc.name, "respondent_uid": doc.respondent_uid, "phone_hash": doc.phone_hash}

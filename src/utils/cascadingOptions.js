@@ -68,21 +68,31 @@ function optionValue(option) {
   return typeof option === "object" && option !== null ? (option.value ?? option.label) : option;
 }
 
-// [{ value, label, compiled }]. The value is the option as authored, so a stored answer (and the
-// parent answer a dependent question is keyed by) is the same in every language. label is the
+// [{ value, label, compiled, translations? }]. The value is the option as authored, so a stored answer
+// (and the parent answer a dependent question is keyed by) is the same in every language. label is the
 // authored text and compiled its options_translated entry, which is in the language of whoever
-// submitted the template; show a choice with getOptionLabel from useTranslation, which picks
+// submitted the template; translations is { [language]: text } from options_translations, for each
+// language the survey offers. Show a choice with getOptionLabel from useTranslation, which picks
 // between them for the surveyor's language (#165).
 export function choiceOptions(question, parentValue) {
   const raw = optionsForParent(question.options, parentValue);
   const translated = optionsForParent(question.options_translated, parentValue);
+  const perLanguage = Object.entries(question.options_translations || {}).map(([language, options]) => [
+    language,
+    optionsForParent(options, parentValue),
+  ]);
   return raw.map((option, index) => {
     const value = optionValue(option);
     if (typeof option === "object" && option !== null) {
       return { value, label: String(option.label || value), compiled: "" };
     }
     const compiled = translated[index];
-    return { value, label: String(value), compiled: typeof compiled === "string" ? compiled : "" };
+    const translations = Object.fromEntries(
+      perLanguage.filter(([, options]) => typeof options[index] === "string").map(([language, options]) => [language, options[index]])
+    );
+    const choice = { value, label: String(value), compiled: typeof compiled === "string" ? compiled : "" };
+    // a schema compiled before a survey named its own languages has no options_translations
+    return Object.keys(translations).length ? { ...choice, translations } : choice;
   });
 }
 

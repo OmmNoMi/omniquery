@@ -35,6 +35,10 @@ class TestLegacyPayloadAdapter(FrappeTestCase):
 		frappe.set_user("Administrator")
 		cls.outsider = frappe.get_doc({"doctype": "User", "email": f"{PREFIX.lower()}@example.com",
 			"first_name": PREFIX, "user_type": "Website User", "send_welcome_email": 0}).insert(ignore_permissions=True).name
+		reader = frappe.get_doc({"doctype": "User", "email": f"{PREFIX.lower()}-reader@example.com",
+			"first_name": f"{PREFIX} Reader", "send_welcome_email": 0}).insert(ignore_permissions=True)
+		reader.add_roles("OmniQuery Admin")
+		cls.reader = reader.name
 		cls.surveyor = frappe.get_doc({"doctype": "OmniQuery Surveyor", "surveyor_name": PREFIX,
 			"user": cls.outsider, "status": "Active"}).insert(ignore_permissions=True).name
 		project = frappe.get_doc({"doctype": "OmniQuery Project", "project_name": PREFIX,
@@ -56,7 +60,7 @@ class TestLegacyPayloadAdapter(FrappeTestCase):
 			("OmniQuery Template", {"name": cls.template}),
 			("OmniQuery Project", {"project_name": PREFIX}),
 			("OmniQuery Surveyor", {"name": cls.surveyor}),
-			("User", {"name": cls.outsider}),
+			("User", {"name": ["in", [cls.outsider, cls.reader]]}),
 		])
 		frappe.db.commit()
 		super().tearDownClass()
@@ -101,7 +105,7 @@ class TestLegacyPayloadAdapter(FrappeTestCase):
 	def test_replay_needs_write_access(self):
 		# a fresh load, as Desk's run_doc_method does: the inserted object keeps ignore_permissions set
 		audit = frappe.get_doc("OmniQuery Sync Audit Log", self.failed_audit(f"{PREFIX}-PERM").name)
-		frappe.set_user(self.outsider)
+		frappe.set_user(self.reader)
 		self.assertTrue(frappe.has_permission("OmniQuery Sync Audit Log", "read", audit))
 		self.assertRaises(frappe.PermissionError, audit.replay)
 		frappe.set_user("Administrator")

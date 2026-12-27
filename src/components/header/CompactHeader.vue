@@ -254,7 +254,7 @@ defineProps({
 });
 
 const emit = defineEmits(["exit", "home", "open-wal", "cycle-text-size", "set-text-size", "toggle-audio"]);
-const { __, currentLang, setLanguage } = useTranslation();
+const { __, currentLang, supportedLanguages, setLanguage } = useTranslation();
 
 const showConfigModal = ref(false);
 const avatarRef = ref(null);
@@ -307,10 +307,8 @@ const preferenceRows = computed(() => [
     icon: Globe,
     value: currentLang.value,
     set: setLanguage,
-    buttons: [
-      { label: "English", value: "en" },
-      { label: "हिन्दी", value: "hi" },
-    ],
+    // the open survey's languages, each in its own script
+    buttons: supportedLanguages.value.map((language) => ({ label: language.label, value: language.code })),
   },
   {
     id: "oq_settings_text_size",

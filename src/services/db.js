@@ -1,4 +1,5 @@
 import Dexie from "dexie";
+import { deviceUser } from "../composables/useSession";
 
 export const db = new Dexie("OmniQueryDB_v2");
 
@@ -47,11 +48,32 @@ db.version(4)
       })
   );
 
-// A response keeps the created_at of its first save. The draft save and the submit both write the
-// whole row with put(), which Dexie runs through this hook when the row exists (#34).
-db.responses.hook("updating", (mods, key, row) => {
-  if ("created_at" in mods && row.created_at) return { created_at: row.created_at };
-});
+// Surveyors share phones, so every interview, queued submission and recording names its owner, the user
+// who saved it first. It is no index, so it needs no new version. A Guest's row, or one from before rows
+// had an owner, goes to the first signed-in user who saves it; nobody else's row changes hands.
+const hasOwner = (row) => !!row.owner && row.owner !== "Guest";
+const ownerOf = (row) => (hasOwner(row) ? row.owner : deviceUser() || row.owner);
+
+// Whose interview this is, for the submission and recordings that belong to it: they go with their
+// interview even when someone else signed in before it was finished. Undefined when it was never saved.
+export const interviewOwner = async (responseUid) => (await db.responses.get(responseUid))?.owner;
+
+// Whether a row is the current user's to see and send. Every list of these tables is filtered with it
+// (test/guards/shared_device.test.js).
+export const mine = (row) => !hasOwner(row) || row.owner === deviceUser();
+
+for (const table of [db.responses, db.wal, db.audio_recordings]) {
+  table.hook("creating", (key, row) => {
+    const owner = ownerOf(row);
+    if (owner) row.owner = owner;
+  });
+  // The draft save and the submit both write the whole row with put(), which Dexie runs through this
+  // hook when the row exists. The row keeps its owner and the created_at of its first save (#34).
+  table.hook("updating", (mods, key, row) => ({
+    owner: ownerOf(row),
+    ...("created_at" in mods && row.created_at ? { created_at: row.created_at } : {}),
+  }));
+}
 
 // A response's recordings. The first is keyed by the response's ID. A draft left mid-recording and
 // recorded again after resuming adds parts keyed "<ID>~2", "<ID>~3", each naming its response (#37)

@@ -21,7 +21,7 @@ yarn test
 
 # 3. Run Frappe backend test suite if bench environment is present
 if command -v bench >/dev/null 2>&1; then
-    SITE_NAME="${FRAPPE_SITE:-ommnomi.local}"
+    SITE_NAME="${FRAPPE_SITE:-omniquery-test.localhost}"
     if [ -d "../../sites/$SITE_NAME" ]; then
         echo "[3/3] Running Frappe backend unit specs on $SITE_NAME..."
         (cd ../.. && bench --site "$SITE_NAME" run-tests --app omniquery)

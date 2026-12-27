@@ -6,6 +6,14 @@
 
 <!-- Link related issues here (e.g. Closes #123, Fixes #456). -->
 
+## Retest Plan
+
+<!-- Who to log in as, which screens to open, and what should now happen. The PR is retested on the local bench at desktop and 375px before merge (see AGENTS.md). -->
+
+- **Persona:**
+- **Screens / steps:**
+- **Expected:**
+
 ## Type of Change
 
 - [ ] 🐛 Bug fix (non-breaking change fixing an issue)
@@ -22,6 +30,7 @@
 - [ ] **Function Length**: Functions are modular and adhere to $\le 10$ executable lines.
 - [ ] **Accessibility (WCAG 2.2 AA)**: Interactive composite controls implement roving tabindex (`role="radiogroup"`, `role="radio"`) and theme-consistent focus indicators.
 - [ ] **Offline Durability**: PWA state writes to IndexedDB WAL before attempting network operations.
+- [ ] **Test First**: The new test failed for the reason in the issue before the fix, and passes after it.
 - [ ] **Test Coverage**: Automated unit test cases added/updated under `omniquery/tests/`.
 - [ ] **Teardown**: Any test records created are cleaned up in `tearDown()` or `finally:` block.
 - [ ] **Formatting**: Ran `pre-commit run --all-files` (`ruff check`, `ruff format`, `prettier`).

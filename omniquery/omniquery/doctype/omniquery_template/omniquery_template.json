@@ -28,7 +28,9 @@
   "questions_tab",
   "questions",
   "compiled_tab",
-  "compiled_schema_json"
+  "compiled_schema_json",
+  "languages_tab",
+  "supported_languages"
  ],
  "fields": [
   {
@@ -183,6 +185,17 @@
    "fieldtype": "Select",
    "label": "Presentation Mode",
    "options": "Standard Section\nOne-by-One Focus Popup\nFlexible"
+  },
+  {
+   "fieldname": "languages_tab",
+   "fieldtype": "Tab Break",
+   "label": "Languages"
+  },
+  {
+   "fieldname": "supported_languages",
+   "fieldtype": "Table",
+   "label": "Active Survey Languages",
+   "options": "OmniQuery Supported Language"
   }
  ],
  "index_web_pages_for_search": 0,

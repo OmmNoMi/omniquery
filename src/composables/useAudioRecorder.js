@@ -1,5 +1,5 @@
 import { ref, computed } from "vue";
-import { db, audioRecordingsFor, recordingKey } from "../services/db";
+import { db, audioRecordingsFor, interviewOwner, recordingKey } from "../services/db";
 
 // One recorder for the whole app. `state` is the only source of truth; the header, the session and
 // the microphone alert all read from it (#37):
@@ -179,6 +179,7 @@ export function useAudioRecorder() {
       size: b.size,
       status: "pending",
       created_at: new Date().toISOString(),
+      owner: await interviewOwner(responseUid),
     };
     await db.audio_recordings.put(record);
     return record;

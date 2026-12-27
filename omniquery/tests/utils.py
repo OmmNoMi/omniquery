@@ -8,11 +8,31 @@ def delete_test_docs(specs):
 	made it, not surface later as an orphan row nobody can trace.
 	"""
 	for doctype, filters in specs:
+		filters = _without_empty_matches(filters)
+		if filters is None:
+			continue
 		for name in frappe.get_all(doctype, filters=filters, pluck="name"):
 			doc = frappe.get_doc(doctype, name)
 			if doc.docstatus == 1:
 				doc.cancel()
 			frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
+
+
+def _without_empty_matches(filters):
+	"""Frappe reads "" in an "in" list as "or the field is empty": ["in", [""]], the usual stand-in for a
+	list that found nothing, matches every row without a value. On 9 Dec 2026 one reached every Platform
+	question on the shared site. Drop "" from an "in" list; when nothing is left, the spec matches nothing
+	and returns None."""
+	kept = {}
+	for field, condition in filters.items():
+		if isinstance(condition, list | tuple) and len(condition) == 2 and condition[0] == "in":
+			values = condition[1] if isinstance(condition[1], list | tuple) else [condition[1]]
+			values = [value for value in values if value not in ("", None)]
+			if not values:
+				return None
+			condition = ["in", values]
+		kept[field] = condition
+	return kept
 
 
 def sync_records_of(template):

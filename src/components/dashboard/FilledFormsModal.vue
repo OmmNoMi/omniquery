@@ -71,6 +71,13 @@
         </Button>
       </div>
 
+      <p
+        v-if="keptForOthers"
+        class="px-4 py-2.5 sm:px-6 bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-medium shrink-0"
+      >
+        {{ keptForOthersText }}
+      </p>
+
       <!-- 3. Clean, Single-Row Toolbar (No Duplicate Badges, Compact Export Dropdown) -->
       <div class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 sm:px-6 shrink-0 flex items-center justify-between gap-3 flex-wrap">
         <!-- Filter chips wrap onto a second line on a phone: a hidden-scrollbar strip gave no sign
@@ -431,8 +438,9 @@ import { X, Zap, ChevronDown, Trash2, FileText, Calendar, Check, Copy } from "lu
 import JSZip from "jszip";
 import { useTranslation } from "../../composables/useTranslation";
 import { useWAL } from "../../composables/useWAL";
+import { csvCell } from "../../utils/csv";
 import { resolveResponseTitle } from "../../utils/responseTitle";
-import { db, audioRecordingsFor, compactLocalStorage } from "../../services/db";
+import { db, audioRecordingsFor, compactLocalStorage, mine } from "../../services/db";
 
 const props = defineProps({
   isOpen: {
@@ -468,6 +476,12 @@ function recordCountText(count) {
 }
 
 const responsesList = ref([]);
+const keptForOthers = ref(0);
+const keptForOthersText = computed(() =>
+  keptForOthers.value === 1
+    ? __("1 unfinished or unsent record from another account is kept on this device. Sign in with that account to see or send it.")
+    : __("{0} unfinished or unsent records from another account are kept on this device. Sign in with that account to see or send them.", [keptForOthers.value])
+);
 const activeFilter = ref("all");
 const copiedCode = ref("");
 const copiedJsonId = ref("");
@@ -480,11 +494,16 @@ const selectedInspectResponse = ref(null);
 
 async function loadResponses() {
   try {
-    // 1. Fetch all records from db.responses
-    const localResponses = await db.responses.toArray();
+    // 1. This user's records from db.responses
+    const localResponses = await db.responses.filter(mine).toArray();
 
-    // 2. Fetch all records from db.wal
-    const walEntries = await db.wal.toArray();
+    // 2. This user's records from db.wal
+    const walEntries = await db.wal.filter(mine).toArray();
+
+    // drafts and unsent submissions of whoever else uses this device: counted, never shown
+    keptForOthers.value =
+      (await db.responses.where("status").equals("Draft").filter((r) => !mine(r)).count()) +
+      (await db.wal.filter((entry) => !mine(entry)).count());
 
     // Map existing response_uids to prevent duplicates and enrich details
     const responseMap = new Map();
@@ -808,8 +827,8 @@ function copyResponseJson(resp) {
 }
 
 async function generateFullBackupPayload() {
-  const allWal = await db.wal.toArray().catch(() => []);
-  const allResp = await db.responses.toArray().catch(() => []);
+  const allWal = await db.wal.filter(mine).toArray().catch(() => []);
+  const allResp = await db.responses.filter(mine).toArray().catch(() => []);
   return {
     backup_version: "2.0",
     exported_at: new Date().toISOString(),
@@ -834,12 +853,12 @@ function generateCsvString() {
   for (const r of responsesList.value) {
     rows.push([
       `"${r.response_uid}"`,
-      `"${(r.template_title || r.template_name || '').replace(/"/g, '""')}"`,
+      csvCell(r.template_title || r.template_name),
       `"${r.status || 'Submitted'}"`,
       r.synced ? "Yes" : "No",
       r.is_in_queue ? "Yes" : "No",
       `"${r.updated_at || r.created_at || ''}"`,
-      `"${(r.respondentName || '').replace(/"/g, '""')}"`,
+      csvCell(r.respondentName),
       r.answerCount || 0,
       `"${JSON.stringify(r.responses || {}).replace(/"/g, '""')}"`,
     ]);
@@ -933,7 +952,7 @@ async function exportToZip() {
 
     // 4b. Media folder for recorded audio blobs
     try {
-      const audioRecords = await db.audio_recordings.toArray();
+      const audioRecords = await db.audio_recordings.filter(mine).toArray();
       if (audioRecords.length > 0) {
         const mediaFolder = zip.folder("media");
         for (const rec of audioRecords) {
