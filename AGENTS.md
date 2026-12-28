@@ -16,6 +16,17 @@ cost real time to learn. Add to it when you learn something new.
   needs `has_permission` in `add_to_apps_screen`. Both use `DESK_APP_ROLES` from `permissions.py`.
 - The Desktop Icon `link_to` is a Dynamic Link to the Workspace Sidebar archive. A fresh site has
   no archive row, so save it with `flags.ignore_links`, as Frappe does for its own icons.
+- There are two icons, and Frappe allows each name once. "OmniQuery" (`desktop_icon/omniquery.json`)
+  is the surveyor's and opens the PWA. "OmniQuery Office" (`desktop_icon/omniquery_office.json`)
+  is for `DESK_APP_ROLES` and opens the Desk app. Edit the JSON files: `ensure_desktop_icons()`
+  imports both on every migrate. It forces the import because Frappe skips a file older than the
+  site's row.
+- Two fields of the surveyor's icon look odd but are needed. A `Link` icon shows only to someone
+  with a visible sidebar, and Frappe finds that sidebar through `link_to` (the workspace's module),
+  so `link_to` stays "OmniQuery" even though `link_type` External makes the icon open `link`.
+- Frappe has two Desktop pages (Desktop Settings > Desktop Page). "Desktop Icons" shows these icons.
+  "Apps", the default, ignores them and shows one entry per app from the first `add_to_apps_screen`
+  hook, so a surveyor sees no OmniQuery there.
 
 ## frappe-ui components and the browser
 

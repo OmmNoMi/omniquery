@@ -1,7 +1,7 @@
 {
  "app": "omniquery",
  "bg_color": "blue",
- "creation": "2026-11-13 14:19:53.312958",
+ "creation": "2026-12-28 12:00:00.000000",
  "docstatus": 0,
  "doctype": "Desktop Icon",
  "hidden": 0,
@@ -9,29 +9,18 @@
  "icon_type": "Link",
  "idx": 0,
  "label": "OmniQuery",
+ "link": "/omniquery",
  "link_to": "OmniQuery",
- "link_type": "Workspace Sidebar",
+ "link_type": "External",
  "logo_url": "/assets/omniquery/icons/desktop_icons/solid/omniquery.svg?v=oq_v1",
- "modified": "2026-11-13 14:19:53.312958",
+ "modified": "2026-12-28 21:00:00.000000",
  "modified_by": "Administrator",
  "name": "OmniQuery",
  "owner": "Administrator",
  "restrict_removal": 0,
  "roles": [
   {
-   "role": "System Manager"
-  },
-  {
-   "role": "OmniQuery Admin"
-  },
-  {
-   "role": "OmniQuery Manager"
-  },
-  {
-   "role": "OmniQuery Analyst"
-  },
-  {
-   "role": "OmniQuery Viewer"
+   "role": "OmniQuery User"
   }
  ],
  "standard": 1

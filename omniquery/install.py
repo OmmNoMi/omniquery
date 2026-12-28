@@ -1,5 +1,7 @@
 import json
 import frappe
+from frappe.modules.import_file import import_file_by_path
+from frappe.modules.utils import get_app_level_files
 
 from omniquery.permissions import DESK_APP_ROLES
 
@@ -11,7 +13,7 @@ def after_migrate():
 	# The sidebar itself is the module file omniquery/sidebar/omniquery, which migrate imports.
 	ensure_number_cards()
 	ensure_workspace()
-	ensure_desktop_icon()
+	ensure_desktop_icons()
 	ensure_default_surveyor()
 	ensure_response_workflow()
 	sync_app_fixtures()
@@ -58,35 +60,17 @@ def sync_app_fixtures():
 		frappe.log_error("OmniQuery Fixture Sync Error", str(e))
 
 
-def get_icon_payload():
-	return {
-		"doctype": "Desktop Icon",
-		"name": "OmniQuery",
-		"label": "OmniQuery",
-		"icon_type": "Link",
-		"link_type": "Workspace Sidebar",
-		"link_to": "OmniQuery",
-		"app": "omniquery",
-		"icon": "clipboard-list",
-		"logo_url": "/assets/omniquery/icons/desktop_icons/solid/omniquery.svg?v=oq_v1",
-		"bg_color": "blue",
-		"standard": 1,
-		"hidden": 0,
-		"restrict_removal": 0,
-		"roles": [{"role": role} for role in DESK_APP_ROLES],
-	}
+def ensure_desktop_icons():
+	"""Load both shipped icons: "OmniQuery" opens the PWA, "OmniQuery Office" the Desk app.
 
-
-def ensure_desktop_icon():
+	Frappe's own import skips a file older than the site's row. Sites from before the rename hold
+	the office icon as "OmniQuery" with a newer date, so force it. The import skips link checks,
+	which `link_to` needs: it points at the retired Workspace Sidebar archive.
+	"""
 	if not frappe.db.exists("DocType", "Desktop Icon"):
 		return
-	existing = frappe.db.exists("Desktop Icon", "OmniQuery")
-	doc = frappe.get_doc("Desktop Icon", "OmniQuery") if existing else frappe.new_doc("Desktop Icon")
-	doc.update(get_icon_payload())
-	# link_to is a Dynamic Link to the retired Workspace Sidebar archive, which a fresh site no
-	# longer has; Frappe seeds its own icons with ignore_links for the same reason.
-	doc.flags.ignore_links = True
-	doc.save(ignore_permissions=True) if existing else doc.insert(ignore_permissions=True)
+	for path in get_app_level_files("desktop_icon", "omniquery"):
+		import_file_by_path(path, force=True, ignore_version=True)
 
 
 def ensure_number_cards():
