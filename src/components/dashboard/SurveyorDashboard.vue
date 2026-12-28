@@ -155,7 +155,7 @@ const props = defineProps({
 
 defineEmits(["resume-draft", "open-filtered-forms"]);
 
-const { __ } = useTranslation();
+const { __, dateLocale } = useTranslation();
 
 const dailyTarget = ref(null);
 const serverTodayCount = ref(0);
@@ -170,7 +170,7 @@ const { isManager, isSurveyor } = useUserRoles(() => props.userRoles);
 
 const formattedToday = computed(() => {
   const d = new Date();
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(dateLocale.value, {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -320,7 +320,7 @@ function formatRelativeTime(isoStr) {
     if (mins < 60) return __("{0} min ago", [mins]);
     const hours = Math.floor(mins / 60);
     if (hours < 24) return __("{0} h ago", [hours]);
-    return new Date(isoStr).toLocaleDateString();
+    return new Date(isoStr).toLocaleDateString(dateLocale.value);
   } catch (e) {
     return __("recently");
   }

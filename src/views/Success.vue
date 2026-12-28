@@ -65,12 +65,12 @@
         />
       </div>
 
-      <div v-if="s.activeTemplate" class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+      <div v-if="s.activeTemplate" class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
         <span class="truncate pr-2 flex items-center gap-1">
-          <ClipboardList class="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <ClipboardList class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
           <span class="truncate">{{ s.activeTemplate.title || s.activeTemplate.name }}</span>
         </span>
-        <span class="shrink-0 font-mono">{{ s.submittedTimestamp || 'Just now' }}</span>
+        <span class="shrink-0 font-mono">{{ s.submittedTimestamp || __('just now') }}</span>
       </div>
     </div>
 

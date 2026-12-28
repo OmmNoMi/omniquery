@@ -18,7 +18,7 @@
       >
         <!-- One line: the first choice, then how many more -->
         <span class="flex items-center gap-2 min-w-0" :class="{ 'pr-8': canClear }">
-          <span v-if="displayLabel" class="truncate font-semibold">{{ displayLabel }}</span>
+          <span v-if="displayLabel" v-bind="surveyTextAttrs" class="truncate font-semibold">{{ displayLabel }}</span>
           <span v-else class="truncate font-medium text-ink-gray-6">
             {{ placeholder || (multiple ? __('Select options...') : __('Select an option...')) }}
           </span>
@@ -42,8 +42,6 @@
     <div
       v-if="isOpen"
       class="absolute left-0 right-0 z-50 mt-1.5 card shadow-2xl p-2 text-slate-900 dark:text-white"
-      role="listbox"
-      :aria-multiselectable="multiple ? 'true' : 'false'"
     >
       <!-- Search Input -->
       <div class="relative px-1 pt-1 pb-2">
@@ -59,6 +57,7 @@
           enterkeyhint="done"
           class="w-full"
           aria-autocomplete="list"
+          :aria-controls="listId"
           :aria-activedescendant="filteredOptions.length ? optionId(highlightedIndex) : undefined"
         >
           <template #prefix><Search class="size-4 text-ink-gray-6" aria-hidden="true" /></template>
@@ -77,7 +76,7 @@
       </div>
 
       <!-- Count Header -->
-      <div class="flex items-center justify-between px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-700/60 mb-1">
+      <div class="flex items-center justify-between px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-700/60 mb-1">
         <span>{{ filteredOptions.length }} {{ __('choices') }}</span>
         <span v-if="multiple" class="text-blue-600 dark:text-blue-400">
           {{ selectedList.length }} {{ __('selected') }}
@@ -86,7 +85,7 @@
 
       <!-- Scrollable Options List: Chip / Button Cards Grid -->
       <div class="max-h-72 overflow-y-auto p-1" ref="optionsList">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" role="listbox">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" role="listbox" :id="listId" :aria-label="ariaLabel || __('Select options')" :aria-multiselectable="multiple ? 'true' : 'false'">
           <Button
             v-for="(option, index) in filteredOptions"
             :key="option.value"
@@ -99,7 +98,7 @@
             @mouseenter="highlightedIndex = index"
             @focus="highlightedIndex = index"
             @keydown="onOptionKeydown"
-            v-bind="choiceButtonProps(isOptionSelected(option.value))"
+            v-bind="{ ...choiceButtonProps(isOptionSelected(option.value)), ...surveyTextAttrs }"
             class="w-full !h-auto min-h-11 !justify-start text-left px-3 py-2.5 rounded-7 gap-2.5"
             :class="{ 'outline outline-2 outline-offset-1 outline-current': index === highlightedIndex }"
           >
@@ -118,7 +117,7 @@
           </Button>
         </div>
 
-        <div v-if="filteredOptions.length === 0" class="py-6 text-center text-xs text-slate-400">
+        <div v-if="filteredOptions.length === 0" class="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
           <div>{{ __('No options found') }}</div>
         </div>
       </div>
@@ -176,7 +175,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update:modelValue", "enter"]);
-const { __ } = useTranslation();
+const { __, surveyTextAttrs } = useTranslation();
 
 const isOpen = ref(false);
 const searchQuery = ref("");
@@ -191,12 +190,13 @@ const optionId = (index) => `${listId}-option-${index}`;
 // frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
 const optionRefs = ref([]);
 
+// the labels come translated (controlOptions), in the survey's language
 const normalizedOptions = computed(() => {
   return props.options.map((opt) => {
     if (typeof opt === "object" && opt !== null) {
-      return { value: opt.value || opt.label, label: __(opt.label || opt.value) };
+      return { value: opt.value || opt.label, label: opt.label || opt.value };
     }
-    return { value: opt, label: __(String(opt)) };
+    return { value: opt, label: String(opt) };
   });
 });
 

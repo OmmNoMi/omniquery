@@ -5,6 +5,7 @@ import FilledFormsModal from "../dashboard/FilledFormsModal.vue";
 import { useSurvey } from "../../composables/useSurvey";
 import { useTranslation } from "../../composables/useTranslation.js";
 import { db } from "../../services/db";
+import { setLanguages } from "../../../test/support/languages";
 
 // #56: the dashboard Drafts tile and the Filled Forms dialog must read the same drafts, and the
 // dialog must behave as a dialog: named, focus inside, Escape closing only the topmost layer.
@@ -69,7 +70,7 @@ async function pressEscape() {
 
 describe("Filled Forms drafts and dialog (#56)", () => {
   beforeEach(async () => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     await db.responses.clear();
     await db.wal.clear();
     // two drafts of one survey, one of another survey in a different project
@@ -161,7 +162,7 @@ describe("Filled Forms drafts and dialog (#56)", () => {
     await vi.waitFor(() => expect(document.body.textContent).toContain("1 record"));
     expect(document.body.textContent).not.toContain("1 records");
 
-    useTranslation().setLanguage("hi");
+    setLanguages(useTranslation(), "hi");
     await vi.waitFor(() => expect(document.body.textContent).toContain("1 रिकॉर्ड"));
   });
 

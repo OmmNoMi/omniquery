@@ -5,10 +5,10 @@
       <ClipboardList class="w-3.5 h-3.5" aria-hidden="true" />
       <span>{{ __('Main table question') }}</span>
     </div>
-    <div class="font-extrabold text-sm text-slate-800 dark:text-slate-100 mt-0.5 leading-snug">
+    <div v-bind="surveyTextAttrs" class="font-extrabold text-sm text-slate-800 dark:text-slate-100 mt-0.5 leading-snug">
       {{ label }}
     </div>
-    <div v-if="description" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+    <div v-if="description" v-bind="surveyTextAttrs" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
       {{ description }}
     </div>
   </div>
@@ -27,7 +27,7 @@ const props = defineProps({
   },
 });
 
-const { __, getQuestionLabel, getDescription } = useTranslation();
+const { __, surveyTextAttrs, getQuestionLabel, getDescription } = useTranslation();
 const label = computed(() => getQuestionLabel(props.grid));
 const description = computed(() => getDescription(props.grid));
 </script>

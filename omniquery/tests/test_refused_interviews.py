@@ -4,6 +4,7 @@ import uuid
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from frappe.translate import get_translations_from_apps
 
 from omniquery.api.sync import STARTED_BY_ANOTHER, batch_push, sync_draft
 from omniquery.tests.utils import delete_test_docs, sync_records_of
@@ -97,6 +98,4 @@ class TestRefusedInterviews(FrappeTestCase):
 		self.assertEqual(self.draft("Administrator")["status"], "SUCCESS")
 
 	def test_the_app_translates_the_reason(self):
-		source = frappe.get_app_path("omniquery", "..", "src", "composables", "useTranslation.js")
-		with open(source, encoding="utf-8") as f:
-			self.assertIn(f'"{STARTED_BY_ANOTHER}": ', f.read())
+		self.assertIn(STARTED_BY_ANOTHER, get_translations_from_apps("hi", ["omniquery"]))

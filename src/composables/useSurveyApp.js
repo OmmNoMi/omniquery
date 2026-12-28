@@ -1,4 +1,5 @@
-import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, provide, inject, reactive } from "vue";
+import { ref, computed, watch, watchEffect, nextTick, onMounted, onBeforeUnmount, provide, inject, reactive } from "vue";
+import { useRouter } from "vue-router";
 import { call, toast } from "frappe-ui";
 import { usePreferredReducedMotion, useTimeoutFn, watchDebounced } from "@vueuse/core";
 import { db, mine, SYNCED, NOT_SYNCED } from "../services/db";
@@ -13,8 +14,8 @@ import { buildResponsePayload, draftStored, isAnswered } from "../utils/response
 import { surveyorAnswers } from "../utils/dateRules";
 import { staleDependentAnswers } from "../utils/cascadingOptions";
 import { layoutQuestions } from "../utils/questionLayout";
-import { useRevealInPage } from "./useRevealInPage";
-import { bootRoute, catalogRoute, projectRoute, pushRoute, pushSection, replaceRoute, routeFromPath, routeFromState, sectionRoute, surveyRoute } from "../utils/route";
+import { focusInPlace, useRevealInPage } from "./useRevealInPage";
+import { bootRoute, catalogRoute, projectRoute, surveyRoute } from "../router";
 
 const LOGIN_URL = "/login?redirect-to=/omniquery";
 
@@ -50,6 +51,13 @@ export function useOmniqueryContext() {
 }
 
 export function useSurveyApp() {
+  const router = useRouter();
+  // Opening a page adds an entry, and the browser may put its scroll position back on Back
+  function openRoute(route) {
+    window.history.scrollRestoration = "auto";
+    return router.push(route);
+  }
+
   const autoAdvance = ref(true);
   const isFocusMode = ref(false);
   const focusQuestionIndex = ref(0);
@@ -61,7 +69,7 @@ export function useSurveyApp() {
     liveAnnouncementText.value = message;
   }
 
-  const { __, getQuestionLabel, getSectionTitle, setSupportedLanguages } = useTranslation();
+  const { __, dateLocale, surveyText, getQuestionLabel, getSectionTitle, setSupportedLanguages } = useTranslation();
   const { textSize, cycleTextSize, setTextSize } = useTextScale();
   const { isOnline, pendingWALCount, quarantinedWALCount, needsLogin, queueWAL, syncWAL, forceSyncAll, syncPendingAudio, getWalQueueItems, retryQuarantinedEntry } = useWAL();
   const { gpsStatus, gpsReport, captureGPS, resetGPS } = useGPS();
@@ -173,7 +181,7 @@ export function useSurveyApp() {
     stopOpening();
     activeProjectId.value = pId;
     activeTemplate.value = null;
-    pushRoute(projectRoute(pId));
+    openRoute(projectRoute(pId));
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -182,7 +190,7 @@ export function useSurveyApp() {
   function closeProjectPage() {
     stopOpening();
     activeProjectId.value = "";
-    pushRoute(catalogRoute());
+    openRoute(catalogRoute());
   }
 
   const showFilledFormsModal = ref(false);
@@ -287,7 +295,7 @@ export function useSurveyApp() {
         .sortBy("updated_at");
       if (latest && latest.length > 0) {
         submittedResponseId.value = latest[0].response_uid;
-        submittedTimestamp.value = new Date(latest[0].updated_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        submittedTimestamp.value = new Date(latest[0].updated_at || Date.now()).toLocaleTimeString(dateLocale.value, { hour: '2-digit', minute: '2-digit' });
       }
     } catch (e) {
       console.warn("Could not read the last submitted response:", e);
@@ -315,24 +323,25 @@ export function useSurveyApp() {
   const showCatalog = computed(() => !isUnassigned.value || availableTemplates.value.length > 0);
 
   // Shows a route without adding a history entry: the first page, and Back or Forward (#38).
+  // `place` is where in a survey the entry was left (placeInSurvey).
   // Resolves to whether it opened a survey the surveyor is still on
-  async function showRoute(route) {
+  async function showRoute({ name, params }, place) {
     stopOpening();
     // Back from the success screen: the next survey opened is not the one just submitted
     if (isSubmitted.value) {
       activeTemplate.value = null;
       isSubmitted.value = false;
     }
-    if (route.type === "project") {
-      activeProjectId.value = route.projectId;
+    if (name === "project") {
+      activeProjectId.value = params.projectId;
       activeTemplate.value = null;
-    } else if (route.type === "survey") {
+    } else if (name === "survey") {
       activeProjectId.value = "";
-      if (!(await loadTemplate(route.surveyName, { leftDraftId: route.draftId }))) return false;
+      if (!(await loadTemplate(params.surveyName, { leftDraftId: place?.draftId }))) return false;
       // the interview this entry was left in, saved as a draft, goes back to the entry's section
-      const resumed = Boolean(route.draftId) && route.draftId === currentDraftId.value;
-      sectionStep = resumed ? route.step : 0;
-      if (resumed) walkToSection(route.section);
+      const resumed = Boolean(place?.draftId) && place.draftId === currentDraftId.value;
+      sectionStep = resumed ? place.step : 0;
+      if (resumed) walkToSection(place.section);
       return true;
     } else {
       activeProjectId.value = "";
@@ -344,20 +353,22 @@ export function useSurveyApp() {
 
   async function init() {
     isLoading.value = true;
-    await loadAvailableTemplates();
+    await Promise.all([loadAvailableTemplates(), router.isReady()]);
+    // so Back to this first entry shows it, the address carries the name the server resolved
+    await router.replace(bootRoute(window.frappe, router.currentRoute.value));
+    const route = router.currentRoute.value;
     // a page reloaded partway through a survey keeps its entry's section
-    const booted = bootRoute();
-    const kept = routeFromState(window.history.state);
-    const route = kept?.draftId && kept.surveyName === booted.surveyName ? kept : booted;
-    replaceRoute(route); // so Back to this first entry shows it, with the survey name the server resolved
-    const surveyOpened = route.type !== "catalog" && (await showRoute(route));
+    const surveyOpened = route.name !== "catalog" && (await showRoute(route, window.history.state));
     isLoading.value = false;
     // after the spinner goes: the survey is not on the page while it shows
     if (surveyOpened) showSurveyStart();
   }
 
   watch(activeTemplate, (tmpl, before) => {
-    if (!tmpl) return;
+    if (!tmpl) {
+      setSupportedLanguages(null);
+      return;
+    }
     // the languages this survey is offered in, its template's or its project's (a template compiled
     // before they existed carries none, and keeps English and Hindi)
     setSupportedLanguages(tmpl.supported_languages, tmpl.default_language);
@@ -372,7 +383,7 @@ export function useSurveyApp() {
     announce(`${__('Loaded survey')}: ${tmpl.title || tmpl.name}`);
   });
 
-  // the open section's title as its card shows it, in the surveyor's language (#165)
+  // the open section's title as its card shows it, in the survey's language (#165)
   const activeSectionTitle = computed(() => getSectionTitle(activeSection.value) || activeSection.value?.section_code || "");
 
   watch(activeSectionIndex, (idx) => {
@@ -381,7 +392,7 @@ export function useSurveyApp() {
     }
   });
 
-  const displayQuestionItems = computed(() => layoutQuestions(activeQuestions.value || [], { __, getQuestionLabel }));
+  const displayQuestionItems = computed(() => layoutQuestions(activeQuestions.value || [], { __: surveyText, getQuestionLabel }));
 
   // the one write path for answers, from plain, grouped, matrix and focus-mode questions alike. It
   // also clears an answer the change made invalid, such as a Block that is not in the new District,
@@ -627,7 +638,7 @@ export function useSurveyApp() {
     isSubmissionSynced.value = false;
     currentDraftId.value = "";
     responses.value = {};
-    pushRoute(catalogRoute());
+    openRoute(catalogRoute());
     await Promise.all([loadAvailableTemplates(), leavingSync]);
   }
 
@@ -641,7 +652,7 @@ export function useSurveyApp() {
       toast.warning(__("This survey is not yet downloaded on your device. Please connect to the internet once to download it."));
       return;
     }
-    pushRoute(surveyRoute(surveyName));
+    openRoute(surveyRoute(surveyName));
     sectionStep = 0;
     showSurveyStart();
   }
@@ -668,7 +679,7 @@ export function useSurveyApp() {
     submittedResponseId.value = draftKey;
     isSubmissionSynced.value = false;
     submissionRefusal.value = null;
-    submittedTimestamp.value = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    submittedTimestamp.value = new Date().toLocaleTimeString(dateLocale.value, { hour: "2-digit", minute: "2-digit" });
 
     const payload = buildResponsePayload({
       template: activeTemplate.value,
@@ -749,21 +760,28 @@ export function useSurveyApp() {
   // section before instead of leaving the survey. Previous goes back over that entry rather than
   // adding one, so the entries always run in section order and Back never goes to a later section.
   // sectionStep is how many of this survey's entries come before the one shown.
+  // Every section has the survey's address; what tells the entries apart is in history.state.
   let sectionStep = 0;
 
-  const placeInSurvey = () =>
-    sectionRoute(routeFromState(window.history.state)?.surveyName || activeTemplate.value.name || activeTemplate.value.template_name, {
-      draftId: currentDraftId.value,
-      section: activeSection.value?.section_code,
-      step: sectionStep,
-    });
+  const placeInSurvey = () => ({
+    draftId: currentDraftId.value,
+    section: activeSection.value?.section_code,
+    step: sectionStep,
+  });
+  // On the entry shown. vue-router keeps its own keys in history.state, so add to them, as its guide
+  // says to; its replace() would land after the push that may follow
+  const keepPlace = (place) => window.history.replaceState({ ...window.history.state, ...place }, "");
 
   function goToNextSection() {
     const left = placeInSurvey();
     if (!nextSection()) return false;
-    replaceRoute(left);
+    keepPlace(left);
     sectionStep += 1;
-    pushSection(placeInSurvey());
+    // The surveyor lands on a section's first question, so the browser must not scroll back to where
+    // they left it. Set before the push, it covers the section being left and the new one.
+    window.history.scrollRestoration = "manual";
+    // force: vue-router skips a push to the address it is already on
+    router.push({ path: router.currentRoute.value.path, state: placeInSurvey(), force: true });
     showSectionStart();
     return true;
   }
@@ -772,9 +790,9 @@ export function useSurveyApp() {
     if (!prevSection()) return;
     if (sectionStep > 0) {
       sectionStep -= 1;
-      window.history.back(); // onPopState finds the section already shown
+      router.back(); // onHistoryMove finds the section already shown
     } else {
-      replaceRoute(placeInSurvey()); // a draft resumed partway has no entry for an earlier section
+      keepPlace(placeInSurvey()); // a draft resumed partway has no entry for an earlier section
     }
     showSectionStart();
   }
@@ -789,11 +807,11 @@ export function useSurveyApp() {
   }
 
   // Back or Forward within the interview on screen: its answers stay as they are
-  function showSectionEntry(route) {
+  function showSectionEntry(place) {
     const from = activeSectionIndex.value;
-    const arrived = route.step === sectionStep || walkToSection(route.section);
-    sectionStep = route.step;
-    replaceRoute(placeInSurvey()); // a section since hidden, or not reached, is not where this is
+    const arrived = place.step === sectionStep || walkToSection(place.section);
+    sectionStep = place.step;
+    keepPlace(placeInSurvey()); // a section since hidden, or not reached, is not where this is
     if (activeSectionIndex.value !== from) {
       scheduleDraftSaveAndSync();
       if (arrived) showSectionStart();
@@ -806,12 +824,14 @@ export function useSurveyApp() {
   // Focus mode has its own first question.
   async function showSectionStart() {
     await nextTick();
-    if (isFocusMode.value) return;
+    // the only scroll of a section change: a smooth one still running can land after this one
+    const scrollToTop = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    if (isFocusMode.value) return scrollToTop();
     const controls = Array.from(document.querySelectorAll("[data-question-card], [data-matrix-question-card]"), (card) => answerControl(card) || card.querySelector("button:not([disabled])"));
     const target = controls.find(Boolean) || document.getElementById("section_heading");
-    target?.focus({ preventScroll: true });
-    // after the focus: a card scrolls itself to the top on focus, which hides the section's name
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    // in place: a card brings itself to the top on focus, which hides the section's name
+    focusInPlace(target);
+    scrollToTop();
     revealInPage(target);
   }
 
@@ -856,7 +876,7 @@ export function useSurveyApp() {
       await saveOfflineRecord();
       isSubmitted.value = true;
       // back to the survey's first entry, so Back from the success screen leaves it
-      if (sectionStep > 0) window.history.go(-sectionStep);
+      if (sectionStep > 0) router.go(-sectionStep);
       sectionStep = 0;
     } catch (err) {
       console.error("Failed to submit survey:", err);
@@ -894,26 +914,25 @@ export function useSurveyApp() {
 
   // What the microphone alert says for each failure; null when there is nothing to say
   const MICROPHONE_ALERTS = {
-    denied: ["Microphone access is blocked", "Allow microphone access for this site in your browser settings, then tap the microphone again."],
-    unsupported: ["Recording is not available", "This browser cannot record audio. The survey still saves without a recording."],
-    "no-device": ["No microphone found", "Connect a microphone, then tap the microphone again."],
-    error: ["Could not start the microphone", "Another app may be using it. Close that app, then tap the microphone again."],
+    denied: () => ({ title: __("Microphone access is blocked"), description: __("Allow microphone access for this site in your browser settings, then tap the microphone again.") }),
+    unsupported: () => ({ title: __("Recording is not available"), description: __("This browser cannot record audio. The survey still saves without a recording.") }),
+    "no-device": () => ({ title: __("No microphone found"), description: __("Connect a microphone, then tap the microphone again.") }),
+    error: () => ({ title: __("Could not start the microphone"), description: __("Another app may be using it. Close that app, then tap the microphone again.") }),
   };
   const microphoneAlert = computed(() => {
-    const alert = canRecord.value && MICROPHONE_ALERTS[audioState.value];
-    return alert ? { title: __(alert[0]), description: __(alert[1]) } : null;
+    const wording = canRecord.value && MICROPHONE_ALERTS[audioState.value];
+    return wording ? wording() : null;
   });
 
   // Why the location was not recorded; the interview still saves without one (#27)
   const GPS_ALERTS = {
-    denied: ["Location access is blocked", "Allow location access for this site in your browser settings, then tap Retry GPS."],
-    unavailable: ["Location unavailable", "Turn on location on this device, then tap Retry GPS."],
-    timeout: ["Location timed out", "Move to an open spot or near a window, then tap Retry GPS."],
-    unsupported: ["Location is not supported", "This browser cannot share a location. The interview still saves without one."],
+    denied: () => ({ title: __("Location access is blocked"), description: __("Allow location access for this site in your browser settings, then tap Retry GPS.") }),
+    unavailable: () => ({ title: __("Location unavailable"), description: __("Turn on location on this device, then tap Retry GPS.") }),
+    timeout: () => ({ title: __("Location timed out"), description: __("Move to an open spot or near a window, then tap Retry GPS.") }),
+    unsupported: () => ({ title: __("Location is not supported"), description: __("This browser cannot share a location. The interview still saves without one.") }),
   };
   const gpsAlert = computed(() => {
-    const alert = GPS_ALERTS[gpsStatus.value];
-    return alert ? { title: __(alert[0]), description: __(alert[1]) } : null;
+    return GPS_ALERTS[gpsStatus.value]?.() || null;
   });
 
   // The question that asked for the location gets the answer, the alert and the busy button (#132).
@@ -954,21 +973,18 @@ export function useSurveyApp() {
     await loadActiveDrafts();
   }
 
-  // The entry's own route; one with none (a link from outside the app) is read from its path
-  const onPopState = async (event) => {
-    const route = routeFromState(event.state) || routeFromPath(window.location.pathname);
-    if (route.draftId && route.draftId === currentDraftId.value && activeTemplate.value) {
-      if (!isSubmitted.value) return showSectionEntry(route);
-      if (!route.step) return; // submitForm went back to the first entry
+  // vue-router calls this for Back, Forward and go(), and not for a page the app itself opens
+  const onHistoryMove = async (to) => {
+    const place = window.history.state;
+    if (place?.draftId && place.draftId === currentDraftId.value && activeTemplate.value) {
+      if (!isSubmitted.value) return showSectionEntry(place);
+      if (!place.step) return; // submitForm went back to the first entry
     }
-    if (await showRoute(route)) showSurveyStart();
+    if (await showRoute(router.resolve(to), place)) showSurveyStart();
   };
 
-  onMounted(() => {
-    init();
-    window.addEventListener("popstate", onPopState);
-  });
-  onBeforeUnmount(() => window.removeEventListener("popstate", onPopState));
+  onMounted(init);
+  onBeforeUnmount(router.options.history.listen(onHistoryMove));
 
   const headerTitle = computed(() => {
     return activeTemplate.value
@@ -976,6 +992,12 @@ export function useSurveyApp() {
       : activeProjectId.value
       ? activeProjectTitle.value || __("Project Details")
       : "";
+  });
+
+  // The tab and the browser's history menu name the page shown. Until the first page is loaded the
+  // title is the one the server rendered.
+  watchEffect(() => {
+    if (!isLoading.value) document.title = [headerTitle.value, "OmniQuery"].filter(Boolean).join(" · ");
   });
 
   const omniqueryContext = {

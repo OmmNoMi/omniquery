@@ -2,7 +2,7 @@
 <html lang="{{ lang | e }}" dir="{{ ('rtl' if is_rtl() else 'ltr') | e }}"{% if scroll_changes_numbers %} data-scroll-changes-numbers{% endif %}>
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0, user-scalable=yes">
   <title>{{ title | e }}</title><!-- markup values are |e: Frappe's Jinja does not autoescape www pages -->
   <meta name="theme-color" content="#15803d"><!-- before the script below, which sets it for the saved theme -->
   <script>
@@ -13,7 +13,9 @@
     window.frappe.user_fullname = {{ current_user_fullname | tojson }};
     window.frappe.initial_survey_id = {{ initial_survey_id | tojson }}; // from the URL, so |tojson and never hand-quoted (shell_script_escaping.test.js)
     window.frappe.initial_project_id = {{ initial_project_id | tojson }};
-    window.__messages = {{ translations | tojson }};
+    window.__messages = {{ translations | tojson }}; // in the account's language; frappe.messages has the app's others
+    window.frappe.app_languages = {{ app_languages | tojson }};
+    window.frappe.messages = {{ app_messages | tojson }};
     try { // before first paint, so dark mode never flashes light; src/utils/theme.js does the same at runtime
       var root = document.documentElement, saved = localStorage.getItem("omniquery_theme");
       // "auto" (System) follows the device; anything unknown is light

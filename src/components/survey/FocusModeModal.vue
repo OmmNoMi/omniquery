@@ -15,7 +15,7 @@
         <div class="flex items-start gap-2">
           <div class="min-w-0 flex-1">
             <!-- a long section title wraps to a second line rather than being cut off -->
-            <DialogDescription as="p" class="line-clamp-2 break-words text-base-semibold text-ink-gray-9">{{ sectionTitle }}</DialogDescription>
+            <DialogDescription as="p" v-bind="surveyTextAttrs" class="line-clamp-2 break-words text-base-semibold text-ink-gray-9">{{ sectionTitle }}</DialogDescription>
             <p class="flex flex-wrap gap-x-1.5 text-sm text-ink-gray-6">
               <DialogTitle as="span">{{ __("Focus mode") }}</DialogTitle>
               <span aria-hidden="true">/</span>
@@ -185,7 +185,7 @@ const emit = defineEmits([
   "finish-section",
 ]);
 
-const { __ } = useTranslation();
+const { __, surveyTextAttrs } = useTranslation();
 
 const ADVANCE_DELAY = 450;
 

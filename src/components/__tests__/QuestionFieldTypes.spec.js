@@ -3,8 +3,9 @@ import { mount } from "@vue/test-utils";
 import QuestionCard from "../survey/QuestionCard.vue";
 import { useTranslation } from "../../composables/useTranslation";
 import doctype from "../../../omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json";
+import { setLanguages } from "../../../test/support/languages";
 
-beforeEach(() => useTranslation().setLanguage("en"));
+beforeEach(() => setLanguages(useTranslation(), "en"));
 
 const mountCard = (question, props = {}) => mount(QuestionCard, { props: { question: { question_code: "q", label_en: "Question", ...question }, modelValue: undefined, ...props } });
 const answers = (w) => w.emitted("update:modelValue")?.map(([v]) => v);
@@ -47,7 +48,7 @@ describe("a Yes/No question", () => {
   });
 
   it("says Yes and No in Hindi", () => {
-    useTranslation().setLanguage("hi");
+    setLanguages(useTranslation(), "hi");
     expect(radios(mountCard(yesNo)).map((r) => r.text())).toEqual([expect.stringMatching(/हाँ$/), expect.stringMatching(/नहीं$/)]);
   });
 

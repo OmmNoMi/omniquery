@@ -72,7 +72,7 @@ export function parentGrid(question, grids) {
 // The survey's questions as the page shows them: single cards, matrix cards, and runs of lettered
 // sub-questions (Q3a, Q3b or a., b.) under one heading. A grid is always a matrix card (#140).
 // Runs are found by the shape of the authored label, whatever the surveyor's language. The headings
-// are in the surveyor's language: __ translates a group_title and the fallback title, and
+// are in the survey's language: __ (useTranslation's surveyText) translates a group_title and the fallback title, and
 // getQuestionLabel gives the label of the question a run is named after (useTranslation, #165).
 export function layoutQuestions(questions, { __ = (text) => text, getQuestionLabel = (q) => q.label_en || q.label || "" } = {}) {
   const items = [];

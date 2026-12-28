@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import FCurrencyInput from "../common/FCurrencyInput.vue";
@@ -8,6 +8,9 @@ import GroupedQuestionCard from "../survey/GroupedQuestionCard.vue";
 import MatrixQuestionCard from "../survey/MatrixQuestionCard.vue";
 import { useTranslation } from "../../composables/useTranslation";
 import { fakeScreen } from "../../test/matchMedia";
+import { setLanguages } from "../../../test/support/languages";
+
+beforeEach(() => setLanguages(useTranslation(), "en"));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -162,8 +165,8 @@ describe("Gate 2: Accessibility Invariants (WCAG 2.2 AA)", () => {
       expect(radiogroup.attributes("aria-label")).toBeUndefined();
       expect(radiogroup.attributes("aria-required")).toBe("true");
       expect(radiogroup.attributes("aria-errormessage")).toBe("sub_err_q_sub_1");
-      // shown in the surveyor's language, and saying what to do, as a single question's error is (#22, #23)
-      expect(wrapper.find("#sub_err_q_sub_1").text()).toBe("Operating Status चुनें");
+      // says what to do, as a single question's error is (#22, #23)
+      expect(wrapper.find("#sub_err_q_sub_1").text()).toBe("Choose Operating Status");
       expect(wrapper.find("#sub_label_q_sub_1 span").attributes("aria-hidden")).toBe("true");
     });
 

@@ -6,7 +6,7 @@ from logging import LogRecord
 from logging.handlers import RotatingFileHandler
 
 import frappe
-from frappe import _
+from frappe import N_, _
 from frappe.utils import (
 	cint,
 	flt,
@@ -433,8 +433,8 @@ def log_field_error(idempotency_key, error_message, raw_payload_str, fields):
 		frappe.log_error(f"Field Error Log write failed for {idempotency_key}", frappe.get_traceback())
 
 
-# the app shows this to the surveyor, and translates it (useTranslation.js)
-STARTED_BY_ANOTHER = "This interview was started under another sign-in, so the server cannot accept it from yours. Your answers are kept on this device. Ask your manager for help."
+# the app shows this to the surveyor and translates it, so it goes there in English
+STARTED_BY_ANOTHER = N_("This interview was started under another sign-in, so the server cannot accept it from yours. Your answers are kept on this device. Ask your manager for help.")
 
 
 def started_by_another(response, user):

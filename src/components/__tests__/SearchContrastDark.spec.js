@@ -24,6 +24,7 @@ vi.mock("frappe-ui", async (importOriginal) => {
 import App from "../../App.vue";
 import { db } from "../../services/db";
 import { useTranslation } from "../../composables/useTranslation";
+import { setLanguages } from "../../../test/support/languages";
 
 const search = () => document.body.querySelector("input[aria-label='Search surveys']");
 const clearButton = () => document.body.querySelector("button[aria-label='Clear search']");
@@ -38,7 +39,7 @@ describe("Catalog search (#43)", () => {
   let wrapper;
 
   beforeEach(async () => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     await db.templates.clear();
     await db.responses.clear();
     window.history.replaceState({}, "", "/omniquery");

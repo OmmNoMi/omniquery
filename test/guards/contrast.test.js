@@ -4,19 +4,10 @@ import path from "node:path";
 import { getSourceFiles, namedImports } from "./sourceFiles.js";
 
 // Light-surface text in slate/gray/zinc 200 or 300 is under 2:1 on white, so it fails WCAG 2.2 AA
-// (4.5:1). 400 is about 2.6:1 and still fails; the existing uses are capped per file below and
-// may only shrink. A class counts unless its variant chain is dark: (dark:text-, dark:hover:text-).
+// (4.5:1). 400 is about 2.6:1 and still fails; use 500 or darker. A class counts unless its variant chain is dark: (dark:text-, dark:hover:text-).
 // Lucide icons are decorative (aria-hidden). Focus mode is a light surface too since its redesign.
 const root = path.resolve(__dirname, "../..");
 const LIGHT_TEXT = /(?<![\w:-])((?:[\w-]+:)*)text-(?:slate|gray|zinc)-(200|300|400)\b/g;
-
-export const SHADE_400_ALLOWLIST = {
-  "src/components/common/FCombobox.vue": 8,
-  "src/components/common/FCurrencyInput.vue": 1,
-  "src/components/survey/MatrixQuestionCard.vue": 2,
-  "src/components/survey/QuestionCard.vue": 3,
-  "src/views/Success.vue": 1,
-};
 
 export function lightTextUses(content) {
   const icons = namedImports(content, "lucide-vue-next");
@@ -36,19 +27,11 @@ describe("Static Architectural Guard: Accessible Text Contrast (WCAG 2.2 AA) (#4
     .map((f) => path.relative(root, f));
   const usesByFile = Object.fromEntries(files.map((rel) => [rel, lightTextUses(fs.readFileSync(path.join(root, rel), "utf-8"))]));
 
-  it("forbids 200 and 300 text shades on light surfaces", () => {
+  it("forbids 200, 300 and 400 text shades on light surfaces", () => {
     const violations = Object.entries(usesByFile).flatMap(([rel, uses]) =>
-      uses.filter((u) => u.shade !== "400").map((u) => `${rel}:${u.line} ${u.text}`)
+      uses.map((u) => `${rel}:${u.line} ${u.text}`)
     );
     expect(violations, `low-contrast text, use 500 or darker:\n${violations.join("\n")}`).toEqual([]);
-  });
-
-  it("does not add 400 text shades beyond the shrinking allowlist", () => {
-    const over = Object.entries(usesByFile)
-      .map(([rel, uses]) => [rel, uses.filter((u) => u.shade === "400")])
-      .filter(([rel, uses]) => uses.length > (SHADE_400_ALLOWLIST[rel] || 0))
-      .map(([rel, uses]) => `${rel}: ${uses.length} > ${SHADE_400_ALLOWLIST[rel] || 0} (${uses.map((u) => u.line).join(", ")})`);
-    expect(over, `text-*-400 is about 2.6:1 on white; use 500 or darker:\n${over.join("\n")}`).toEqual([]);
   });
 
   it("catches light text through hover and focus variants but not through dark:", () => {

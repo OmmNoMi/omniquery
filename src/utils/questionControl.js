@@ -2,6 +2,7 @@ import { choiceOptions, hasOptions } from "./cascadingOptions";
 import { isDateQuestion } from "./dateRules";
 import { isLocationQuestion } from "./location";
 import { isPhoneQuestion } from "./phone";
+import { markText as __ } from "./text";
 
 // Which control a question is answered with, and how that control is set up. This is the one place
 // that decides it: QuestionField draws what it says, on a card, in a group's row and in a matrix cell.
@@ -110,11 +111,12 @@ function rangeOf(question) {
     min: Number(rules.min ?? 0),
     max: Number(rules.max ?? (numbers.length ? Math.max(...numbers) : 7)),
     step: Number(rules.step ?? 1),
-    unit: unit || (label.includes("year") ? "Years" : label.includes("month") ? "Months" : ""),
+    unit: unit || (label.includes("year") ? __("Years") : label.includes("month") ? __("Months") : ""),
   };
 }
 
-// The choices a question offers, labelled in the surveyor's language. A dependent question (Block
+// The choices a question offers, labelled in the survey's language: __ is
+// useTranslation's surveyText. A dependent question (Block
 // under District) offers only the parent answer's choices (#24).
 export function controlOptions({ __, getOptionLabel }, control, question, parentValue) {
   if (control.kind === "year") {

@@ -1,7 +1,12 @@
 // What a matrix question's grid is made of, read by its card and by View Answers, so an answer is
-// shown under the same row and column names it was given under. __ is useTranslation's.
+// shown under the same row and column names it was given under. The grid is the survey's wording, so
+// __ is useTranslation's surveyText.
+import { markText } from "./text";
 
 const lowerCode = (question) => (question.question_code || "").toLowerCase();
+
+// a choice is stored as it stands here and translated where it is shown
+const INVOLVEMENT = ((__) => [__("Regular"), __("Occasional"), __("Only respondent"), __("Not relevant")])(markText);
 
 function rowHeader(code, __) {
   if (code.includes("turnover") || code.includes("season")) return __("Season");
@@ -26,7 +31,7 @@ function rowsOf(question, code, __) {
       { id: "records", label: __("Record Keeping / Accounting") },
     ];
   }
-  // a template's own rows and columns are shown in the surveyor's language (#165)
+  // a template's own rows and columns are shown in the survey's language (#165)
   if (question.rows && Array.isArray(question.rows)) {
     return question.rows.map((row) => ({ ...row, label: __(row.label) }));
   }
@@ -51,7 +56,7 @@ function columnsOf(question, code, __) {
         key: "involvement",
         label: __("Involvement"),
         type: "select",
-        options: ["Regular", "Occasional", "Only respondent", "Not relevant"],
+        options: INVOLVEMENT,
       },
       { key: "family_count", label: __("Family members involved #"), type: "number", placeholder: "0" },
       { key: "hired_count", label: __("Hired help #"), type: "number", placeholder: "0" },

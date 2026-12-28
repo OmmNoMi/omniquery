@@ -20,12 +20,12 @@
       >
         <Star
           v-if="star <= (modelValue || 0)"
-          class="w-6 h-6 text-amber-400 fill-amber-400"
+          class="w-6 h-6 text-amber-600 fill-amber-600 dark:text-amber-400 dark:fill-amber-400"
           aria-hidden="true"
         />
         <Star
           v-else
-          class="w-6 h-6 text-slate-300"
+          class="w-6 h-6 text-slate-500 dark:text-slate-400"
           aria-hidden="true"
         />
       </Button>
@@ -37,7 +37,7 @@
         :label="__('Clear')"
       />
     </div>
-    <div v-if="modelValue" class="text-sm-semibold text-amber-700">
+    <div v-if="modelValue" v-bind="surveyTextAttrs" class="text-sm-semibold text-amber-700 dark:text-amber-400">
       {{ verbalLabel }}
     </div>
   </div>
@@ -49,6 +49,7 @@ import { unrefElement } from "@vueuse/core";
 import { Button } from "frappe-ui";
 import { Star } from "lucide-vue-next";
 import { useTranslation } from "../../composables/useTranslation";
+import { markText } from "../../utils/text";
 
 const props = defineProps({
   modelValue: {
@@ -70,7 +71,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update:modelValue", "enter"]);
-const { __ } = useTranslation();
+const { __, surveyText, surveyTextAttrs } = useTranslation();
 
 // frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
 const starRefs = ref({});
@@ -81,18 +82,16 @@ function setStarRef(star, el) {
   }
 }
 
-const verbalLabels = {
-  1: "Poor",
-  2: "Fair",
-  3: "Good",
-  4: "Very Good",
-  5: "Excellent",
-};
+// what each star says is part of the answer, so it is in the survey's language
+const verbalLabels = ((__) => ({
+  1: __("Poor"),
+  2: __("Fair"),
+  3: __("Good"),
+  4: __("Very good"),
+  5: __("Excellent"),
+}))(markText);
 
-const verbalLabel = computed(() => {
-  const labelKey = verbalLabels[props.modelValue] || "";
-  return labelKey ? __(labelKey) : "";
-});
+const verbalLabel = computed(() => surveyText(verbalLabels[props.modelValue]));
 
 function selectStar(star) {
   emit("update:modelValue", star);

@@ -24,6 +24,7 @@ import App from "../../App.vue";
 import { db, SYNCED, NOT_SYNCED } from "../../services/db";
 import { useTranslation } from "../../composables/useTranslation";
 import { useWAL } from "../../composables/useWAL";
+import { setLanguages } from "../../../test/support/languages";
 
 const template = {
   name: "TMPL-TEST",
@@ -46,7 +47,7 @@ describe("App alerts for an interview that did not get through", () => {
   let wrapper;
 
   beforeEach(async () => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     await Promise.all([db.wal.clear(), db.responses.clear(), db.templates.clear()]);
     batchPush = vi.fn(async (subs) => ({ results: subs.map((s) => ({ idempotency_key: s.idempotency_key, status: "SUCCESS" })) }));
     draftReply = { status: "SUCCESS" };

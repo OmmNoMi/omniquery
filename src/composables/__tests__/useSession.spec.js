@@ -1,12 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { useSession } from "../useSession";
 import { useTranslation } from "../useTranslation";
+import { setLanguages } from "../../../test/support/languages";
 
 describe("useSession (#51)", () => {
   const original = window.frappe;
   const boot = (user, user_fullname) => (window.frappe = { ...original, user, user_fullname });
 
-  beforeEach(() => useTranslation().setLanguage("en"));
+  beforeEach(() => setLanguages(useTranslation(), "en"));
   afterEach(() => {
     window.frappe = original;
   });
@@ -29,7 +30,7 @@ describe("useSession (#51)", () => {
     const { displayName, email } = useSession();
     expect(email.value).toBe("");
     expect(displayName.value).toBe("Guest Surveyor");
-    useTranslation().setLanguage("hi");
+    setLanguages(useTranslation(), "hi");
     expect(displayName.value).toBe("अतिथि सर्वेक्षक");
   });
 

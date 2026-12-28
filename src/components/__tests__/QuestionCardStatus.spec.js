@@ -5,10 +5,12 @@ import GroupedQuestionCard from "../survey/GroupedQuestionCard.vue";
 import { useTranslation } from "../../composables/useTranslation";
 import { REQUIRED_ERROR } from "../../utils/requiredMessage";
 import { PHONE_ERROR } from "../../utils/phone";
+import { setLanguages } from "../../../test/support/languages";
 
 // #23: a card shows one state at a time, and an empty required question says what to do. The
 // field app starts in Hindi, so each check names the string through __() and the Hindi table.
-const { __, setLanguage } = useTranslation();
+const { __ } = useTranslation();
+const setLanguage = (lang) => setLanguages(useTranslation(), lang);
 
 const district = { question_code: "q_district", label_en: "District", field_type: "Select", options: ["Jaipur", "Jodhpur", "Kota"], is_mandatory: 1 };
 const entrepreneur = { question_code: "q_entrepreneur", label_en: "Q2. Entrepreneur Name", field_type: "Data", is_mandatory: 1 };
@@ -46,7 +48,7 @@ describe("Question card status and error copy (#23)", () => {
   });
 
   it("an empty required question says what to do, in the surveyor's language", () => {
-    expect(alertOf(card(district, "", REQUIRED_ERROR)).text()).toBe("District चुनें");
+    expect(alertOf(card(district, "", REQUIRED_ERROR)).text()).toBe("जिला चुनें");
     expect(alertOf(card(entrepreneur, "", REQUIRED_ERROR)).text()).toBe("Entrepreneur Name दर्ज करें");
     setLanguage("en");
     expect(alertOf(card(district, "", REQUIRED_ERROR)).text()).toBe("Choose District");

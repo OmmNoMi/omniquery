@@ -5,6 +5,7 @@ import MatrixQuestionCard from "../survey/MatrixQuestionCard.vue";
 import GroupedQuestionCard from "../survey/GroupedQuestionCard.vue";
 import { useTranslation } from "../../composables/useTranslation";
 import { layoutQuestions } from "../../utils/questionLayout";
+import { setLanguages } from "../../../test/support/languages";
 
 // #165: the text a template authors (a grid's title, rows, columns and cell choices, a group's title
 // and its sub-questions' labels) is shown in the surveyor's language, as a single question card's is
@@ -24,13 +25,13 @@ const track = (wrapper) => (wrappers.push(wrapper), wrapper);
 
 beforeEach(() => {
   window.__messages = { ...SITE };
-  t.setLanguage("hi");
+  setLanguages(t, "hi");
 });
 afterEach(() => {
   wrappers.forEach((w) => w.unmount());
   wrappers = [];
   delete window.__messages;
-  t.setLanguage("hi");
+  setLanguages(t, "hi");
 });
 
 const grid = {
@@ -57,7 +58,7 @@ describe("a grid card", () => {
   });
 
   it("shows them as authored to an English surveyor", () => {
-    t.setLanguage("en");
+    setLanguages(t, "en");
     const card = track(mount(MatrixQuestionCard, { props: { question: grid, modelValue: {} } }));
     expect(card.attributes("aria-label")).toBe("Herd");
     expect(card.text()).toContain("Cows");
@@ -90,7 +91,7 @@ describe("a grouped card", () => {
   });
 
   it("shows them as authored to an English surveyor", () => {
-    t.setLanguage("en");
+    setLanguages(t, "en");
     const card = mountGroup();
     expect(card.get("h3").text()).toBe("Herd size");
     expect(card.findAll("label[id^='sub_label_']").map((l) => l.text())).toEqual(["Own share", "Partner share"]);

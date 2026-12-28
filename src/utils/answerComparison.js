@@ -5,6 +5,8 @@
 // when the template is submitted; keep the two in step. The server does not check a Response against
 // the rule: it cannot tell which questions the surveyor was shown.
 
+import { markText as __ } from "./text";
+
 export const COMPARISON_OPERATORS = {
   lte: (a, b) => a <= b,
   gte: (a, b) => a >= b,
@@ -12,7 +14,7 @@ export const COMPARISON_OPERATORS = {
 };
 
 // shown for a rule with no message; a template submitted before #159 was never checked for one
-export const COMPARISON_FALLBACK = "This answer does not fit with an earlier answer";
+export const COMPARISON_FALLBACK = __("This answer does not fit with an earlier answer");
 
 // a plain number as typed: no thousands separators, units or blanks
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;

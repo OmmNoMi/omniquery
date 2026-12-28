@@ -241,7 +241,7 @@ const props = defineProps({
 
 // answered: a choice that finishes the answer, never a keystroke. next: Enter. leave: Escape.
 const emit = defineEmits(["update:modelValue", "answered", "next", "leave", "capture-gps"]);
-const { __, getQuestionLabel, getOptionLabel } = useTranslation();
+const { __, surveyText, getQuestionLabel, getOptionLabel } = useTranslation();
 
 const size = computed(() => (props.compact ? "md" : "lg"));
 const required = computed(() => Boolean(props.question.is_mandatory));
@@ -257,7 +257,7 @@ const inputState = computed(() => ({
   "aria-errormessage": props.errorId,
 }));
 
-const choices = computed(() => controlOptions({ __, getOptionLabel }, props.control, props.question, props.parentValue));
+const choices = computed(() => controlOptions({ __: surveyText, getOptionLabel }, props.control, props.question, props.parentValue));
 const choicesWait = computed(
   () =>
     props.control.kind === "choice" &&

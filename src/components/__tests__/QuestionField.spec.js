@@ -5,6 +5,7 @@ import GroupedQuestionCard from "../survey/GroupedQuestionCard.vue";
 import MatrixQuestionCard from "../survey/MatrixQuestionCard.vue";
 import QuestionField from "../survey/QuestionField.vue";
 import { useTranslation } from "../../composables/useTranslation";
+import { setLanguages } from "../../../test/support/languages";
 
 // One question field draws every control: on a card of its own, in a group's row and in a matrix cell.
 const mounted = [];
@@ -12,10 +13,10 @@ const show = (component, props) => {
   mounted.push(mount(component, { props, attachTo: document.body }));
   return mounted.at(-1);
 };
-beforeEach(() => useTranslation().setLanguage("en"));
+beforeEach(() => setLanguages(useTranslation(), "en"));
 afterEach(() => {
   while (mounted.length) mounted.pop().unmount();
-  useTranslation().setLanguage("hi");
+  setLanguages(useTranslation(), "hi");
 });
 
 const q = (question_code, field_type, extra = {}) => ({ question_code, label_en: question_code, field_type, ...extra });

@@ -52,7 +52,7 @@
         @focus="activeIndex = index"
         @keydown.enter.prevent.stop="moveOn"
         @keydown.space.prevent.stop="$emit('update:modelValue', withChoice(option.value))"
-        v-bind="choiceButtonProps(isSelected(option.value))"
+        v-bind="{ ...choiceButtonProps(isSelected(option.value)), ...surveyTextAttrs }"
         :size="pills ? 'md' : undefined"
         :class="!pills && 'w-full !h-auto !justify-start text-left px-3 py-3 sm:px-3.5 sm:py-3.5 rounded-7 gap-3 group active:scale-[0.98]'"
       >
@@ -122,7 +122,7 @@ const props = defineProps({
 
 // answered: a tap that finishes the answer. next: Enter. leave: Escape from an empty search box.
 const emit = defineEmits(["update:modelValue", "answered", "next", "leave"]);
-const { __ } = useTranslation();
+const { __, surveyTextAttrs } = useTranslation();
 const revealInPage = useRevealInPage();
 
 const query = ref("");

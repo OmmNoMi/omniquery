@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { answerRows } from "../answerRows";
 import { useTranslation } from "../../composables/useTranslation";
+import { setLanguages } from "../../../test/support/languages";
 
 const question = (question_code, label, extra = {}) => ({ question_code, label, label_en: label, section_code: "A", ...extra });
 const schema = {
@@ -23,7 +24,7 @@ describe("answerRows", () => {
   const translate = useTranslation();
   const rows = (responses, from = schema) => answerRows(from, responses, translate);
   const lines = (responses) => rows(responses)[0].lines;
-  beforeEach(() => translate.setLanguage("en"));
+  beforeEach(() => setLanguages(translate, "en"));
 
   it("puts answers under their questions, in the survey's order, not the order they were saved", () => {
     const got = rows({ closing: "Done", apps: ["Whatsapp", "Instagram"], name: "Rajesh" });
@@ -35,7 +36,7 @@ describe("answerRows", () => {
   });
 
   it("shows choices in the surveyor's language", () => {
-    translate.setLanguage("hi");
+    setLanguages(translate, "hi");
     expect(lines({ apps: ["Instagram"] })).toEqual(["इंस्टाग्राम"]);
   });
 

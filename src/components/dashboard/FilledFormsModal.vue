@@ -159,7 +159,7 @@
             <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
             <div class="p-4 sm:p-5 space-y-3">
               <dl class="space-y-3">
-                <div v-for="row in inspectedAnswers" :key="row.code" class="inset-box p-3 text-left space-y-1">
+                <div v-for="row in inspectedAnswers" :key="row.code" v-bind="surveyTextAttrs" class="inset-box p-3 text-left space-y-1">
                   <dt class="text-xs font-semibold text-slate-600 dark:text-slate-300 break-words" :class="{ 'font-mono': !row.known }">
                     <span v-if="row.group" class="block mb-1 font-extrabold">{{ row.group }}</span>
                     {{ row.label }}
@@ -237,7 +237,7 @@ const props = defineProps({
 // drafts-changed: a draft was discarded or storage pruned, so the dashboard re-reads its drafts (#56)
 const emit = defineEmits(["close", "sync-all", "resume-draft", "drafts-changed"]);
 
-const { __, getQuestionLabel, getOptionLabel } = useTranslation();
+const { __, dateLocale, surveyText, surveyTextAttrs, getQuestionLabel, getOptionLabel } = useTranslation();
 const { forceSyncAll, retryQuarantinedEntry } = useWAL();
 
 function closeModal() {
@@ -261,7 +261,7 @@ const isExporting = ref(false);
 const selectedInspectResponse = ref(null);
 const inspectedSchema = ref(null);
 const inspectedAnswers = computed(() =>
-  answerRows(inspectedSchema.value, selectedInspectResponse.value?.responses, { __, getQuestionLabel, getOptionLabel })
+  answerRows(inspectedSchema.value, selectedInspectResponse.value?.responses, { __: surveyText, getQuestionLabel, getOptionLabel })
 );
 
 async function loadResponses() {
@@ -500,7 +500,7 @@ const groupedResponses = computed(() => {
     const d = new Date(r.updated_at || r.created_at || Date.now());
     const dateKey = d.toDateString();
 
-    let dateLabel = d.toLocaleDateString(undefined, {
+    let dateLabel = d.toLocaleDateString(dateLocale.value, {
       weekday: "short",
       day: "numeric",
       month: "short",
@@ -529,7 +529,7 @@ function statusOf(resp) {
 function formatTime(isoStr) {
   if (!isoStr) return "";
   try {
-    return new Date(isoStr).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return new Date(isoStr).toLocaleTimeString(dateLocale.value, { hour: "2-digit", minute: "2-digit" });
   } catch (e) {
     return "";
   }
