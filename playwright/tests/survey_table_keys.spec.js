@@ -281,6 +281,6 @@ test("scrolling over a selected number scrolls the page, and changes the number 
   expect(off.scrolled).toBeGreaterThan(0);
 
   // what the page carries when OmniQuery Settings has it on (test_portal_page_boot.py)
-  await page.evaluate(() => document.documentElement.setAttribute("data-scroll-changes-numbers", ""));
+  await page.evaluate(() => document.documentElement.setAttribute("data-scroll-changes-numbers", "yes"));
   expect((await scrollOver()).value).not.toBe("5");
 });

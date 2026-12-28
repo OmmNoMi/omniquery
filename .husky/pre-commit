@@ -6,8 +6,8 @@ echo "[TDD++ Pre-Commit Gate] Verifying local test suite..."
 echo "=========================================================="
 
 # 0. Built bundle stays out of git (bench build regenerates it, as in Frappe CRM / Helpdesk)
-if git diff --cached --name-only --diff-filter=ACMR | grep -q '^omniquery/public/dist/'; then
-    echo "[FAIL] omniquery/public/dist/ is build output; unstage it (git restore --staged omniquery/public/dist)."
+if git diff --cached --name-only --diff-filter=ACMR | grep -qE '^omniquery/(public/frontend/|www/omniquery\.html$)'; then
+    echo "[FAIL] omniquery/public/frontend/ and omniquery/www/omniquery.html are build output (edit frontend/index.html); unstage them."
     exit 1
 fi
 

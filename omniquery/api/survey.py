@@ -1,4 +1,6 @@
+import hashlib
 import json
+import os
 
 import frappe
 from frappe import _
@@ -528,20 +530,17 @@ def get_available_languages(template_name=None):
 @frappe.whitelist(allow_guest=True)
 @hourly_limit(READS)
 def get_service_worker():
-	"""Serves the Service Worker script with Service-Worker-Allowed root scope header and dynamic cache hash."""
-	import os
+	"""Serve the service worker for the whole site, with the names of this build's files filled in."""
+	public = frappe.get_app_path("omniquery", "public")
+	with open(os.path.join(public, "pwa", "sw.js"), encoding="utf-8") as f:
+		content = f.read()
 
-	sw_path = os.path.join(frappe.get_app_path("omniquery"), "public", "pwa", "sw.js")
-	try:
-		with open(sw_path, encoding="utf-8") as f:
-			content = f.read()
-
-		# Inject dynamic cache version based on dist bundle mtime
-		bundle_path = os.path.join(frappe.get_app_path("omniquery"), "public", "dist", "omniquery.bundle.js")
-		v_hash = str(int(os.path.getmtime(bundle_path))) if os.path.exists(bundle_path) else "20261005_v33"
-		content = content.replace("omniquery-cache-v32", f"omniquery-cache-v{v_hash}")
-	except Exception:
-		content = "// OmniQuery Service Worker"
+	built = os.path.join(public, "frontend", "assets")
+	files = sorted(os.listdir(built)) if os.path.isdir(built) else []
+	urls = json.dumps([f"/assets/omniquery/frontend/assets/{name}" for name in files])
+	content = content.replace("const BUILT_FILES = [];", f"const BUILT_FILES = {urls};")
+	version = hashlib.sha256(content.encode()).hexdigest()[:12]
+	content = content.replace("omniquery-cache-dev", f"omniquery-cache-{version}")
 
 	frappe.response["type"] = "download"
 	frappe.response["display_content_as"] = "inline"

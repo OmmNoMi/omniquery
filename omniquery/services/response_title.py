@@ -13,7 +13,7 @@ BUSINESS_ALIASES = ("enterprise_name", "business_name", "shop_name", "shg_name")
 def resolve_response_title(responses=None, format_string="", fallback_title=""):
 	"""A readable title for a response from the template's response_title_format.
 
-	The same rules as src/utils/responseTitle.js. test/fixtures/response_titles.json holds the
+	The same rules as frontend/src/utils/responseTitle.js. frontend/test/fixtures/response_titles.json holds the
 	cases both must agree on.
 	"""
 	fallback = fallback_title or "Survey Response"

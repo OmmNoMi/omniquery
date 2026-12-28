@@ -82,11 +82,5 @@ def get_context(context):
 	# the PWA greets the surveyor by name (#51). Every value above and below goes into the page's
 	# script through |tojson, so the template, not this code, encodes it
 	ctx.current_user_fullname = frappe.utils.get_fullname(ctx.current_user) if ctx.current_user != "Guest" else ""
-	try:
-		import os
-		bundle_path = os.path.join(frappe.get_app_path("omniquery"), "public", "dist", "omniquery.bundle.js")
-		ctx.bundle_version = str(int(os.path.getmtime(bundle_path))) if os.path.exists(bundle_path) else "20261005_v33"
-	except Exception:
-		ctx.bundle_version = "20261005_v33"
 	return ctx
 

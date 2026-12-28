@@ -13,7 +13,7 @@ const src = (...parts) => path.join(appDir, ...parts);
 const vitest = (file) => ({
   cmd: "npx",
   args: ["vitest", "run", file],
-  cwd: appDir,
+  cwd: path.join(appDir, "frontend"),
 });
 const benchTest = (module) => ({
   cmd: "bench",
@@ -33,9 +33,73 @@ function moveBlockBelow(file, a, b, c) {
 // [guard, description, file, find, replace, test]
 const MUTANTS = [
   [
+    "offline",
+    "a page is served although its script did not load",
+    src("omniquery/public/pwa/sw.js"),
+    "return (same && (await savedPage(request))) || response;",
+    "return response;",
+    vitest("src/utils/__tests__/serviceWorkerCache.spec.js"),
+  ],
+  [
+    "offline",
+    "the last person's page opens for the next when a script fails",
+    src("omniquery/public/pwa/sw.js"),
+    "return (same && (await savedPage(request))) || response;",
+    "return (await savedPage(request)) || response;",
+    vitest("src/utils/__tests__/serviceWorkerCache.spec.js"),
+  ],
+  [
+    "offline",
+    "the page is saved without its files",
+    src("omniquery/public/pwa/sw.js"),
+    "  if (await keepFilesOf(html)) {",
+    "  if ((await keepFilesOf(html)) || true) {",
+    vitest("src/utils/__tests__/serviceWorkerCache.spec.js"),
+  ],
+  [
+    "offline",
+    "a build with a missing file takes over",
+    src("omniquery/public/pwa/sw.js"),
+    "await cache.addAll(BUILT_FILES);",
+    "await cache.addAll(BUILT_FILES).catch(() => {});",
+    vitest("src/utils/__tests__/serviceWorkerCache.spec.js"),
+  ],
+  [
+    "offline",
+    "install saves no page",
+    src("omniquery/public/pwa/sw.js"),
+    "      await keepPage(APP_SHELL, page.clone(), await page.text());\n",
+    "",
+    vitest("src/utils/__tests__/serviceWorkerCache.spec.js"),
+  ],
+  [
+    "offline",
+    "built files are asked for on every visit",
+    src("omniquery/public/pwa/sw.js"),
+    "saved || fetch(request)",
+    "fetch(request)",
+    vitest("src/utils/__tests__/serviceWorkerCache.spec.js"),
+  ],
+  [
+    "offline",
+    "the worker does not name the built files",
+    src("omniquery/api/survey.py"),
+    "for name in files])",
+    "for name in []])",
+    benchTest("omniquery.tests.test_service_worker"),
+  ],
+  [
+    "offline",
+    "every build shares one cache",
+    src("omniquery/api/survey.py"),
+    "hexdigest()[:12]",
+    "hexdigest()[:0]",
+    benchTest("omniquery.tests.test_service_worker"),
+  ],
+  [
     "no-glyph",
     "glyph in FSwitch.vue",
-    src("src/components/common/FSwitch.vue"),
+    src("frontend/src/components/common/FSwitch.vue"),
     "cursor-pointer",
     "cursor-pointer ⚡",
     vitest("test/guards/no_glyphs.test.js"),
@@ -43,15 +107,15 @@ const MUTANTS = [
   [
     "no-raw-control",
     "raw <button> in FSwitch.vue",
-    src("src/components/common/FSwitch.vue"),
+    src("frontend/src/components/common/FSwitch.vue"),
     "<template>",
     "<template>\n  <button>Raw</button>",
     vitest("test/guards/no_raw_controls.test.js"),
   ],
   [
     "thin-shell",
-    "inline <style> in omniquery.html",
-    src("omniquery/www/omniquery.html"),
+    "inline <style> in index.html",
+    src("frontend/index.html"),
     "</head>",
     "<style>body{}</style>\n</head>",
     vitest("test/guards/thin_shell.test.js"),
@@ -59,7 +123,7 @@ const MUTANTS = [
   [
     "thin-shell",
     "app markup in the #app mount",
-    src("omniquery/www/omniquery.html"),
+    src("frontend/index.html"),
     '<div id="app">',
     '<div id="app">\n    <header>OmniQuery</header>',
     vitest("test/guards/thin_shell.test.js"),
@@ -67,7 +131,7 @@ const MUTANTS = [
   [
     "shared-useWAL",
     "useWAL no longer shared",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "createSharedComposable(createWAL)",
     "createWAL",
     vitest("src/composables/__tests__/useWAL.shared.spec.js"),
@@ -75,7 +139,7 @@ const MUTANTS = [
   [
     "escape-one-layer",
     "a window Escape listener closes the sync queue",
-    src("src/App.vue"),
+    src("frontend/src/App.vue"),
     "const s = provideSurveyApp();",
     'const s = provideSurveyApp();\nwindow.addEventListener("keydown", (e) => { if (e.key === "Escape") s.showWALDrawer = false; });',
     vitest("src/__tests__/App.spec.js"),
@@ -83,7 +147,7 @@ const MUTANTS = [
   [
     "contrast",
     "text-slate-300 on a light surface",
-    src("src/components/common/FSwitch.vue"),
+    src("frontend/src/components/common/FSwitch.vue"),
     "text-slate-800",
     "text-slate-300",
     vitest("test/guards/contrast.test.js"),
@@ -91,7 +155,7 @@ const MUTANTS = [
   [
     "contrast",
     "light-mode hover:text-slate-200",
-    src("src/components/common/FSwitch.vue"),
+    src("frontend/src/components/common/FSwitch.vue"),
     "text-slate-800",
     "text-slate-800 hover:text-slate-200",
     vitest("test/guards/contrast.test.js"),
@@ -99,7 +163,7 @@ const MUTANTS = [
   [
     "accessibility",
     'role="switch" removed from FSwitch.vue',
-    src("src/components/common/FSwitch.vue"),
+    src("frontend/src/components/common/FSwitch.vue"),
     'role="switch"',
     'role="generic-button"',
     vitest("src/components/__tests__/AccessibilityGates.spec.js"),
@@ -107,7 +171,7 @@ const MUTANTS = [
   [
     "accessibility",
     "label :for stripped in QuestionCard.vue",
-    src("src/components/survey/QuestionCard.vue"),
+    src("frontend/src/components/survey/QuestionCard.vue"),
     `:for="'q_input_' + question.question_code"`,
     "",
     vitest("src/components/__tests__/AccessibilityGates.spec.js"),
@@ -115,7 +179,7 @@ const MUTANTS = [
   [
     "choice-group-names",
     "sub-question asterisk read out in GroupedQuestionCard.vue",
-    src("src/components/survey/GroupedQuestionCard.vue"),
+    src("frontend/src/components/survey/GroupedQuestionCard.vue"),
     "class=\"text-rose-500 font-bold\" aria-hidden=\"true\">*</span>",
     "class=\"text-rose-500 font-bold\">*</span>",
     vitest("src/components/__tests__/AccessibilityGates.spec.js"),
@@ -123,7 +187,7 @@ const MUTANTS = [
   [
     "choice-group-names",
     "sub-question error not tied to its radiogroup",
-    src("src/components/survey/GroupedQuestionCard.vue"),
+    src("frontend/src/components/survey/GroupedQuestionCard.vue"),
     ":errorId=\"validationErrors[q.question_code] ? 'sub_err_' + q.question_code : undefined\"",
     ":errorId=\"undefined\"",
     vitest("src/components/__tests__/AccessibilityGates.spec.js"),
@@ -131,7 +195,7 @@ const MUTANTS = [
   [
     "choice-group-names",
     "multi-select group given aria-required in choiceGroup.js",
-    src("src/utils/choiceGroup.js"),
+    src("frontend/src/utils/choiceGroup.js"),
     "  if (multi) {",
     "  if (false) {",
     vitest("src/components/__tests__/AccessibilityGates.spec.js"),
@@ -139,7 +203,7 @@ const MUTANTS = [
   [
     "choice-group-names",
     "multi-select error left out of the group's description",
-    src("src/utils/choiceGroup.js"),
+    src("frontend/src/utils/choiceGroup.js"),
     "required && requiredId, errorId)",
     "required && requiredId)",
     vitest("src/components/__tests__/AccessibilityGates.spec.js"),
@@ -147,7 +211,7 @@ const MUTANTS = [
   [
     "choice-group-names",
     "choice group state not bound in ChoiceField.vue",
-    src("src/components/survey/ChoiceField.vue"),
+    src("frontend/src/components/survey/ChoiceField.vue"),
     "      v-bind=\"choiceGroupState({ multi: multiple, required, requiredId, descriptionId, errorId })\"\n",
     "",
     vitest("src/components/__tests__/AccessibilityGates.spec.js"),
@@ -155,7 +219,7 @@ const MUTANTS = [
   [
     "choice-group-names",
     "hidden Required lost its id in ChoiceField.vue",
-    src("src/components/survey/ChoiceField.vue"),
+    src("frontend/src/components/survey/ChoiceField.vue"),
     " :id=\"requiredId\" class=\"sr-only\"",
     " class=\"sr-only\"",
     vitest("src/components/__tests__/AccessibilityGates.spec.js"),
@@ -163,7 +227,7 @@ const MUTANTS = [
   [
     "choice-group-names",
     "scale tap pills unnamed in FRangeSlider.vue",
-    src("src/components/common/FRangeSlider.vue"),
+    src("frontend/src/components/common/FRangeSlider.vue"),
     "      :aria-label=\"ariaLabel || __('Range value')\"\n      :aria-describedby=\"ariaDescribedby\"\n      :aria-required=\"ariaRequired\"\n",
     "      :aria-describedby=\"ariaDescribedby\"\n      :aria-required=\"ariaRequired\"\n",
     vitest("src/components/__tests__/AccessibilityGates.spec.js"),
@@ -171,7 +235,7 @@ const MUTANTS = [
   [
     "choice-group-names",
     "scale required state not passed from QuestionField.vue",
-    src("src/components/survey/QuestionField.vue"),
+    src("frontend/src/components/survey/QuestionField.vue"),
     ":ariaRequired=\"required\"\n    :ariaDescribedby=\"descriptionId\"\n",
     ":ariaDescribedby=\"descriptionId\"\n",
     vitest("src/components/__tests__/AccessibilityGates.spec.js"),
@@ -179,7 +243,7 @@ const MUTANTS = [
   [
     "choice-group-names",
     "rating named only Rating in QuestionField.vue",
-    src("src/components/survey/QuestionField.vue"),
+    src("frontend/src/components/survey/QuestionField.vue"),
     ":maxStars=\"question.rating_max || 5\"\n    :ariaLabel=\"label\"\n",
     ":maxStars=\"question.rating_max || 5\"\n",
     vitest("src/components/__tests__/AccessibilityGates.spec.js"),
@@ -187,7 +251,7 @@ const MUTANTS = [
   [
     "choice-group-names",
     "matrix cell named by its column only",
-    src("src/components/survey/MatrixQuestionCard.vue"),
+    src("frontend/src/components/survey/MatrixQuestionCard.vue"),
     "return `${row.label}, ${col.label}`;",
     "return col.label;",
     vitest("src/components/__tests__/AccessibilityGates.spec.js"),
@@ -195,7 +259,7 @@ const MUTANTS = [
   [
     "choice-group-names",
     "choice group labelledby dropped, guard",
-    src("src/components/survey/ChoiceField.vue"),
+    src("frontend/src/components/survey/ChoiceField.vue"),
     "      :aria-labelledby=\"labelledby\"\n",
     "",
     vitest("test/guards/choice_group_names.test.js"),
@@ -203,7 +267,7 @@ const MUTANTS = [
   [
     "choice-group-names",
     "dead aria-label beside labelledby, guard",
-    src("src/components/survey/ChoiceField.vue"),
+    src("frontend/src/components/survey/ChoiceField.vue"),
     "      :aria-labelledby=\"labelledby\"\n",
     "      :aria-labelledby=\"labelledby\"\n      :aria-label=\"labelledby\"\n",
     vitest("test/guards/choice_group_names.test.js"),
@@ -211,7 +275,7 @@ const MUTANTS = [
   [
     "offline-wal",
     "db.wal.add omitted in queueWAL",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "await db.wal.add(walEntry);",
     "/* omitted */",
     vitest("src/composables/__tests__/useWAL.spec.js"),
@@ -219,7 +283,7 @@ const MUTANTS = [
   [
     "copy-dialogs",
     "native window.confirm in FilledFormsModal.vue",
-    src("src/components/dashboard/FilledFormsModal.vue"),
+    src("frontend/src/components/dashboard/FilledFormsModal.vue"),
     "draftToDiscard.value = responseUid;",
     'if (!window.confirm("Discard?")) return;\n  draftToDiscard.value = responseUid;',
     vitest("test/guards/copy_and_dialogs.test.js"),
@@ -227,7 +291,7 @@ const MUTANTS = [
   [
     "copy-dialogs",
     "Title Case label in FilledFormsModal.vue",
-    src("src/components/dashboard/FilledFormsModal.vue"),
+    src("frontend/src/components/dashboard/FilledFormsModal.vue"),
     'title: __("Discard saved draft?"),',
     'title: __("Discard Saved Draft?"),',
     vitest("test/guards/copy_and_dialogs.test.js"),
@@ -235,7 +299,7 @@ const MUTANTS = [
   [
     "copy-dialogs",
     "WAL jargon back in CompactHeader.vue",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     "__('Click to view & sync')",
     "__('Click to view WAL')",
     vitest("test/guards/copy_and_dialogs.test.js"),
@@ -243,7 +307,7 @@ const MUTANTS = [
   [
     "copy-dialogs",
     "__() fallback in CompactHeader.vue",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     "{{ __('Offline') }}",
     "{{ __('Offline') || 'Offline' }}",
     vitest("test/guards/copy_and_dialogs.test.js"),
@@ -251,7 +315,7 @@ const MUTANTS = [
   [
     "copy-dialogs",
     "not-downloaded toast dropped in useSurveyApp.js",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     'toast.warning(__("This survey is not yet downloaded',
     'void (__("This survey is not yet downloaded',
     vitest("src/__tests__/App.spec.js"),
@@ -259,7 +323,7 @@ const MUTANTS = [
   [
     "copy-dialogs",
     "FrappeUIProvider not registered in App.vue (no toast viewport)",
-    src("src/App.vue"),
+    src("frontend/src/App.vue"),
     'import { Alert, Button, Dialog, FrappeUIProvider } from "frappe-ui";',
     'import { Alert, Button, Dialog } from "frappe-ui";',
     vitest("src/__tests__/App.spec.js"),
@@ -267,7 +331,7 @@ const MUTANTS = [
   [
     "copy-dialogs",
     "draft discarded without asking",
-    src("src/components/dashboard/FilledFormsModal.vue"),
+    src("frontend/src/components/dashboard/FilledFormsModal.vue"),
     "draftToDiscard.value = responseUid;",
     "db.responses.delete(responseUid).then(loadResponses).then(() => emit(\"drafts-changed\"));",
     vitest("src/components/__tests__/FilledFormsDraftSync.spec.js"),
@@ -291,7 +355,7 @@ const MUTANTS = [
   [
     "focus-rings",
     "frappe-ui ring token left at a colour under 3:1",
-    src("src/styles/main.css"),
+    src("frontend/src/styles/main.css"),
     '--outline-gray-3: theme("colors.emerald.600");',
     '--outline-gray-3: theme("colors.slate.300");',
     vitest("test/guards/focus_rings.test.js"),
@@ -299,7 +363,7 @@ const MUTANTS = [
   [
     "focus-rings",
     "question card focus ring thinned to 1px",
-    src("src/components/survey/QuestionCard.vue"),
+    src("frontend/src/components/survey/QuestionCard.vue"),
     "focus-visible:ring-2 focus-visible:ring-outline-gray-3 cursor-default",
     "focus-visible:ring-1 focus-visible:ring-outline-gray-3 cursor-default",
     vitest("test/guards/focus_rings.test.js"),
@@ -307,7 +371,7 @@ const MUTANTS = [
   [
     "focus-rings",
     "question card ring in its own colour, not the shared token",
-    src("src/components/survey/QuestionCard.vue"),
+    src("frontend/src/components/survey/QuestionCard.vue"),
     "focus-visible:ring-2 focus-visible:ring-outline-gray-3 cursor-default",
     "focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-default",
     vitest("test/guards/focus_rings.test.js"),
@@ -315,7 +379,7 @@ const MUTANTS = [
   [
     "focus-rings",
     "dead focus class on a frappe-ui TextInput",
-    src("src/views/Catalog.vue"),
+    src("frontend/src/views/Catalog.vue"),
     'class="flex-1"',
     'class="flex-1 focus:border-emerald-500"',
     vitest("test/guards/focus_rings.test.js"),
@@ -323,7 +387,7 @@ const MUTANTS = [
   [
     "button-variants",
     "colour classes back on a frappe-ui Button (white on near-white)",
-    src("src/components/survey/SectionCard.vue"),
+    src("frontend/src/components/survey/SectionCard.vue"),
     ':iconRight="ArrowRight"\n            class="shrink-0"',
     ':iconRight="ArrowRight"\n            class="shrink-0 bg-emerald-600 text-white"',
     vitest("test/guards/button_variants.test.js"),
@@ -331,7 +395,7 @@ const MUTANTS = [
   [
     "button-variants",
     "a Button themed green, which is 1.5:1 in dark mode",
-    src("src/components/survey/SectionCard.vue"),
+    src("frontend/src/components/survey/SectionCard.vue"),
     ":variant=\"autoAdvance || isFullForm ? 'subtle' : 'outline'\"",
     ":variant=\"autoAdvance || isFullForm ? 'subtle' : 'outline'\"\n          :theme=\"autoAdvance || isFullForm ? 'green' : 'gray'\"",
     vitest("test/guards/button_variants.test.js"),
@@ -339,7 +403,7 @@ const MUTANTS = [
   [
     "button-variants",
     "a selected answer drawn in solid green (3.1:1)",
-    src("src/utils/choiceButton.js"),
+    src("frontend/src/utils/choiceButton.js"),
     '{ variant: "outline", theme: "gray", class: CHOICE_SELECTED_CLASS }',
     '{ variant: "outline", theme: "green", class: CHOICE_SELECTED_CLASS }',
     vitest("test/guards/button_variants.test.js"),
@@ -347,7 +411,7 @@ const MUTANTS = [
   [
     "button-variants",
     "the allowlist raised instead of fixing the Buttons",
-    src("test/guards/button_variants.test.js"),
+    src("frontend/test/guards/button_variants.test.js"),
     '"src/App.vue": 2,',
     '"src/App.vue": 3,',
     vitest("test/guards/button_variants.test.js"),
@@ -355,7 +419,7 @@ const MUTANTS = [
   [
     "button-variants",
     "a selected answer choice loses its green look",
-    src("src/utils/choiceButton.js"),
+    src("frontend/src/utils/choiceButton.js"),
     '{ variant: "outline", theme: "gray", class: CHOICE_SELECTED_CLASS }\n    :',
     '{ variant: "outline", theme: "gray" }\n    :',
     vitest("test/guards/button_variants.test.js"),
@@ -363,7 +427,7 @@ const MUTANTS = [
   [
     "button-variants",
     "every answer choice drawn as selected",
-    src("src/utils/choiceButton.js"),
+    src("frontend/src/utils/choiceButton.js"),
     ': { variant: "outline", theme: "gray" };',
     ': { variant: "outline", theme: "gray", class: CHOICE_SELECTED_CLASS };',
     vitest("test/guards/button_variants.test.js"),
@@ -371,7 +435,7 @@ const MUTANTS = [
   [
     "button-variants",
     "selected choice text too faint to read in sunlight (emerald-500 on emerald-50)",
-    src("src/styles/main.css"),
+    src("frontend/src/styles/main.css"),
     'color: theme("colors.emerald.900");',
     'color: theme("colors.emerald.500");',
     vitest("test/guards/button_variants.test.js"),
@@ -379,7 +443,7 @@ const MUTANTS = [
   [
     "button-variants",
     "selected choice edge lost on a dark card (emerald-800)",
-    src("src/styles/main.css"),
+    src("frontend/src/styles/main.css"),
     'border-color: theme("colors.emerald.400");',
     'border-color: theme("colors.emerald.800");',
     vitest("test/guards/button_variants.test.js"),
@@ -387,7 +451,7 @@ const MUTANTS = [
   [
     "text-inputs",
     "a survey text answer styled as a box around frappe-ui's input again",
-    src("src/components/survey/QuestionField.vue"),
+    src("frontend/src/components/survey/QuestionField.vue"),
     "inputClass: { type: String, default: \"w-full\" }",
     "inputClass: { type: String, default: \"w-full rounded-xl border border-slate-300 bg-white px-4\" }",
     vitest("test/guards/text_inputs.test.js"),
@@ -395,7 +459,7 @@ const MUTANTS = [
   [
     "text-inputs",
     "the guard reads padding and height as layout",
-    src("test/guards/text_inputs.test.js"),
+    src("frontend/test/guards/text_inputs.test.js"),
     "block|inline-block|hidden|flex|contents)$/;",
     "block|inline-block|hidden|flex|contents|min-h-.+|p[xy]?-.+)$/;",
     vitest("test/guards/text_inputs.test.js"),
@@ -403,7 +467,7 @@ const MUTANTS = [
   [
     "text-inputs",
     "box styles on the range slider's TextInput",
-    src("src/components/common/FRangeSlider.vue"),
+    src("frontend/src/components/common/FRangeSlider.vue"),
     '          variant="ghost"\n          class="w-full"\n',
     '          variant="ghost"\n          class="w-full bg-white"\n',
     vitest("test/guards/text_inputs.test.js"),
@@ -411,7 +475,7 @@ const MUTANTS = [
   [
     "button-names",
     "Close settings named with aria-label, which frappe-ui Button drops",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     ":label=\"__('Close settings')\"",
     "aria-label=\"Close settings\"",
     vitest("test/guards/button_names.test.js"),
@@ -419,7 +483,7 @@ const MUTANTS = [
   [
     "button-names",
     "the guard ignores a Button imported under another name",
-    src("test/guards/frappeButtons.js"),
+    src("frontend/test/guards/frappeButtons.js"),
     '.filter(([, exported]) => exported === "Button").map(([local]) => local)',
     '.filter(([local, exported]) => exported === "Button" && local === "Button").map(([local]) => local)',
     vitest("test/guards/button_names.test.js"),
@@ -427,7 +491,7 @@ const MUTANTS = [
   [
     "button-names",
     "the guard lets an icon-only Button with no name through",
-    src("test/guards/button_names.test.js"),
+    src("frontend/test/guards/button_names.test.js"),
     "(buttons.has(node) ? !isNamed(node) : setsAriaLabel(node) && !hasProp(node, \"label\"))",
     "(buttons.has(node) ? !isNamed(node) && setsAriaLabel(node) : setsAriaLabel(node) && !hasProp(node, \"label\"))",
     vitest("test/guards/button_names.test.js"),
@@ -435,7 +499,7 @@ const MUTANTS = [
   [
     "button-names",
     "the guard counts aria-hidden text as a name",
-    src("test/guards/button_names.test.js"),
+    src("frontend/test/guards/button_names.test.js"),
     "if (node.type !== NODE.ELEMENT || isHidden(node)) return false;",
     "if (node.type !== NODE.ELEMENT) return false;",
     vitest("test/guards/button_names.test.js"),
@@ -443,7 +507,7 @@ const MUTANTS = [
   [
     "button-variants",
     "the Download button gets its emerald colour classes back",
-    src("src/components/dashboard/ProjectHeaderCard.vue"),
+    src("frontend/src/components/dashboard/ProjectHeaderCard.vue"),
     ':iconLeft="Download"\n',
     ':iconLeft="Download"\n              class="bg-emerald-50 text-emerald-800"\n',
     vitest("test/guards/button_variants.test.js"),
@@ -451,7 +515,7 @@ const MUTANTS = [
   [
     "text-size",
     "new text under 12px",
-    src("src/views/Catalog.vue"),
+    src("frontend/src/views/Catalog.vue"),
     '<p class="text-xs text-slate-600 dark:text-slate-400">',
     '<p class="text-[10px] text-slate-600 dark:text-slate-400">',
     vitest("test/guards/text_size.test.js"),
@@ -459,7 +523,7 @@ const MUTANTS = [
   [
     "contrast",
     "Survey options header back to slate-400",
-    src("src/components/survey/SurveyModeMenu.vue"),
+    src("frontend/src/components/survey/SurveyModeMenu.vue"),
     "text-sm font-medium text-ink-gray-5",
     "text-sm font-medium text-slate-400",
     vitest("test/guards/contrast.test.js"),
@@ -467,7 +531,7 @@ const MUTANTS = [
   [
     "catalog-search",
     "search field loses its accessible name",
-    src("src/views/Catalog.vue"),
+    src("frontend/src/views/Catalog.vue"),
     ":aria-label=\"__('Search surveys')\"",
     "",
     vitest("src/components/__tests__/SearchContrastDark.spec.js"),
@@ -475,7 +539,7 @@ const MUTANTS = [
   [
     "catalog-search",
     "Clear search leaves focus on the page",
-    src("src/views/Catalog.vue"),
+    src("frontend/src/views/Catalog.vue"),
     "  searchInput.value?.focus();\n",
     "",
     vitest("src/components/__tests__/Catalog.spec.js"),
@@ -483,7 +547,7 @@ const MUTANTS = [
   [
     "card-escape",
     "a field's Escape bubbles past its card and closes focus mode",
-    src("src/composables/useCardEscape.js"),
+    src("frontend/src/composables/useCardEscape.js"),
     "    event.stopPropagation();\n",
     "",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -491,7 +555,7 @@ const MUTANTS = [
   [
     "card-escape",
     "Escape on the card itself is swallowed, so focus mode never closes",
-    src("src/composables/useCardEscape.js"),
+    src("frontend/src/composables/useCardEscape.js"),
     "if (!cardRef.value || event.target === cardRef.value) return;",
     "if (!cardRef.value) return;",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -499,7 +563,7 @@ const MUTANTS = [
   [
     "card-escape",
     "QuestionCard stops every Escape at its root",
-    src("src/components/survey/QuestionCard.vue"),
+    src("frontend/src/components/survey/QuestionCard.vue"),
     '@keydown.esc="onCardEscape"',
     '@keydown.esc.stop="onCardEscape"',
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -507,7 +571,7 @@ const MUTANTS = [
   [
     "card-escape",
     "MatrixQuestionCard no longer hands a cell's Escape to its card",
-    src("src/components/survey/MatrixQuestionCard.vue"),
+    src("frontend/src/components/survey/MatrixQuestionCard.vue"),
     '@keydown.esc="onCardEscape"',
     "",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -515,7 +579,7 @@ const MUTANTS = [
   [
     "mode-menu",
     "a settings toggle closes the Survey Mode menu",
-    src("src/components/survey/SurveyModeMenu.vue"),
+    src("frontend/src/components/survey/SurveyModeMenu.vue"),
     "  event.preventDefault();\n  emit(`toggle-${toggle.key}`);",
     "  emit(`toggle-${toggle.key}`);",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -523,7 +587,7 @@ const MUTANTS = [
   [
     "mode-menu",
     "a toggle no longer tells screen readers whether it is on",
-    src("src/components/survey/SurveyModeMenu.vue"),
+    src("frontend/src/components/survey/SurveyModeMenu.vue"),
     ':modelValue="toggle.checked"',
     ':modelValue="false"',
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -531,7 +595,7 @@ const MUTANTS = [
   [
     "mode-menu",
     "Focus form emits before the menu returns focus, so focus mode closes to <body>",
-    src("src/components/survey/SurveyModeMenu.vue"),
+    src("frontend/src/components/survey/SurveyModeMenu.vue"),
     "    pendingToggle = toggle.key;\n    return;",
     "    emit(`toggle-${toggle.key}`);\n    return;",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -539,7 +603,7 @@ const MUTANTS = [
   [
     "mode-menu",
     "the Focus form item no longer exits focus mode",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     "@toggle-focus-mode=\"emit('close')\"",
     "",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -547,7 +611,7 @@ const MUTANTS = [
   [
     "mobile-375",
     "the logo link swallows cmd/ctrl-click, so it cannot open a new tab",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     '@click.left.exact.prevent="$emit(\'home\')"',
     '@click.prevent="$emit(\'home\')"',
     vitest("src/components/__tests__/CompactHeader.spec.js"),
@@ -555,7 +619,7 @@ const MUTANTS = [
   [
     "mobile-375",
     "the logo icon is announced as well as the wordmark",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     "            alt=\"\"\n",
     "            alt=\"OmniQuery\"\n",
     vitest("src/components/__tests__/CompactHeader.spec.js"),
@@ -563,7 +627,7 @@ const MUTANTS = [
   [
     "mobile-375",
     "the My Account link is shorter than 24px",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     'href="/me" class="font-bold text-ink-gray-8 underline underline-offset-2 flex items-center gap-1 min-h-6',
     'href="/me" class="font-bold text-ink-gray-8 underline underline-offset-2 flex items-center gap-1',
     vitest("src/components/__tests__/CompactHeader.spec.js"),
@@ -571,7 +635,7 @@ const MUTANTS = [
   [
     "mobile-375",
     "the settings close button shrinks to 16px",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     '<Button variant="ghost" size="md" :icon="X"',
     '<Button variant="ghost" size="md" class="!h-4" :icon="X"',
     vitest("src/components/__tests__/CompactHeader.spec.js"),
@@ -579,9 +643,9 @@ const MUTANTS = [
   [
     "mobile-375",
     "the draft card goes back below the Daily Target strip and KPI tiles",
-    src("src/components/dashboard/SurveyorDashboard.vue"),
+    src("frontend/src/components/dashboard/SurveyorDashboard.vue"),
     ...moveBlockBelow(
-      src("src/components/dashboard/SurveyorDashboard.vue"),
+      src("frontend/src/components/dashboard/SurveyorDashboard.vue"),
       "    <!-- Active draft quick-resume card",
       "    <!-- Not in any project yet",
       "  </div>\n</template>",
@@ -591,7 +655,7 @@ const MUTANTS = [
   [
     "mobile-375",
     "Resume drops to a small 28px button",
-    src("src/components/dashboard/SurveyorDashboard.vue"),
+    src("frontend/src/components/dashboard/SurveyorDashboard.vue"),
     "size=\"lg\"\n            :iconLeft=\"Play\"",
     "size=\"sm\"\n            :iconLeft=\"Play\"",
     vitest("src/components/__tests__/SurveyorDashboard.spec.js"),
@@ -599,7 +663,7 @@ const MUTANTS = [
   [
     "mobile-375",
     "the short details label is split into two translated pieces again",
-    src("src/components/dashboard/ProjectHeaderCard.vue"),
+    src("frontend/src/components/dashboard/ProjectHeaderCard.vue"),
     "<span class=\"sm:hidden\">{{ __('Project details') }}</span>",
     "<span class=\"sm:hidden\">{{ __('Project') }} {{ __('details') }}</span>",
     vitest("src/components/__tests__/ProjectHeaderCard.spec.js"),
@@ -607,7 +671,7 @@ const MUTANTS = [
   [
     "settings-dialog",
     "the settings sheet is a hand-rolled overlay again, so Escape and focus return are gone",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     "<Dialog v-model:open=\"showConfigModal\" size=\"md\" bare>",
     "<Dialog v-model:open=\"showConfigModal\" size=\"md\" bare :modal=\"false\">",
     vitest("src/components/__tests__/CompactHeader.spec.js"),
@@ -615,7 +679,7 @@ const MUTANTS = [
   [
     "settings-dialog",
     "a preference row is a radio group with no name",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     "<TabButtons :aria-labelledby=\"row.id\"",
     "<TabButtons",
     vitest("src/components/__tests__/CompactHeader.spec.js"),
@@ -623,7 +687,7 @@ const MUTANTS = [
   [
     "settings-dialog",
     "the account row says Credentials again",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     "{{ __('My Account') }}",
     "{{ __('Manage Profile & Credentials') }}",
     vitest("src/components/__tests__/CompactHeader.spec.js"),
@@ -631,7 +695,7 @@ const MUTANTS = [
   [
     "theme",
     "the default theme becomes System",
-    src("src/utils/theme.js"),
+    src("frontend/src/utils/theme.js"),
     "export const DEFAULT_THEME = \"light\";",
     "export const DEFAULT_THEME = \"auto\";",
     vitest("src/utils/__tests__/theme.spec.js"),
@@ -639,7 +703,7 @@ const MUTANTS = [
   [
     "theme",
     "System stops following the device",
-    src("src/utils/theme.js"),
+    src("frontend/src/utils/theme.js"),
     "    onChanged: (resolved) => applyTheme(resolved),",
     "    onChanged: () => applyTheme(localStorage.getItem(THEME_KEY)),",
     vitest("src/utils/__tests__/theme.spec.js"),
@@ -647,7 +711,7 @@ const MUTANTS = [
   [
     "theme",
     "a stale saved theme is used as is",
-    src("src/utils/theme.js"),
+    src("frontend/src/utils/theme.js"),
     "(THEMES.includes(mode.store.value) ? mode.store.value : DEFAULT_THEME)",
     "mode.store.value",
     vitest("src/utils/__tests__/theme.spec.js"),
@@ -655,7 +719,7 @@ const MUTANTS = [
   [
     "theme",
     "the browser bar stays green in dark mode",
-    src("src/utils/theme.js"),
+    src("frontend/src/utils/theme.js"),
     "dark ? THEME_COLORS.dark : THEME_COLORS.light);\n}",
     "THEME_COLORS.light);\n}",
     vitest("src/utils/__tests__/theme.spec.js"),
@@ -663,7 +727,7 @@ const MUTANTS = [
   [
     "theme",
     "the boot script ignores System",
-    src("omniquery/www/omniquery.html"),
+    src("frontend/index.html"),
     "(saved === \"auto\" && !!window.matchMedia && window.matchMedia(\"(prefers-color-scheme: dark)\").matches)",
     "false",
     vitest("test/guards/thin_shell_boot.test.js"),
@@ -671,7 +735,7 @@ const MUTANTS = [
   [
     "theme",
     "the boot script leaves the browser bar green",
-    src("omniquery/www/omniquery.html"),
+    src("frontend/index.html"),
     ".setAttribute(\"content\", dark ? \"#020617\" : \"#15803d\");",
     ".setAttribute(\"content\", \"#15803d\");",
     vitest("test/guards/thin_shell_boot.test.js"),
@@ -679,7 +743,7 @@ const MUTANTS = [
   [
     "theme",
     "the theme-color meta comes after the boot script",
-    src("omniquery/www/omniquery.html"),
+    src("frontend/index.html"),
     "  <meta name=\"theme-color\" content=\"#15803d\"><!-- before the script below, which sets it for the saved theme -->\n",
     "",
     vitest("test/guards/thin_shell_boot.test.js"),
@@ -687,7 +751,7 @@ const MUTANTS = [
   [
     "theme",
     "Settings drops the System option",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     "      { label: __(\"System\"), value: \"auto\", iconLeft: Monitor },\n",
     "",
     vitest("src/components/__tests__/CompactHeader.spec.js"),
@@ -695,7 +759,7 @@ const MUTANTS = [
   [
     "scroll-lock",
     "html scrolls on its own again, behind every dialog",
-    src("src/styles/main.css"),
+    src("frontend/src/styles/main.css"),
     "  max-width: 100vw;\n}\n\nbody {",
     "  max-width: 100vw;\n  overflow-x: hidden;\n}\n\nbody {",
     vitest("test/guards/scroll_lock.test.js"),
@@ -703,7 +767,7 @@ const MUTANTS = [
   [
     "sticky-ancestors",
     "#app is a scroll container again, so the header scrolls away",
-    src("src/styles/main.css"),
+    src("frontend/src/styles/main.css"),
     "  max-width: 100vw;\n  overflow-x: clip;\n",
     "  max-width: 100vw;\n  overflow-x: hidden;\n",
     vitest("test/guards/sticky_ancestors.test.js"),
@@ -711,7 +775,7 @@ const MUTANTS = [
   [
     "sticky-ancestors",
     "App.vue's shell div is a scroll container again",
-    src("src/App.vue"),
+    src("frontend/src/App.vue"),
     "antialiased w-full max-w-full\">",
     "antialiased w-full max-w-full overflow-x-hidden\">",
     vitest("test/guards/sticky_ancestors.test.js"),
@@ -719,7 +783,7 @@ const MUTANTS = [
   [
     "sticky-ancestors",
     "App.vue's shell div scrolls through an arbitrary property",
-    src("src/App.vue"),
+    src("frontend/src/App.vue"),
     "antialiased w-full max-w-full\">",
     "antialiased w-full max-w-full [overflow-x:hidden]\">",
     vitest("test/guards/sticky_ancestors.test.js"),
@@ -727,7 +791,7 @@ const MUTANTS = [
   [
     "sticky-ancestors",
     "#app stops clipping, so a wide element widens the page",
-    src("src/styles/main.css"),
+    src("frontend/src/styles/main.css"),
     "  max-width: 100vw;\n  overflow-x: clip;\n",
     "  max-width: 100vw;\n",
     vitest("test/guards/sticky_ancestors.test.js"),
@@ -735,7 +799,7 @@ const MUTANTS = [
   [
     "sticky-ancestors",
     "#app's hidden fallback applies in every browser",
-    src("src/styles/main.css"),
+    src("frontend/src/styles/main.css"),
     "@supports not (overflow-x: clip) {",
     "@media screen {",
     vitest("test/guards/sticky_ancestors.test.js"),
@@ -743,7 +807,7 @@ const MUTANTS = [
   [
     "sticky-ancestors",
     "SectionCard's question list scrolls, holding the grouped and matrix headers",
-    src("src/components/survey/SectionCard.vue"),
+    src("frontend/src/components/survey/SectionCard.vue"),
     "ref=\"questionsContainerRef\" class=\"space-y-3\"",
     "ref=\"questionsContainerRef\" class=\"space-y-3 overflow-x-auto\"",
     vitest("test/guards/sticky_ancestors.test.js"),
@@ -751,7 +815,7 @@ const MUTANTS = [
   [
     "sticky-ancestors",
     "frappe-ui Tabs' own overflow-hidden root holds the tab strip",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "class=\"!overflow-visible [&>[role=tablist]]:sticky",
     "class=\"[&>[role=tablist]]:sticky",
     vitest("test/guards/sticky_ancestors.test.js"),
@@ -759,7 +823,7 @@ const MUTANTS = [
   [
     "sticky-ancestors",
     "the grouped header goes back to hard-coded offsets off the header's height",
-    src("src/components/survey/GroupedQuestionCard.vue"),
+    src("frontend/src/components/survey/GroupedQuestionCard.vue"),
     "data-card-header class=\"sticky top-[var(--app-header-height)] ",
     "data-card-header class=\"sticky top-[52px] sm:top-[56px] ",
     vitest("test/guards/sticky_ancestors.test.js"),
@@ -767,7 +831,7 @@ const MUTANTS = [
   [
     "sticky-ancestors",
     "the header's height stops coming from --app-header-height",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     "h-[var(--app-header-height)]",
     "h-13",
     vitest("test/guards/sticky_ancestors.test.js"),
@@ -775,7 +839,7 @@ const MUTANTS = [
   [
     "template-classes",
     "a blue-950 class comes back",
-    src("src/components/survey/QuestionCard.vue"),
+    src("frontend/src/components/survey/QuestionCard.vue"),
     "bg-surface-blue-1 border",
     "bg-surface-blue-1 dark:bg-blue-950/40 border",
     vitest("test/guards/template_classes.test.js"),
@@ -783,7 +847,7 @@ const MUTANTS = [
   [
     "template-classes",
     "a dead class is swapped for another, the count unchanged",
-    src("src/components/common/FCurrencyInput.vue"),
+    src("frontend/src/components/common/FCurrencyInput.vue"),
     '<div class="relative rounded-2xl shadow-xs">',
     '<div class="relative rounded-2xl shadow-2xs">',
     vitest("test/guards/template_classes.test.js"),
@@ -791,7 +855,7 @@ const MUTANTS = [
   [
     "template-classes",
     "Tailwind reads its globs from the cwd again",
-    src("tailwind.config.cjs"),
+    src("frontend/tailwind.config.cjs"),
     "\t\trelative: true,\n",
     "",
     vitest("test/guards/template_classes.test.js"),
@@ -799,7 +863,7 @@ const MUTANTS = [
   [
     "template-classes",
     "props that hand a class on aren't read",
-    src("test/guards/sourceFiles.js"),
+    src("frontend/test/guards/sourceFiles.js"),
     "const CLASS_PROP = /^(?:class|[\\w-]+-class|\\w+Class)$/;",
     "const CLASS_PROP = /^class$/;",
     vitest("test/guards/template_classes.test.js"),
@@ -807,7 +871,7 @@ const MUTANTS = [
   [
     "template-classes",
     "the choice class constant names a class nothing defines",
-    src("src/utils/choiceButton.js"),
+    src("frontend/src/utils/choiceButton.js"),
     'export const CHOICE_SELECTED_CLASS = "choice-selected";',
     'export const CHOICE_SELECTED_CLASS = "choice-chosen";',
     vitest("test/guards/template_classes.test.js"),
@@ -815,7 +879,7 @@ const MUTANTS = [
   [
     "template-classes",
     "no-scrollbar is used but nothing defines it",
-    src("src/styles/main.css"),
+    src("frontend/src/styles/main.css"),
     "@layer utilities {\n  .no-scrollbar {\n    scrollbar-width: none;\n  }\n  .no-scrollbar::-webkit-scrollbar {\n    display: none;\n  }\n}\n",
     "",
     vitest("test/guards/template_classes.test.js"),
@@ -823,7 +887,7 @@ const MUTANTS = [
   [
     "template-classes",
     "a dead class is added to a file with none",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     'class="bg-slate-950 text-white max-h-[calc(100dvh-6rem)]',
     'class="shadow-xs bg-slate-950 text-white max-h-[calc(100dvh-6rem)]',
     vitest("test/guards/template_classes.test.js"),
@@ -831,7 +895,7 @@ const MUTANTS = [
   [
     "dialog-layer",
     "the app's z-indexes climb over an open dialog again",
-    src("src/App.vue"),
+    src("frontend/src/App.vue"),
     '<div class="isolate min-h-screen',
     '<div class="min-h-screen',
     vitest("test/guards/dialog_layer.test.js"),
@@ -839,7 +903,7 @@ const MUTANTS = [
   [
     "dialog-layer",
     "#app is isolated instead, so toasts hide under an open dialog",
-    src("src/styles/main.css"),
+    src("frontend/src/styles/main.css"),
     "#app {\n",
     "#app {\n  isolation: isolate;\n",
     vitest("test/guards/dialog_layer.test.js"),
@@ -847,7 +911,7 @@ const MUTANTS = [
   [
     "boot-escaping",
     "a deep-link ID is hand-quoted into the page's script again",
-    src("omniquery/www/omniquery.html"),
+    src("frontend/index.html"),
     "{{ initial_project_id | tojson }}",
     '"{{ initial_project_id }}"',
     vitest("test/guards/shell_script_escaping.test.js"),
@@ -855,7 +919,7 @@ const MUTANTS = [
   [
     "boot-escaping",
     "a survey link can end the page's script again",
-    src("omniquery/www/omniquery.html"),
+    src("frontend/index.html"),
     "{{ initial_survey_id | tojson }}",
     '"{{ initial_survey_id }}"',
     benchTest("omniquery.tests.test_portal_page_boot"),
@@ -863,7 +927,7 @@ const MUTANTS = [
   [
     "boot-escaping",
     "a project link's title is written into <title> raw again",
-    src("omniquery/www/omniquery.html"),
+    src("frontend/index.html"),
     "<title>{{ title | e }}</title>",
     "<title>{{ title }}</title>",
     benchTest("omniquery.tests.test_portal_page_boot"),
@@ -871,7 +935,7 @@ const MUTANTS = [
   [
     "routing",
     "the first page ignores the survey name the server resolved from a slug",
-    src("src/router.js"),
+    src("frontend/src/router.js"),
     "  if (boot?.initial_survey_id) return surveyRoute(boot.initial_survey_id);\n",
     "",
     vitest("src/__tests__/App.spec.js"),
@@ -879,7 +943,7 @@ const MUTANTS = [
   [
     "routing",
     "the first entry keeps the slug, so Back to it re-reads the slug",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    await router.replace(bootRoute(window.frappe, router.currentRoute.value));\n    const route = router.currentRoute.value;\n",
     "    const route = router.resolve(bootRoute(window.frappe, router.currentRoute.value));\n",
     vitest("src/__tests__/App.spec.js"),
@@ -887,7 +951,7 @@ const MUTANTS = [
   [
     "routing",
     "Back ignores the section its entry was left on",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    const place = window.history.state;\n",
     "    const place = null;\n",
     vitest("src/__tests__/App.spec.js"),
@@ -895,7 +959,7 @@ const MUTANTS = [
   [
     "audio",
     "the recorder's late stop event is not detached, so it refills the blob",
-    src("src/composables/useAudioRecorder.js"),
+    src("frontend/src/composables/useAudioRecorder.js"),
     "    mediaRecorder.onstop = null;\n",
     "",
     vitest("src/composables/__tests__/useAudioRecorder.spec.js"),
@@ -903,7 +967,7 @@ const MUTANTS = [
   [
     "audio",
     "stopping with nothing recorded hands back the last recording",
-    src("src/composables/useAudioRecorder.js"),
+    src("frontend/src/composables/useAudioRecorder.js"),
     "      release();\n      return null;",
     "      release();\n      return audioBlob.value;",
     vitest("src/composables/__tests__/useAudioRecorder.spec.js"),
@@ -911,7 +975,7 @@ const MUTANTS = [
   [
     "audio",
     "a permission answered after leaving still starts recording",
-    src("src/composables/useAudioRecorder.js"),
+    src("frontend/src/composables/useAudioRecorder.js"),
     "    if (mine !== session) {",
     "    if (false) {",
     vitest("src/composables/__tests__/useAudioRecorder.spec.js"),
@@ -919,7 +983,7 @@ const MUTANTS = [
   [
     "audio",
     "a stop interrupted by leaving is never settled",
-    src("src/composables/useAudioRecorder.js"),
+    src("frontend/src/composables/useAudioRecorder.js"),
     "  finish?.(null);\n",
     "",
     vitest("src/composables/__tests__/useAudioRecorder.spec.js"),
@@ -927,7 +991,7 @@ const MUTANTS = [
   [
     "audio",
     "a missing microphone reads as a generic error",
-    src("src/composables/useAudioRecorder.js"),
+    src("frontend/src/composables/useAudioRecorder.js"),
     "  if (error?.name === \"NotFoundError\" || error?.name === \"DevicesNotFoundError\") return \"no-device\";\n",
     "",
     vitest("src/composables/__tests__/useAudioRecorder.spec.js"),
@@ -935,7 +999,7 @@ const MUTANTS = [
   [
     "audio",
     "a second recording overwrites the first part",
-    src("src/composables/useAudioRecorder.js"),
+    src("frontend/src/composables/useAudioRecorder.js"),
     "(await audioRecordingsFor(responseUid).count()) + 1",
     "1",
     vitest("src/composables/__tests__/useAudioRecorder.spec.js"),
@@ -943,7 +1007,7 @@ const MUTANTS = [
   [
     "audio",
     "a response's recordings include another response sharing its prefix",
-    src("src/services/db.js"),
+    src("frontend/src/services/db.js"),
     "\n    .filter((rec) => recordingResponse(rec) === responseUid);",
     ";",
     vitest("src/composables/__tests__/useWAL.spec.js"),
@@ -951,7 +1015,7 @@ const MUTANTS = [
   [
     "audio",
     "leaving a draft mid-recording keeps nothing",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    if (blob && leftDraftId) await saveAudioForResponse(leftDraftId, blob);\n",
     "",
     vitest("src/__tests__/App.spec.js"),
@@ -959,7 +1023,7 @@ const MUTANTS = [
   [
     "audio",
     "the microphone stays after submitting",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "Boolean(activeTemplate.value) && !isSubmitted.value",
     "Boolean(activeTemplate.value)",
     vitest("src/__tests__/App.spec.js"),
@@ -967,7 +1031,7 @@ const MUTANTS = [
   [
     "audio",
     "discarding a draft leaves its recordings behind",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "      for (const id of draftIds) await audioRecordingsFor(id).delete();\n",
     "",
     vitest("src/composables/__tests__/useSurvey.spec.js"),
@@ -975,7 +1039,7 @@ const MUTANTS = [
   [
     "audio",
     "dismissing the microphone alert drops focus",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     "  unrefElement(micRef.value)?.focus();\n",
     "",
     vitest("src/__tests__/App.spec.js"),
@@ -983,7 +1047,7 @@ const MUTANTS = [
   [
     "audio",
     "the microphone shows on the project page",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     "v-if=\"canRecord && !isGuest\"",
     "v-if=\"!isGuest\"",
     vitest("src/components/__tests__/CompactHeader.spec.js"),
@@ -991,7 +1055,7 @@ const MUTANTS = [
   [
     "audio",
     "a recording part uploads under its part key, not its response",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "            response_name: recordingResponse(rec),",
     "            response_name: rec.response_uid,",
     vitest("src/composables/__tests__/useWAL.spec.js"),
@@ -1031,7 +1095,7 @@ const MUTANTS = [
   [
     "draft-sync",
     "a REJECTED draft is marked synced (#35)",
-    src("src/utils/responsePayload.js"),
+    src("frontend/src/utils/responsePayload.js"),
     'res?.status === "SUCCESS"',
     "!!res",
     vitest("src/composables/__tests__/draftSyncOnExit.spec.js"),
@@ -1039,7 +1103,7 @@ const MUTANTS = [
   [
     "draft-sync",
     "the payload names a surveyor (#35)",
-    src("src/utils/responsePayload.js"),
+    src("frontend/src/utils/responsePayload.js"),
     "    respondent: responses.respondent_name",
     '    surveyor: "SURV-Administrator",\n    respondent: responses.respondent_name',
     vitest("src/composables/__tests__/draftSyncOnExit.spec.js"),
@@ -1047,7 +1111,7 @@ const MUTANTS = [
   [
     "draft-sync",
     "leaving a survey does not send its draft (#35)",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "leavingSync = syncDraftToServer({ ...leaving, responseId: currentDraftId.value });",
     "",
     vitest("src/composables/__tests__/draftSyncOnExit.spec.js"),
@@ -1055,7 +1119,7 @@ const MUTANTS = [
   [
     "draft-sync",
     "coming back online does not resend unsynced drafts (#35)",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "left the survey offline (#35)\n    syncAllDrafts();",
     "left the survey offline (#35)",
     vitest("src/composables/__tests__/draftSyncOnExit.spec.js"),
@@ -1063,7 +1127,7 @@ const MUTANTS = [
   [
     "draft-sync",
     "overlapping draft syncs each send every draft",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "draftSyncRun ||= sendUnsyncedDrafts()",
     "draftSyncRun = sendUnsyncedDrafts()",
     vitest("src/composables/__tests__/draftSyncOnExit.spec.js"),
@@ -1071,7 +1135,7 @@ const MUTANTS = [
   [
     "sync-queue",
     "417 treated as a lost session",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "if (err?.status >= 400) return \"client\";",
     "if (err?.status >= 400) return \"auth\";",
     vitest("src/composables/__tests__/useWALSyncQueue.spec.js"),
@@ -1079,7 +1143,7 @@ const MUTANTS = [
   [
     "sync-queue",
     "a refused batch is not split one by one",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "if (chunk.size === 1) {",
     "if (true) {",
     vitest("src/composables/__tests__/useWALSyncQueue.spec.js"),
@@ -1087,7 +1151,7 @@ const MUTANTS = [
   [
     "sync-queue",
     "no backoff after a server error",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "serverBackoffUntil = Date.now() + SERVER_BACKOFF_MS;",
     "serverBackoffUntil = 0;",
     vitest("src/composables/__tests__/useWALSyncQueue.spec.js"),
@@ -1095,7 +1159,7 @@ const MUTANTS = [
   [
     "sync-queue",
     "an entry is retried within the same pass",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "mine(e) && !tried.has(e.wal_id)",
     "mine(e)",
     vitest("src/composables/__tests__/useWALSyncQueue.spec.js"),
@@ -1103,7 +1167,7 @@ const MUTANTS = [
   [
     "sync-queue",
     "an unanswered entry counts as a failed attempt",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "for (const r of results) {\n      const c",
     "for (const r of [...results, ...[...chunk.keys()].filter((k) => !results.some((x) => x.idempotency_key === k)).map((k) => ({ idempotency_key: k, status: \"FAILED_ATTEMPT\" }))]) {\n      const c",
     vitest("src/composables/__tests__/useWALSyncQueue.spec.js"),
@@ -1111,7 +1175,7 @@ const MUTANTS = [
   [
     "sync-queue",
     "an ack deletes the response's audio too",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "await db.wal.delete(c.entry.wal_id);",
     "await db.wal.delete(c.entry.wal_id);\n          await db.audio_recordings.delete(r.idempotency_key);",
     vitest("src/composables/__tests__/useWALSyncQueue.spec.js"),
@@ -1119,7 +1183,7 @@ const MUTANTS = [
   [
     "sync-queue",
     "a successful push leaves the sign-in ask up",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "needsLogin.value = false;\n      return",
     "return",
     vitest("src/composables/__tests__/useWALSyncQueue.spec.js"),
@@ -1127,7 +1191,7 @@ const MUTANTS = [
   [
     "sync-queue",
     "queueWAL swallows a failed write",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "await db.wal.add(walEntry);",
     "await db.wal.add(walEntry).catch(() => {});",
     vitest("src/composables/__tests__/useWALSyncQueue.spec.js"),
@@ -1135,7 +1199,7 @@ const MUTANTS = [
   [
     "draft-persistence",
     "a draft cleared to no answers is not saved",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "if (!hasAnswers && !(currentDraftId.value && (await db.responses.get(currentDraftId.value)))) return;",
     "if (!hasAnswers) return;",
     vitest("src/composables/__tests__/useDraftPersistence.spec.js"),
@@ -1143,7 +1207,7 @@ const MUTANTS = [
   [
     "draft-persistence",
     "an untouched survey writes a row",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "if (!hasAnswers && !(currentDraftId.value && (await db.responses.get(currentDraftId.value)))) return;",
     "",
     vitest("src/composables/__tests__/useDraftPersistence.spec.js"),
@@ -1151,7 +1215,7 @@ const MUTANTS = [
   [
     "draft-persistence",
     "resume picks the most-answered draft",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "matchingDrafts.sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0));",
     "matchingDrafts.sort((a, b) => Object.keys(b.responses || {}).length - Object.keys(a.responses || {}).length);",
     vitest("src/composables/__tests__/useDraftPersistence.spec.js"),
@@ -1159,7 +1223,7 @@ const MUTANTS = [
   [
     "draft-persistence",
     "a later save overwrites created_at",
-    src("src/services/db.js"),
+    src("frontend/src/services/db.js"),
     "if (\"created_at\" in mods && row.created_at) return { created_at: row.created_at };",
     "",
     vitest("src/composables/__tests__/useDraftPersistence.spec.js"),
@@ -1167,7 +1231,7 @@ const MUTANTS = [
   [
     "draft-persistence",
     "compaction prunes synced drafts too",
-    src("src/services/db.js"),
+    src("frontend/src/services/db.js"),
     ".equals(\"Submitted\")",
     ".notEqual(\"\")",
     vitest("src/composables/__tests__/useDraftPersistence.spec.js"),
@@ -1175,7 +1239,7 @@ const MUTANTS = [
   [
     "draft-persistence",
     "a draft is saved with a boolean synced",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "synced: NOT_SYNCED,",
     "synced: false,",
     vitest("src/composables/__tests__/useDraftPersistence.spec.js"),
@@ -1183,7 +1247,7 @@ const MUTANTS = [
   [
     "synced-encoding",
     "an ack writes synced: true",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     ".modify({ synced: SYNCED })",
     ".modify({ synced: true })",
     vitest("test/guards/synced_encoding.test.js"),
@@ -1191,7 +1255,7 @@ const MUTANTS = [
   [
     "submit-failure",
     "a failed store shows the success screen",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "await saveOfflineRecord();\n      isSubmitted.value = true;\n    } catch (err) {",
     "await saveOfflineRecord().catch(() => {});\n      isSubmitted.value = true;\n    } catch (err) {",
     vitest("src/components/__tests__/AppSubmitFailure.spec.js"),
@@ -1199,7 +1263,7 @@ const MUTANTS = [
   [
     "submit-failure",
     "the session alert ignores a lost session",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "if (!needsLogin.value || isGuest.value) return null;",
     "return null;",
     vitest("src/components/__tests__/AppSubmitFailure.spec.js"),
@@ -1207,7 +1271,7 @@ const MUTANTS = [
   [
     "lint-gate",
     "no-empty is switched off",
-    src("eslint.config.js"),
+    src("frontend/eslint.config.js"),
     "\"no-empty\": [\"error\", { allowEmptyCatch: false }],",
     "\"no-empty\": \"off\",",
     vitest("test/guards/eslint.test.js"),
@@ -1215,7 +1279,7 @@ const MUTANTS = [
   [
     "lint-gate",
     "no-undef is switched off",
-    src("eslint.config.js"),
+    src("frontend/eslint.config.js"),
     "\"no-undef\": \"error\",",
     "\"no-undef\": \"off\",",
     vitest("test/guards/eslint.test.js"),
@@ -1223,7 +1287,7 @@ const MUTANTS = [
   [
     "lint-gate",
     "a catch in src/ goes empty",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "console.warn(`Could not quarantine the corrupt queue entry ${entry.wal_id}:`, e);",
     "",
     vitest("test/guards/eslint.test.js"),
@@ -1231,7 +1295,7 @@ const MUTANTS = [
   [
     "lint-gate",
     "useSurveyApp uses db without importing it",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "import { db, SYNCED, NOT_SYNCED } from \"../services/db\";",
     "import { SYNCED, NOT_SYNCED } from \"../services/db\";",
     vitest("test/guards/eslint.test.js"),
@@ -1239,7 +1303,7 @@ const MUTANTS = [
   [
     "submit-synced",
     "the submitted row stays a Draft",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "progress_percent: 100,\n        status: \"Submitted\",",
     "progress_percent: 100,\n        status: \"Draft\",",
     vitest("src/components/__tests__/AppSubmitFailure.spec.js"),
@@ -1247,7 +1311,7 @@ const MUTANTS = [
   [
     "submit-synced",
     "the submitted row write fails silently",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "await db.responses.put({\n        response_uid: draftKey,",
     "await Promise.reject(new Error(\"lost\")) && db.responses.put({\n        response_uid: draftKey,",
     vitest("src/components/__tests__/AppSubmitFailure.spec.js"),
@@ -1255,7 +1319,7 @@ const MUTANTS = [
   [
     "submit-synced",
     "an acknowledged submission is not marked synced",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "await db.responses.where(\"response_uid\").equals(r.idempotency_key).modify({ synced: SYNCED });",
     "",
     vitest("src/components/__tests__/AppSubmitFailure.spec.js"),
@@ -1263,7 +1327,7 @@ const MUTANTS = [
   [
     "submit-synced",
     "Sync now ignores a row another pass sent",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "if (res?.syncedCount > 0 || row?.synced === SYNCED) {",
     "if (res?.syncedCount > 0) {",
     vitest("src/components/__tests__/AppSubmitFailure.spec.js"),
@@ -1271,7 +1335,7 @@ const MUTANTS = [
   [
     "submit-synced",
     "Sync now claims success for a failed upload",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "if (res?.syncedCount > 0 || row?.synced === SYNCED) {",
     "if (res?.syncedCount >= 0 || row?.synced === SYNCED) {",
     vitest("src/components/__tests__/AppSubmitFailure.spec.js"),
@@ -1279,7 +1343,7 @@ const MUTANTS = [
   [
     "submit-synced",
     "Sync now says nothing when the upload fails",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "toast.warning(__(\"Not uploaded yet. The interview is kept on this device and will be sent later.\"));",
     "",
     vitest("src/components/__tests__/AppSubmitFailure.spec.js"),
@@ -1287,7 +1351,7 @@ const MUTANTS = [
   [
     "audio-unreadable",
     "an unreadable recording is uploaded empty",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "const b64 = await fileToBase64(rec.blob);",
     "let b64 = \"\";\n          try {\n            b64 = await fileToBase64(rec.blob);\n          } catch (e) {\n            // ignored\n          }",
     vitest("src/composables/__tests__/useWAL.spec.js"),
@@ -1295,7 +1359,7 @@ const MUTANTS = [
   [
     "copy-feedback",
     "a refused copy shows no error",
-    src("src/components/dashboard/FilledFormsModal.vue"),
+    src("frontend/src/components/dashboard/FilledFormsModal.vue"),
     "    toast.error(__(\"Could not copy: {0}\", [e.message || e]));\n",
     "",
     vitest("src/components/__tests__/FilledFormsModal.spec.js"),
@@ -1303,7 +1367,7 @@ const MUTANTS = [
   [
     "copy-feedback",
     "a refused copy counts as copied",
-    src("src/components/dashboard/FilledFormsModal.vue"),
+    src("frontend/src/components/dashboard/FilledFormsModal.vue"),
     "    await copyText(text);\n    toast.success(copiedMessage);",
     "    toast.success(copiedMessage);\n    await copyText(text);",
     vitest("src/components/__tests__/FilledFormsModal.spec.js"),
@@ -1311,7 +1375,7 @@ const MUTANTS = [
   [
     "copy-feedback",
     "a copied code is not announced",
-    src("src/components/dashboard/FilledFormsModal.vue"),
+    src("frontend/src/components/dashboard/FilledFormsModal.vue"),
     "    toast.success(copiedMessage);\n",
     "",
     vitest("src/components/__tests__/FilledFormsModal.spec.js"),
@@ -1319,7 +1383,7 @@ const MUTANTS = [
   [
     "gps-zero",
     "a 0 coordinate sent as null",
-    src("src/utils/responsePayload.js"),
+    src("frontend/src/utils/responsePayload.js"),
     "gps_latitude: gps?.latitude ?? null,",
     "gps_latitude: gps?.latitude || null,",
     vitest("src/composables/__tests__/draftSyncOnExit.spec.js"),
@@ -1327,7 +1391,7 @@ const MUTANTS = [
   [
     "gps-error-kind",
     "permission denied read as unavailable",
-    src("src/composables/useGPS.js"),
+    src("frontend/src/composables/useGPS.js"),
     "{ 1: \"denied\", 2: \"unavailable\", 3: \"timeout\" }",
     "{ 1: \"unavailable\", 2: \"denied\", 3: \"timeout\" }",
     vitest("src/composables/__tests__/useGPS.spec.js"),
@@ -1335,7 +1399,7 @@ const MUTANTS = [
   [
     "gps-keep-fix",
     "a failed retry drops the last fix",
-    src("src/composables/useGPS.js"),
+    src("frontend/src/composables/useGPS.js"),
     "console.warn(\"[GPS Warning]\", err);",
     "console.warn(\"[GPS Warning]\", err);\n        gpsCoords.value = null;",
     vitest("src/composables/__tests__/useGPS.spec.js"),
@@ -1343,7 +1407,7 @@ const MUTANTS = [
   [
     "gps-alert",
     "a timeout told as blocked access",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "timeout: () => ({ title: __(\"Location timed out\"),",
     "timeout: () => ({ title: __(\"Location access is blocked\"),",
     vitest("src/components/__tests__/AppLocation.spec.js"),
@@ -1351,7 +1415,7 @@ const MUTANTS = [
   [
     "gps-alert",
     "the location alert is not shown on the question",
-    src("src/components/survey/QuestionField.vue"),
+    src("frontend/src/components/survey/QuestionField.vue"),
     "<Alert v-if=\"gpsAlert\"",
     "<Alert v-if=\"false\"",
     vitest("src/components/__tests__/AppLocation.spec.js"),
@@ -1359,7 +1423,7 @@ const MUTANTS = [
   [
     "gps-alert",
     "Survey.vue does not pass the location alert",
-    src("src/views/Survey.vue"),
+    src("frontend/src/views/Survey.vue"),
     "@next=\"s.onQuestionAnswered(item.question)\"\n          :gpsAlert=\"s.gpsAlert\"",
     "@next=\"s.onQuestionAnswered(item.question)\"",
     vitest("src/components/__tests__/AppLocation.spec.js"),
@@ -1479,7 +1543,7 @@ const MUTANTS = [
   [
     "idempotency-key",
     "the fallback UUID does not set its version",
-    src("src/utils/uuid.js"),
+    src("frontend/src/utils/uuid.js"),
     "(bytes[6] & 0x0f) | 0x40",
     "bytes[6]",
     vitest("src/utils/__tests__/uuid.spec.js"),
@@ -1487,7 +1551,7 @@ const MUTANTS = [
   [
     "idempotency-key",
     "the fallback UUID does not set its variant",
-    src("src/utils/uuid.js"),
+    src("frontend/src/utils/uuid.js"),
     "(bytes[8] & 0x3f) | 0x80",
     "bytes[8]",
     vitest("src/utils/__tests__/uuid.spec.js"),
@@ -1495,7 +1559,7 @@ const MUTANTS = [
   [
     "idempotency-key",
     "a secure context does not use crypto.randomUUID",
-    src("src/utils/uuid.js"),
+    src("frontend/src/utils/uuid.js"),
     "if (typeof crypto.randomUUID === \"function\")",
     "if (false)",
     vitest("src/utils/__tests__/uuid.spec.js"),
@@ -1503,7 +1567,7 @@ const MUTANTS = [
   [
     "idempotency-key",
     "a new interview gets a time-based key",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "export const generateSurveyId = uuidv4;",
     "export const generateSurveyId = () => `OQS-${Date.now()}`;",
     vitest("src/composables/__tests__/useSurvey.spec.js"),
@@ -1511,7 +1575,7 @@ const MUTANTS = [
   [
     "idempotency-key",
     "a queue entry gets a time-based key",
-    src("src/composables/useWAL.js"),
+    src("frontend/src/composables/useWAL.js"),
     "wal_id: uuidv4(),",
     "wal_id: `WAL-${Date.now()}`,",
     vitest("src/composables/__tests__/useWAL.spec.js"),
@@ -1519,7 +1583,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "an unanswered parent offers every group's choices",
-    src("src/utils/cascadingOptions.js"),
+    src("frontend/src/utils/cascadingOptions.js"),
     "if (isBlank(parentValue)) return [];",
     "if (isBlank(parentValue)) return Object.values(options).flat();",
     vitest("src/utils/__tests__/cascadingOptions.spec.js"),
@@ -1527,7 +1591,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "an empty group counts as options",
-    src("src/utils/cascadingOptions.js"),
+    src("frontend/src/utils/cascadingOptions.js"),
     "return isGroupedOptions(options) && Object.keys(options).length > 0;",
     "return isGroupedOptions(options);",
     vitest("src/utils/__tests__/cascadingOptions.spec.js"),
@@ -1535,7 +1599,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "a stored answer is the translated label",
-    src("src/utils/cascadingOptions.js"),
+    src("frontend/src/utils/cascadingOptions.js"),
     "return { value, label: typeof label",
     "return { value: label || value, label: typeof label",
     vitest("src/utils/__tests__/cascadingOptions.spec.js"),
@@ -1543,7 +1607,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "a multiple answer keeps choices no longer offered",
-    src("src/utils/cascadingOptions.js"),
+    src("frontend/src/utils/cascadingOptions.js"),
     "const kept = answer.filter((value) => allowed.has(String(value)));",
     "const kept = answer;",
     vitest("src/utils/__tests__/cascadingOptions.spec.js"),
@@ -1551,7 +1615,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "clearing a block leaves the village under it",
-    src("src/utils/cascadingOptions.js"),
+    src("frontend/src/utils/cascadingOptions.js"),
     "changed.push(child);",
     "",
     vitest("src/utils/__tests__/cascadingOptions.spec.js"),
@@ -1559,7 +1623,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "a multiple-choice parent with every box cleared counts as answered (PR #173 review)",
-    src("src/utils/cascadingOptions.js"),
+    src("frontend/src/utils/cascadingOptions.js"),
     " || (Array.isArray(value) && !value.length)",
     "",
     vitest("src/utils/__tests__/cascadingOptions.spec.js"),
@@ -1567,7 +1631,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "the no-choices note names the parent's raw answer, not its label (PR #173 review)",
-    src("src/utils/cascadingOptions.js"),
+    src("frontend/src/utils/cascadingOptions.js"),
     "[getOptionLabel(answerChoice(parent, parentValue))]",
     "[parentValue]",
     vitest("src/utils/__tests__/cascadingOptions.spec.js"),
@@ -1575,7 +1639,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "a grouped parent's answer is looked up in its first group only",
-    src("src/utils/cascadingOptions.js"),
+    src("frontend/src/utils/cascadingOptions.js"),
     "? Object.keys(options) : [undefined]",
     "? Object.keys(options).slice(0, 1) : [undefined]",
     vitest("src/utils/__tests__/cascadingOptions.spec.js"),
@@ -1583,7 +1647,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "a parent missing from the template breaks the no-choices note",
-    src("src/utils/cascadingOptions.js"),
+    src("frontend/src/utils/cascadingOptions.js"),
     "const keys = !question ? [] :",
     "const keys =",
     vitest("src/utils/__tests__/cascadingOptions.spec.js"),
@@ -1591,7 +1655,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "a question names its parent's answer untranslated",
-    src("src/components/survey/QuestionField.vue"),
+    src("frontend/src/components/survey/QuestionField.vue"),
     "choicesWaitMessage({ __, getQuestionLabel, getOptionLabel }, props.question",
     "choicesWaitMessage({ __, getQuestionLabel, getOptionLabel: (c) => c.label }, props.question",
     vitest("src/components/__tests__/CascadingOptions.spec.js"),
@@ -1599,7 +1663,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "setResponse keeps a block from another district",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "if (answer === undefined) delete responses.value[child];",
     "if (answer === undefined) continue;",
     vitest("src/components/__tests__/CascadingOptions.spec.js"),
@@ -1607,7 +1671,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "setResponse keeps every choice of a multiple answer",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "else responses.value[child] = answer;",
     "else continue;",
     vitest("src/components/__tests__/CascadingOptions.spec.js"),
@@ -1615,7 +1679,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "a grouped card's answer is passed whole to setResponse",
-    src("src/views/Survey.vue"),
+    src("frontend/src/views/Survey.vue"),
     "@update-response=\"({ code, value }) => s.setResponse(code, value)\"\n          @answered",
     "@update-response=\"s.setResponse\"\n          @answered",
     vitest("src/components/__tests__/CascadingOptions.spec.js"),
@@ -1623,7 +1687,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "a focus-mode answer is passed whole to setResponse",
-    src("src/views/Survey.vue"),
+    src("frontend/src/views/Survey.vue"),
     "@update-response=\"({ code, value }) => s.setResponse(code, value)\"\n      @toggle-auto-advance",
     "@update-response=\"s.setResponse\"\n      @toggle-auto-advance",
     vitest("src/components/__tests__/CascadingOptions.spec.js"),
@@ -1631,7 +1695,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "the survey does not tell a question card its parent's answer",
-    src("src/views/Survey.vue"),
+    src("frontend/src/views/Survey.vue"),
     ":parentValue=\"parentAnswer(item.question, s.responses)\"",
     ":parentValue=\"undefined\"",
     vitest("src/components/__tests__/CascadingOptions.spec.js"),
@@ -1639,7 +1703,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "focus mode does not tell its card the parent's answer",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     ":parentValue=\"parentAnswer(currentQuestion, responses)\"",
     ":parentValue=\"undefined\"",
     vitest("src/components/__tests__/CascadingOptions.spec.js"),
@@ -1647,7 +1711,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "a question ignores its parent's answer",
-    src("src/utils/questionControl.js"),
+    src("frontend/src/utils/questionControl.js"),
     "choiceOptions(question, parentValue).map(",
     "choiceOptions(question, undefined).map(",
     vitest("src/components/__tests__/CascadingOptions.spec.js"),
@@ -1655,7 +1719,7 @@ const MUTANTS = [
   [
     "cascading-options",
     "a grouped card ignores the parent's answer",
-    src("src/components/survey/GroupedQuestionCard.vue"),
+    src("frontend/src/components/survey/GroupedQuestionCard.vue"),
     ":parentValue=\"parentAnswer(q, responses)\"",
     ":parentValue=\"undefined\"",
     vitest("src/components/__tests__/CascadingOptions.spec.js"),
@@ -1759,7 +1823,7 @@ const MUTANTS = [
   [
     "focus",
     "the search box focuses the TextInput component, not its <input>",
-    src("src/components/survey/ChoiceField.vue"),
+    src("frontend/src/components/survey/ChoiceField.vue"),
     "searchInputRef.value?.inputElement;",
     "searchInputRef.value;",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1767,7 +1831,7 @@ const MUTANTS = [
   [
     "focus",
     "narrowing the options clears the search being typed",
-    src("src/components/survey/ChoiceField.vue"),
+    src("frontend/src/components/survey/ChoiceField.vue"),
     "    optionRefs.value = [];\n",
     "    optionRefs.value = [];\n    query.value = \"\";\n",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1775,7 +1839,7 @@ const MUTANTS = [
   [
     "focus",
     "a new question keeps the last question's search",
-    src("src/components/survey/QuestionField.vue"),
+    src("frontend/src/components/survey/QuestionField.vue"),
     "    v-else-if=\"control.kind === 'choice' || control.kind === 'year'\"\n    :key=\"question.question_code\"\n",
     "    v-else-if=\"control.kind === 'choice' || control.kind === 'year'\"\n",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1783,7 +1847,7 @@ const MUTANTS = [
   [
     "focus",
     "typing from an option leaves the caret before what was typed",
-    src("src/components/survey/ChoiceField.vue"),
+    src("frontend/src/components/survey/ChoiceField.vue"),
     "input.setSelectionRange(input.value.length, input.value.length);",
     "input.setSelectionRange(0, 0);",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1791,7 +1855,7 @@ const MUTANTS = [
   [
     "focus",
     "the matrix moves focus on to its card after focusing the first cell",
-    src("src/components/survey/MatrixQuestionCard.vue"),
+    src("frontend/src/components/survey/MatrixQuestionCard.vue"),
     "(cardEntry() || cellAt(0, 0) || cardRef.value)?.focus({ preventScroll: true })",
     "(cardEntry() || cellAt(0, 0))?.focus({ preventScroll: true }) || cardRef.value?.focus({ preventScroll: true })",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1799,7 +1863,7 @@ const MUTANTS = [
   [
     "focus",
     "the combobox returns focus to the Button component, not its <button>",
-    src("src/components/common/FCombobox.vue"),
+    src("frontend/src/components/common/FCombobox.vue"),
     "triggerBtn.value?.rootRef?.focus();",
     "triggerBtn.value?.focus?.();",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1807,7 +1871,7 @@ const MUTANTS = [
   [
     "focus",
     "the combobox focuses the TextInput component, not its <input>",
-    src("src/components/common/FCombobox.vue"),
+    src("frontend/src/components/common/FCombobox.vue"),
     "searchInput.value?.el?.focus(",
     "searchInput.value?.focus?.(",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1815,7 +1879,7 @@ const MUTANTS = [
   [
     "focus",
     "the currency field focuses the TextInput component, not its <input>",
-    src("src/components/common/FCurrencyInput.vue"),
+    src("frontend/src/components/common/FCurrencyInput.vue"),
     "inputRef.value?.el?.focus(",
     "inputRef.value?.focus?.(",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1823,7 +1887,7 @@ const MUTANTS = [
   [
     "focus",
     "typing on an option narrows the options before focus reaches the search box",
-    src("src/components/survey/ChoiceField.vue"),
+    src("frontend/src/components/survey/ChoiceField.vue"),
     "  focusSearch();\n  query.value = erases",
     "  query.value = erases",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1831,7 +1895,7 @@ const MUTANTS = [
   [
     "focus",
     "choices keep rootRef from the ref callback, before Button has set it",
-    src("src/components/survey/ChoiceField.vue"),
+    src("frontend/src/components/survey/ChoiceField.vue"),
     "optionRefs[index] = el;",
     "optionRefs[index] = el.rootRef;",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1839,7 +1903,7 @@ const MUTANTS = [
   [
     "focus",
     "a choice focuses the Button component, not its button element",
-    src("src/components/survey/ChoiceField.vue"),
+    src("frontend/src/components/survey/ChoiceField.vue"),
     "unrefElement(optionRefs.value[index])",
     "optionRefs.value[index]",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1847,7 +1911,7 @@ const MUTANTS = [
   [
     "focus",
     "a number key focuses the Button component, not its button element",
-    src("src/components/survey/ChoiceField.vue"),
+    src("frontend/src/components/survey/ChoiceField.vue"),
     "focusOption(Number(e.key) - 1);",
     "optionRefs.value[Number(e.key) - 1]?.focus?.({ preventScroll: true });",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1855,7 +1919,7 @@ const MUTANTS = [
   [
     "focus",
     "the combobox scrolls the Button component, not its button element",
-    src("src/components/common/FCombobox.vue"),
+    src("frontend/src/components/common/FCombobox.vue"),
     "const el = optionRefs.value[highlightedIndex.value]?.rootRef;",
     "const el = optionRefs.value[highlightedIndex.value];",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1863,7 +1927,7 @@ const MUTANTS = [
   [
     "focus",
     "the currency field arrows between Button components, not their button elements",
-    src("src/components/common/FCurrencyInput.vue"),
+    src("frontend/src/components/common/FCurrencyInput.vue"),
     "const chip = chipRefs.value[i]?.rootRef;",
     "const chip = chipRefs.value[i];",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1871,7 +1935,7 @@ const MUTANTS = [
   [
     "focus",
     "a rating focuses the Button component, not its button element",
-    src("src/components/common/FRating.vue"),
+    src("frontend/src/components/common/FRating.vue"),
     "starRefs.value[star]?.rootRef?.focus();",
     "starRefs.value[star]?.focus?.();",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1879,7 +1943,7 @@ const MUTANTS = [
   [
     "focus",
     "a range focuses the Button component, not its button element",
-    src("src/components/common/FRangeSlider.vue"),
+    src("frontend/src/components/common/FRangeSlider.vue"),
     "btnRefs.value[val]?.rootRef?.focus();",
     "btnRefs.value[val]?.focus?.();",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1887,7 +1951,7 @@ const MUTANTS = [
   [
     "focus",
     "a matrix renders its table on a phone too, never its cards",
-    src("src/components/survey/MatrixQuestionCard.vue"),
+    src("frontend/src/components/survey/MatrixQuestionCard.vue"),
     "<div v-if=\"showsTable\" data-matrix-layout=\"table\"",
     "<div v-if=\"true\" data-matrix-layout=\"table\"",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1895,7 +1959,7 @@ const MUTANTS = [
   [
     "focus",
     "a matrix renders both layouts again, each cell twice (#118)",
-    src("src/components/survey/MatrixQuestionCard.vue"),
+    src("frontend/src/components/survey/MatrixQuestionCard.vue"),
     "<div v-else data-matrix-layout=\"cards\"",
     "<div v-if=\"true\" data-matrix-layout=\"cards\"",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1903,7 +1967,7 @@ const MUTANTS = [
   [
     "focus",
     "a matrix shows its table below the sm breakpoint and its cards above",
-    src("src/composables/useScreenIsWide.js"),
+    src("frontend/src/composables/useScreenIsWide.js"),
     "useBreakpoints(breakpointsTailwind).greaterOrEqual(\"sm\")",
     "useBreakpoints(breakpointsTailwind).smaller(\"sm\")",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1911,7 +1975,7 @@ const MUTANTS = [
   [
     "focus",
     "the accessibility gate names the cards on a wide screen and the table on a narrow one",
-    src("src/composables/useScreenIsWide.js"),
+    src("frontend/src/composables/useScreenIsWide.js"),
     "useBreakpoints(breakpointsTailwind).greaterOrEqual(\"sm\")",
     "useBreakpoints(breakpointsTailwind).smaller(\"sm\")",
     vitest("src/components/__tests__/AccessibilityGates.spec.js"),
@@ -1919,7 +1983,7 @@ const MUTANTS = [
   [
     "focus",
     "every matrix listens to the breakpoint on its own, so the page scrolls before the ones above swap",
-    src("src/composables/useScreenIsWide.js"),
+    src("frontend/src/composables/useScreenIsWide.js"),
     "createSharedComposable(() => useBreakpoints(breakpointsTailwind).greaterOrEqual(\"sm\"));",
     "() => useBreakpoints(breakpointsTailwind).greaterOrEqual(\"sm\");",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1927,7 +1991,7 @@ const MUTANTS = [
   [
     "focus",
     "a matrix reads the focused cell after the old layout is gone, so focus drops to the page",
-    src("src/components/survey/MatrixQuestionCard.vue"),
+    src("frontend/src/components/survey/MatrixQuestionCard.vue"),
     "  moveTo(rIdx, cIdx);\n});",
     "  moveTo(rIdx, cIdx);\n}, { flush: \"post\" });",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1935,7 +1999,7 @@ const MUTANTS = [
   [
     "focus",
     "a matrix refocuses its cell before the new layout is rendered",
-    src("src/components/survey/MatrixQuestionCard.vue"),
+    src("frontend/src/components/survey/MatrixQuestionCard.vue"),
     "  await nextTick();\n  moveTo(rIdx, cIdx);",
     "  moveTo(rIdx, cIdx);",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1943,7 +2007,7 @@ const MUTANTS = [
   [
     "focus",
     "a matrix refocuses its cell after a layout swap without scrolling to it",
-    src("src/components/survey/MatrixQuestionCard.vue"),
+    src("frontend/src/components/survey/MatrixQuestionCard.vue"),
     "  await nextTick();\n  moveTo(rIdx, cIdx);",
     "  await nextTick();\n  cellAt(rIdx, cIdx)?.focus({ preventScroll: true });",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1951,7 +2015,7 @@ const MUTANTS = [
   [
     "focus",
     "a matrix carries only a focused cell across a layout swap, not its stepper button",
-    src("src/components/survey/MatrixQuestionCard.vue"),
+    src("frontend/src/components/survey/MatrixQuestionCard.vue"),
     "const area = document.activeElement?.closest?.(\"[data-cell-area]\");",
     "const area = document.activeElement?.closest?.(\"[data-cell]\")?.closest(\"[data-cell-area]\");",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1959,7 +2023,7 @@ const MUTANTS = [
   [
     "focus",
     "a matrix table cell loses the area its stepper button is found by",
-    src("src/components/survey/MatrixQuestionCard.vue"),
+    src("frontend/src/components/survey/MatrixQuestionCard.vue"),
     "              :data-cell-area=\"`${rIdx}_${cIdx}`\"\n              class=\"py-2 px-3 align-middle\"",
     "              class=\"py-2 px-3 align-middle\"",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1967,7 +2031,7 @@ const MUTANTS = [
   [
     "focus",
     "a matrix card field loses the area its cell is found by",
-    src("src/components/survey/MatrixQuestionCard.vue"),
+    src("frontend/src/components/survey/MatrixQuestionCard.vue"),
     "            :data-cell-area=\"`${rIdx}_${cIdx}`\"\n            class=\"flex items-center justify-between gap-2\"",
     "            class=\"flex items-center justify-between gap-2\"",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1975,7 +2039,7 @@ const MUTANTS = [
   [
     "focus",
     "a matrix takes focus from another matrix's cell when its layout swaps",
-    src("src/components/survey/MatrixQuestionCard.vue"),
+    src("frontend/src/components/survey/MatrixQuestionCard.vue"),
     "if (!area || !cardRef.value?.contains(area)) return;",
     "if (!area) return;",
     vitest("src/components/__tests__/FocusThroughFrappeUI.spec.js"),
@@ -1983,7 +2047,7 @@ const MUTANTS = [
   [
     "focus",
     "the accessibility gate names cells in one layout only",
-    src("src/components/survey/MatrixQuestionCard.vue"),
+    src("frontend/src/components/survey/MatrixQuestionCard.vue"),
     "<div v-else data-matrix-layout=\"cards\"",
     "<div v-else data-matrix-layout=\"rows\"",
     vitest("src/components/__tests__/AccessibilityGates.spec.js"),
@@ -1991,7 +2055,7 @@ const MUTANTS = [
   [
     "focus",
     "focus mode focuses the question again 60ms later (#120)",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     "watch(questionCardRef, (card) => card?.focus?.());",
     "watch(questionCardRef, (card) => { card?.focus?.(); setTimeout(() => card?.focus?.(), 60); });",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -1999,7 +2063,7 @@ const MUTANTS = [
   [
     "focus",
     "focus mode never focuses the question",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     "watch(questionCardRef, (card) => card?.focus?.());",
     "",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2007,7 +2071,7 @@ const MUTANTS = [
   [
     "focus",
     "focus mode focuses only the first question it shows",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     "watch(questionCardRef, (card) => card?.focus?.());",
     "watch(questionCardRef, (card) => card?.focus?.(), { once: true });",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2015,7 +2079,7 @@ const MUTANTS = [
   [
     "focus",
     "a question's card is reused for the next question",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     ":key=\"currentQuestion?.question_code || currentIndex\"",
     "",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2023,7 +2087,7 @@ const MUTANTS = [
   [
     "focus",
     "focus mode focuses the question again 200ms later, after a short wait would have ended",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     "watch(questionCardRef, (card) => card?.focus?.());",
     "watch(questionCardRef, (card) => { card?.focus?.(); setTimeout(() => card?.focus?.(), 200); });",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2031,7 +2095,7 @@ const MUTANTS = [
   [
     "focus",
     "one matrix's card is reused for the next matrix",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     ":key=\"'matrix_' + (currentQuestion?.question_code || currentIndex)\"",
     "",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2039,7 +2103,7 @@ const MUTANTS = [
   [
     "focus",
     "an answer's auto-advance takes focus from wherever the user has moved it",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     " @focusout=\"onQuestionFocusOut\"",
     "",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2047,7 +2111,7 @@ const MUTANTS = [
   [
     "focus",
     "auto-advance is dropped when the browser only blurs the question",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     "event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)",
     "!event.currentTarget.contains(event.relatedTarget)",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2055,7 +2119,7 @@ const MUTANTS = [
   [
     "focus",
     "auto-advance is dropped when focus moves inside the question",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     "event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)",
     "event.relatedTarget",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2063,7 +2127,7 @@ const MUTANTS = [
   [
     "focus",
     "an answer's auto-advance still fires after focus mode closes (#152)",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     "watch(dialogOpen, (open) => {\n  if (open) return;\n  cancelAdvance();\n  unlockAdvance();\n});",
     "",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2071,7 +2135,7 @@ const MUTANTS = [
   [
     "focus",
     "closing focus mode is taken for opening it, so the pending auto-advance stays",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     "  if (open) return;\n  cancelAdvance();",
     "  if (!open) return;\n  cancelAdvance();",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2079,7 +2143,7 @@ const MUTANTS = [
   [
     "focus",
     "only isOpen closes focus mode, not its question going away",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     "watch(dialogOpen, (open) => {",
     "watch(() => props.isOpen, (open) => {",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2087,7 +2151,7 @@ const MUTANTS = [
   [
     "focus",
     "focus mode stays open with no question to show",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     ":modelValue=\"dialogOpen\"",
     ":modelValue=\"isOpen\"",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2095,7 +2159,7 @@ const MUTANTS = [
   [
     "focus",
     "the double-press lock outlives focus mode closing",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     "  cancelAdvance();\n  unlockAdvance();\n});",
     "  cancelAdvance();\n});",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2103,7 +2167,7 @@ const MUTANTS = [
   [
     "focus",
     "focus mode renders its card after the question is gone",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     "<template v-if=\"currentQuestion\">",
     "<template v-if=\"true\">",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2111,7 +2175,7 @@ const MUTANTS = [
   [
     "focus",
     "auto-advance starts on its own, with no answer",
-    src("src/components/survey/FocusModeModal.vue"),
+    src("frontend/src/components/survey/FocusModeModal.vue"),
     "useTimeoutFn(advanceToNext, 220, { immediate: false })",
     "useTimeoutFn(advanceToNext, 220, { immediate: true })",
     vitest("src/components/__tests__/FocusModeEscape.spec.js"),
@@ -2119,7 +2183,7 @@ const MUTANTS = [
   [
     "focus",
     "focus mode stays on with no question to show (#154)",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    if (!questions.length) {",
     "    if (false) {",
     vitest("src/composables/__tests__/focusModeFollowsQuestions.spec.js"),
@@ -2127,7 +2191,7 @@ const MUTANTS = [
   [
     "focus",
     "Next stops in a section whose questions are all hidden",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "    while (next < last && !shownQuestions(sections.value[next]).length) next++;\n",
     "",
     vitest("src/composables/__tests__/useSurvey.spec.js"),
@@ -2135,7 +2199,7 @@ const MUTANTS = [
   [
     "focus",
     "Next passes an empty last section, which holds Submit",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "while (next < last && ",
     "while (next <= last && ",
     vitest("src/composables/__tests__/useSurvey.spec.js"),
@@ -2143,7 +2207,7 @@ const MUTANTS = [
   [
     "focus",
     "Previous stops in a section whose questions are all hidden",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "    while (prev > 0 && !shownQuestions(sections.value[prev]).length) prev--;\n",
     "",
     vitest("src/composables/__tests__/useSurvey.spec.js"),
@@ -2151,7 +2215,7 @@ const MUTANTS = [
   [
     "focus",
     "Full Form no longer shows a section's hidden questions",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "return isFullForm.value ? inSection : inSection.filter",
     "return inSection.filter",
     vitest("src/composables/__tests__/useSurvey.spec.js"),
@@ -2159,7 +2223,7 @@ const MUTANTS = [
   [
     "focus",
     "a list change moves focus mode past the question it is on",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "position.get(q.question_code) >= at",
     "position.get(q.question_code) > at",
     vitest("src/composables/__tests__/focusModeFollowsQuestions.spec.js"),
@@ -2167,7 +2231,7 @@ const MUTANTS = [
   [
     "focus",
     "a hidden last question sends focus mode to the section's first",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "next >= 0 ? next : questions.length - 1",
     "next >= 0 ? next : 0",
     vitest("src/composables/__tests__/focusModeFollowsQuestions.spec.js"),
@@ -2175,7 +2239,7 @@ const MUTANTS = [
   [
     "focus",
     "a new section is followed like a list change in the old one",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "was && was.section_code === questions[0].section_code ? position",
     "was ? position",
     vitest("src/composables/__tests__/focusModeFollowsQuestions.spec.js"),
@@ -2183,7 +2247,7 @@ const MUTANTS = [
   [
     "focus",
     "a new section or survey keeps the old index",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    if (at === undefined) {\n      focusQuestionIndex.value = 0;",
     "    if (at === undefined) {\n      focusQuestionIndex.value = Math.min(index, questions.length - 1);",
     vitest("src/composables/__tests__/focusModeFollowsQuestions.spec.js"),
@@ -2191,7 +2255,7 @@ const MUTANTS = [
   [
     "focus",
     "focus mode's index follows list changes while it is closed",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "if (!isFocusMode.value || !activeTemplate.value) return;",
     "if (!activeTemplate.value) return;",
     vitest("src/composables/__tests__/focusModeFollowsQuestions.spec.js"),
@@ -2199,7 +2263,7 @@ const MUTANTS = [
   [
     "focus",
     "leaving a survey turns focus mode off",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "if (!isFocusMode.value || !activeTemplate.value) return;",
     "if (!isFocusMode.value) return;",
     vitest("src/composables/__tests__/focusModeFollowsQuestions.spec.js"),
@@ -2207,7 +2271,7 @@ const MUTANTS = [
   [
     "focus",
     "a move made with the list change is overridden",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "if (index !== indexBefore || (was && questions[index] === was)) return;",
     "if (was && questions[index] === was) return;",
     vitest("src/composables/__tests__/focusModeFollowsQuestions.spec.js"),
@@ -2215,7 +2279,7 @@ const MUTANTS = [
   [
     "focus",
     "a new survey past the old index keeps it",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "(was && questions[index] === was)",
     "(questions[index] === was)",
     vitest("src/composables/__tests__/focusModeFollowsQuestions.spec.js"),
@@ -2223,7 +2287,7 @@ const MUTANTS = [
   [
     "focus",
     "refreshing the open survey sends focus mode back to its first question",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    if (before && (before.name || before.template_name) === (tmpl.name || tmpl.template_name)) return;\n",
     "",
     vitest("src/composables/__tests__/focusModeFollowsQuestions.spec.js"),
@@ -2231,7 +2295,7 @@ const MUTANTS = [
   [
     "focus",
     "Finish sends focus mode back to question 1 when the section fails",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    if (at >= 0) focusQuestionIndex.value = at;\n",
     "    focusQuestionIndex.value = 0;\n",
     vitest("src/composables/__tests__/focusModeFinishSection.spec.js"),
@@ -2239,7 +2303,7 @@ const MUTANTS = [
   [
     "focus",
     "Finish leaves focus mode where it was when the section fails",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    if (at >= 0) focusQuestionIndex.value = at;\n",
     "",
     vitest("src/composables/__tests__/focusModeFinishSection.spec.js"),
@@ -2247,7 +2311,7 @@ const MUTANTS = [
   [
     "focus",
     "Finish runs the failed-section path after the section moved on",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    if (passed) {\n      if (isLast) isFocusMode.value = false;\n      return;\n    }\n",
     "    if (passed && isLast) isFocusMode.value = false;\n",
     vitest("src/composables/__tests__/focusModeFinishSection.spec.js"),
@@ -2255,7 +2319,7 @@ const MUTANTS = [
   [
     "focus",
     "Finish on the last section returns to the page without checking it",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "const passed = isLast ? validateCurrentSection() : nextSection();",
     "const passed = isLast || nextSection();",
     vitest("src/composables/__tests__/focusModeFinishSection.spec.js"),
@@ -2263,7 +2327,7 @@ const MUTANTS = [
   [
     "focus",
     "Finish on a passing last section stays in focus mode",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "      if (isLast) isFocusMode.value = false;\n",
     "",
     vitest("src/composables/__tests__/focusModeFinishSection.spec.js"),
@@ -2271,7 +2335,7 @@ const MUTANTS = [
   [
     "focus",
     "focus mode looks only for required questions left empty, not for any error",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "(q) => Boolean(validationErrors.value[q.question_code]) || isRequiredAndMissing(q)",
     "(q) => isRequiredAndMissing(q)",
     vitest("src/composables/__tests__/focusModeFinishSection.spec.js"),
@@ -2279,7 +2343,7 @@ const MUTANTS = [
   [
     "focus",
     "a required question the answers hide still needs an answer",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "return Boolean(q.is_mandatory) && isQuestionVisible(q) && !isAnswered",
     "return Boolean(q.is_mandatory) && !isAnswered",
     vitest("src/composables/__tests__/focusModeFinishSection.spec.js"),
@@ -2287,7 +2351,7 @@ const MUTANTS = [
   [
     "focus",
     "a section is held by cross-field rules on questions in other sections",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "validateCrossFieldRules(activeQuestions.value)",
     "validateCrossFieldRules()",
     vitest("src/composables/__tests__/focusModeFinishSection.spec.js"),
@@ -2295,7 +2359,7 @@ const MUTANTS = [
   [
     "focus",
     "Finish does not save the section it moves to",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "nextSection();\n    scheduleDraftSaveAndSync();\n    if (passed) {",
     "nextSection();\n    if (passed) {",
     vitest("src/composables/__tests__/focusModeFinishSection.spec.js"),
@@ -2303,7 +2367,7 @@ const MUTANTS = [
   [
     "focus",
     "Next saves the draft before it moves, on the section being left",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    const ok = nextSection();\n    scheduleDraftSaveAndSync();\n",
     "    scheduleDraftSaveAndSync();\n    const ok = nextSection();\n",
     vitest("src/composables/__tests__/focusModeFinishSection.spec.js"),
@@ -2311,7 +2375,7 @@ const MUTANTS = [
   [
     "focus",
     "Previous saves the draft before it moves, on the section being left",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    prevSection();\n    scheduleDraftSaveAndSync();\n",
     "    scheduleDraftSaveAndSync();\n    prevSection();\n",
     vitest("src/composables/__tests__/focusModeFinishSection.spec.js"),
@@ -2319,7 +2383,7 @@ const MUTANTS = [
   [
     "element-refs",
     "a ref callback stores a Button's $el again",
-    src("src/components/common/FRating.vue"),
+    src("frontend/src/components/common/FRating.vue"),
     "starRefs.value[star] = el;",
     "starRefs.value[star] = el.$el || el;",
     vitest("test/guards/component_element_refs.test.js"),
@@ -2327,7 +2391,7 @@ const MUTANTS = [
   [
     "element-refs",
     "a ref callback reads rootRef before Button has set it",
-    src("src/components/common/FRangeSlider.vue"),
+    src("frontend/src/components/common/FRangeSlider.vue"),
     "btnRefs.value[val] = el;",
     "btnRefs.value[val] = el.rootRef;",
     vitest("test/guards/component_element_refs.test.js"),
@@ -2335,7 +2399,7 @@ const MUTANTS = [
   [
     "text-input-slots",
     "the choices pass their clear button's slot only once text is typed",
-    src("src/components/survey/ChoiceField.vue"),
+    src("frontend/src/components/survey/ChoiceField.vue"),
     "<template #suffix>\n          <Button v-if=\"query\" variant=\"ghost\"",
     "<template v-if=\"query\" #suffix>\n          <Button variant=\"ghost\"",
     vitest("test/guards/text_inputs.test.js"),
@@ -2343,7 +2407,7 @@ const MUTANTS = [
   [
     "text-input-slots",
     "the catalog passes its clear button's slot only once text is typed",
-    src("src/views/Catalog.vue"),
+    src("frontend/src/views/Catalog.vue"),
     "<template #suffix>\n            <Button v-if=\"s.searchQuery\" variant=\"ghost\"",
     "<template v-if=\"s.searchQuery\" #suffix>\n            <Button variant=\"ghost\"",
     vitest("test/guards/text_inputs.test.js"),
@@ -2375,7 +2439,7 @@ const MUTANTS = [
   [
     "project-help",
     "downloading a survey wipes the help the bootstrap cached",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "...projectHelp({ ...cached, ...payload }),",
     "...projectHelp(payload),",
     vitest("src/composables/__tests__/useSurvey.spec.js"),
@@ -2383,7 +2447,7 @@ const MUTANTS = [
   [
     "project-help",
     "the cached template row has no help, so it is gone offline",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "            // the project's helpline and SOPs, so the project page has them offline (#14)\n            ...projectHelp(t),\n",
     "",
     vitest("src/composables/__tests__/useSurvey.spec.js"),
@@ -2391,7 +2455,7 @@ const MUTANTS = [
   [
     "project-help",
     "the project page ignores the help get_project_details sends",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "remoteProjectMeta.value = { ...proj, ...projectHelp(proj) };",
     "remoteProjectMeta.value = { ...proj, ...projectHelp({}) };",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2399,7 +2463,7 @@ const MUTANTS = [
   [
     "project-help",
     "the helpline shows for a project with no phone or email",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "const hasHelpline = computed(() => Boolean(projectMeta.value.helpline_phone || projectSupportEmail.value));",
     "const hasHelpline = computed(() => true);",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2407,7 +2471,7 @@ const MUTANTS = [
   [
     "project-help",
     "the header drops the project's support email",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "v-if=\"projectSupportEmail\"\n            :href",
     "v-if=\"false\"\n            :href",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2415,7 +2479,7 @@ const MUTANTS = [
   [
     "project-tabs",
     "a project with only surveys still gets a tab strip",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "v-if=\"tabs.length > 1\"",
     "v-if=\"tabs.length > 0\"",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2423,7 +2487,7 @@ const MUTANTS = [
   [
     "project-tabs",
     "the surveys vanish when the SOPs tab goes away",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "<ProjectSurveyList v-else v-bind=\"surveyList\" />",
     "",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2431,7 +2495,7 @@ const MUTANTS = [
   [
     "project-tabs",
     "the SOPs tab shows the survey list",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "<ProjectSurveyList v-if=\"tab.id === 'surveys'\" v-bind=\"surveyList\" />",
     "<ProjectSurveyList v-if=\"tab.id\" v-bind=\"surveyList\" />",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2439,7 +2503,7 @@ const MUTANTS = [
   [
     "project-tabs",
     "the surveys tab loses its count",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "label: `${__(\"Surveys in this Project\")} (${projectSurveys.value.length})`",
     "label: __(\"Surveys in this Project\")",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2447,7 +2511,7 @@ const MUTANTS = [
   [
     "focus",
     "frappe-ui tabs fall back to the browser's outline",
-    src("src/styles/main.css"),
+    src("frontend/src/styles/main.css"),
     "[role=\"tab\"]:focus-visible {\n  outline: 2px solid var(--outline-gray-3);",
     "[role=\"tab\"]:focus-visible {\n  outline: auto;",
     vitest("test/guards/focus_rings.test.js"),
@@ -2455,7 +2519,7 @@ const MUTANTS = [
   [
     "question-layout",
     "a group ignores the title the template sets",
-    src("src/utils/questionLayout.js"),
+    src("frontend/src/utils/questionLayout.js"),
     "title: first.group_title || fallbackTitle,",
     "title: fallbackTitle,",
     vitest("src/utils/__tests__/questionLayout.spec.js"),
@@ -2463,7 +2527,7 @@ const MUTANTS = [
   [
     "question-layout",
     "a group ignores the code the template sets",
-    src("src/utils/questionLayout.js"),
+    src("frontend/src/utils/questionLayout.js"),
     "group_code: first.group_code || fallbackCode,",
     "group_code: fallbackCode,",
     vitest("src/utils/__tests__/questionLayout.spec.js"),
@@ -2471,7 +2535,7 @@ const MUTANTS = [
   [
     "question-layout",
     "one client's question codes make a question a matrix",
-    src("src/utils/questionLayout.js"),
+    src("frontend/src/utils/questionLayout.js"),
     '|| q.control_variant === "Matrix";',
     '|| q.control_variant === "Matrix" || /turnover|involvement|capital|loan/.test(q.question_code || "");',
     vitest("src/utils/__tests__/questionLayout.spec.js"),
@@ -2479,7 +2543,7 @@ const MUTANTS = [
   [
     "no-customer",
     "layout keyed off a client's question code gets past the guard",
-    src("src/utils/questionLayout.js"),
+    src("frontend/src/utils/questionLayout.js"),
     "export function isMatrixQuestion(q) {\n  if (!q) return false;\n",
     'export function isMatrixQuestion(q) {\n  if (!q) return false;\n  const code = q.question_code || "";\n  if (code.includes("turnover")) return true;\n',
     vitest("test/guards/no_customer_content.test.js"),
@@ -2487,7 +2551,7 @@ const MUTANTS = [
   [
     "no-customer",
     "a client's helpline number in the project page gets past the guard",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "...projectHelp({}),",
     '...projectHelp({ helpline_phone: "18001026664" }),',
     vitest("test/guards/no_customer_content.test.js"),
@@ -2495,7 +2559,7 @@ const MUTANTS = [
   [
     "project-templates",
     "a link that passes the project's title finds no templates",
-    src("src/utils/projectTemplates.js"),
+    src("frontend/src/utils/projectTemplates.js"),
     "template.project === id || template.project_name === id",
     "template.project === id",
     vitest("src/utils/__tests__/projectTemplates.spec.js"),
@@ -2503,7 +2567,7 @@ const MUTANTS = [
   [
     "project-templates",
     "All projects selects no template",
-    src("src/utils/projectTemplates.js"),
+    src("frontend/src/utils/projectTemplates.js"),
     "id === ALL_PROJECTS || ",
     "",
     vitest("src/utils/__tests__/projectTemplates.spec.js"),
@@ -2511,7 +2575,7 @@ const MUTANTS = [
   [
     "project-templates",
     "an empty project id takes in every template with no project",
-    src("src/utils/projectTemplates.js"),
+    src("frontend/src/utils/projectTemplates.js"),
     "(id) => Boolean(id) && (",
     "(id) => (!template.project && !id) || (",
     vitest("src/utils/__tests__/projectTemplates.spec.js"),
@@ -2519,7 +2583,7 @@ const MUTANTS = [
   [
     "project-templates",
     "the project page lists every template when the project has none",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "templatesOfProject(props.templates, props.projectId, projectMeta.value.name)",
     "templatesOfProject(props.templates, props.projectId, projectMeta.value.name).length ? templatesOfProject(props.templates, props.projectId, projectMeta.value.name) : props.templates",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2527,7 +2591,7 @@ const MUTANTS = [
   [
     "project-templates",
     "the survey header bar shows over an empty project",
-    src("src/components/project/ProjectSurveyList.vue"),
+    src("frontend/src/components/project/ProjectSurveyList.vue"),
     "<div v-if=\"surveys.length > 0\" class=\"flex items-center justify-between",
     "<div class=\"flex items-center justify-between",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2535,7 +2599,7 @@ const MUTANTS = [
   [
     "project-templates",
     "two projects with one title collapse into a single card",
-    src("src/components/dashboard/ProjectHeaderCard.vue"),
+    src("frontend/src/components/dashboard/ProjectHeaderCard.vue"),
     "const id = t.project || t.project_name;\n    if (!id || map.has(id)) continue;",
     "const id = t.project || t.project_name;\n    if (!id || [...map.values()].some((c) => textKey(c.project_name) === textKey(t.project_name || t.project))) continue;",
     vitest("src/components/__tests__/ProjectHeaderCard.spec.js"),
@@ -2543,7 +2607,7 @@ const MUTANTS = [
   [
     "project-templates",
     "cards that share a title do not show which project is which",
-    src("src/components/dashboard/ProjectHeaderCard.vue"),
+    src("frontend/src/components/dashboard/ProjectHeaderCard.vue"),
     "<span v-if=\"project.showId\"",
     "<span v-if=\"false\"",
     vitest("src/components/__tests__/ProjectHeaderCard.spec.js"),
@@ -2551,7 +2615,7 @@ const MUTANTS = [
   [
     "project-templates",
     "the dashboard counts every project's submissions for a project with no templates",
-    src("src/components/dashboard/SurveyorDashboard.vue"),
+    src("frontend/src/components/dashboard/SurveyorDashboard.vue"),
     "      allSubmitted = allSubmitted.filter((r) =>\n        allowedTemplates.has(",
     "      if (allowedTemplates.size > 0) allSubmitted = allSubmitted.filter((r) =>\n        allowedTemplates.has(",
     vitest("src/components/__tests__/SurveyorDashboard.spec.js"),
@@ -2559,7 +2623,7 @@ const MUTANTS = [
   [
     "project-templates",
     "the dashboard resumes another project's draft",
-    src("src/utils/drafts.js"),
+    src("frontend/src/utils/drafts.js"),
     "    drafts = drafts.filter((d) => names.has(d.template_name));",
     "",
     vitest("src/components/__tests__/SurveyorDashboard.spec.js"),
@@ -2615,7 +2679,7 @@ const MUTANTS = [
   [
     "project-header",
     "the status badge shows the English status in Hindi",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "{{ __(projectMeta.status) }}",
     "{{ projectMeta.status }}",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2623,7 +2687,7 @@ const MUTANTS = [
   [
     "project-header",
     "the header ignores the status its templates carry, so it changes on load",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "status: match.project_status || \"\",",
     "status: \"\",",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2631,7 +2695,7 @@ const MUTANTS = [
   [
     "project-header",
     "the header invents an Active status before the real one loads",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "    workspace_title: \"\",\n    status: \"\",",
     "    workspace_title: \"\",\n    status: \"Active\",",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2639,7 +2703,7 @@ const MUTANTS = [
   [
     "project-header",
     "the project page shows the workspace's raw id",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "<span v-if=\"showWorkspace\" class=\"text-xs text-slate-500 dark:text-slate-400 font-medium truncate flex items-center gap-1\">\n          <Building2 class=\"w-3.5 h-3.5 text-slate-400\" />\n          <span>{{ projectMeta.workspace_title }}</span>",
     "<span v-if=\"projectMeta.workspace\" class=\"text-xs text-slate-500 dark:text-slate-400 font-medium truncate flex items-center gap-1\">\n          <Building2 class=\"w-3.5 h-3.5 text-slate-400\" />\n          <span>{{ projectMeta.workspace_title || projectMeta.workspace }}</span>",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2647,7 +2711,7 @@ const MUTANTS = [
   [
     "project-header",
     "the project cards show the workspace's raw id",
-    src("src/components/dashboard/ProjectHeaderCard.vue"),
+    src("frontend/src/components/dashboard/ProjectHeaderCard.vue"),
     "workspace_title: t.workspace_title || \"\",",
     "workspace_title: t.workspace_title || t.workspace || \"\",",
     vitest("src/components/__tests__/ProjectHeaderCard.spec.js"),
@@ -2655,7 +2719,7 @@ const MUTANTS = [
   [
     "project-header",
     "downloading a survey wipes the cached project status",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     " || (cached && cached.project_status) || \"\",",
     " || \"\",",
     vitest("src/composables/__tests__/useSurvey.spec.js"),
@@ -2663,7 +2727,7 @@ const MUTANTS = [
   [
     "project-header",
     "the cached template row has no project status, so the header changes offline",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "            description: t.project_description || \"\",\n            project_status: t.project_status || \"\",\n",
     "            description: t.project_description || \"\",\n",
     vitest("src/composables/__tests__/useSurvey.spec.js"),
@@ -2671,7 +2735,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "the helper calls a label that only shares words with another a repeat",
-    src("src/utils/text.js"),
+    src("frontend/src/utils/text.js"),
     "label && label.includes(key)",
     "label && label === key",
     vitest("src/utils/__tests__/text.spec.js"),
@@ -2679,7 +2743,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "empty text counts as a new fact",
-    src("src/utils/text.js"),
+    src("frontend/src/utils/text.js"),
     "  if (!key) return false;\n",
     "",
     vitest("src/utils/__tests__/text.spec.js"),
@@ -2687,7 +2751,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "extra spaces make two labels different",
-    src("src/utils/text.js"),
+    src("frontend/src/utils/text.js"),
     ".replace(/\\s+/g, \" \")",
     "",
     vitest("src/utils/__tests__/text.spec.js"),
@@ -2695,7 +2759,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "the project card shows a workspace the grantor already names",
-    src("src/components/dashboard/ProjectHeaderCard.vue"),
+    src("frontend/src/components/dashboard/ProjectHeaderCard.vue"),
     "showWorkspace: addsFact(card.workspace_title, card.grantor_organization),",
     "showWorkspace: Boolean(card.workspace_title),",
     vitest("src/components/__tests__/ProjectHeaderCard.spec.js"),
@@ -2703,7 +2767,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "the project card repeats its title as the description",
-    src("src/components/dashboard/ProjectHeaderCard.vue"),
+    src("frontend/src/components/dashboard/ProjectHeaderCard.vue"),
     "showDescription: addsFact(card.description, card.project_name, card.grantor_organization),",
     "showDescription: Boolean(card.description),",
     vitest("src/components/__tests__/ProjectHeaderCard.spec.js"),
@@ -2711,7 +2775,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "the project page shows a workspace the grantor already names",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "addsFact(projectMeta.value.workspace_title, projectMeta.value.grantor_organization)",
     "Boolean(projectMeta.value.workspace_title)",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2719,7 +2783,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "the project page repeats its title as the description",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "addsFact(projectMeta.value.description, projectTitle.value, projectMeta.value.grantor_organization)",
     "Boolean(projectMeta.value.description)",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2727,7 +2791,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "each survey card repeats the project",
-    src("src/components/project/ProjectSurveyList.vue"),
+    src("frontend/src/components/project/ProjectSurveyList.vue"),
     "addsFact(s.description, s.title || s.name, ...shownFacts) ? s.description : ''",
     "s.description",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2735,7 +2799,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "a survey card repeats the project description the header shows",
-    src("src/components/project/ProjectPage.vue"),
+    src("frontend/src/components/project/ProjectPage.vue"),
     "projectMeta.value.grantor_organization, projectMeta.value.description],",
     "projectMeta.value.grantor_organization],",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2743,7 +2807,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "the project page starts a survey with another verb than the catalog",
-    src("src/components/survey/SurveyCard.vue"),
+    src("frontend/src/components/survey/SurveyCard.vue"),
     "startLabel || __('Start survey')",
     "startLabel || __('Fill Survey')",
     vitest("src/components/__tests__/ProjectPage.spec.js"),
@@ -2751,7 +2815,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "the draft card names its survey twice",
-    src("src/components/dashboard/SurveyorDashboard.vue"),
+    src("frontend/src/components/dashboard/SurveyorDashboard.vue"),
     "<p v-if=\"addsFact(topDraft.title, draftTitle)\"",
     "<p v-if=\"true\"",
     vitest("src/components/__tests__/SurveyorDashboard.spec.js"),
@@ -2759,7 +2823,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "the catalog offers Start new twice for the dashboard's draft",
-    src("src/views/Catalog.vue"),
+    src("frontend/src/views/Catalog.vue"),
     "Boolean(s.activeDrafts[name]) && name !== resumedAbove.value",
     "Boolean(s.activeDrafts[name])",
     vitest("src/components/__tests__/Catalog.spec.js"),
@@ -2767,7 +2831,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "the catalog offers Resume a second time for the dashboard's draft",
-    src("src/views/Catalog.vue"),
+    src("frontend/src/views/Catalog.vue"),
     "  if (name === resumedAbove.value) return __(\"Start new\");\n",
     "",
     vitest("src/components/__tests__/Catalog.spec.js"),
@@ -2775,7 +2839,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "the catalog's Start new resumes the draft instead",
-    src("src/views/Catalog.vue"),
+    src("frontend/src/views/Catalog.vue"),
     "{ startNew: tmpl.name === resumedAbove }",
     "{ startNew: false }",
     vitest("src/components/__tests__/Catalog.spec.js"),
@@ -2783,7 +2847,7 @@ const MUTANTS = [
   [
     "each-fact-once",
     "the dashboard resumes the oldest draft, not the newest",
-    src("src/utils/drafts.js"),
+    src("frontend/src/utils/drafts.js"),
     "new Date(d.updated_at || 0) > new Date(latest.updated_at || 0)",
     "new Date(d.updated_at || 0) < new Date(latest.updated_at || 0)",
     vitest("src/components/__tests__/Catalog.spec.js"),
@@ -2807,7 +2871,7 @@ const MUTANTS = [
   [
     "survey-start",
     "a survey opened by a link is never focused",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    if (route.type === \"survey\") showSurveyStart();\n  }\n",
     "  }\n",
     vitest("src/__tests__/App.spec.js"),
@@ -2815,7 +2879,7 @@ const MUTANTS = [
   [
     "survey-start",
     "a link's survey focused while the spinner still shows",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    isLoading.value = false;\n    // after the spinner goes: the survey is not on the page while it shows\n    if (route.type === \"survey\") showSurveyStart();\n",
     "    if (route.type === \"survey\") await showSurveyStart();\n    isLoading.value = false;\n",
     vitest("src/__tests__/App.spec.js"),
@@ -2823,7 +2887,7 @@ const MUTANTS = [
   [
     "survey-start",
     "Back or Forward into a survey never focused",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    if (await showRoute(router.resolve(to), place)) showSurveyStart();\n",
     "    await showRoute(router.resolve(to), place);\n",
     vitest("src/__tests__/App.spec.js"),
@@ -2831,7 +2895,7 @@ const MUTANTS = [
   [
     "survey-start",
     "Start or Resume never focused",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    openRoute(surveyRoute(surveyName));\n    sectionStep = 0;\n    showSurveyStart();\n",
     "    openRoute(surveyRoute(surveyName));\n    sectionStep = 0;\n",
     vitest("src/__tests__/App.spec.js"),
@@ -2839,7 +2903,7 @@ const MUTANTS = [
   [
     "survey-start",
     "catalog scroll position kept",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    window.scrollTo({ top: 0, left: 0, behavior: \"instant\" });\n",
     "",
     vitest("src/__tests__/App.spec.js"),
@@ -2847,7 +2911,7 @@ const MUTANTS = [
   [
     "survey-start",
     "a resumed draft treated as new",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "const resumed = responseItems(responses.value).length > 0;",
     "const resumed = false;",
     vitest("src/__tests__/App.spec.js"),
@@ -2855,7 +2919,7 @@ const MUTANTS = [
   [
     "survey-start",
     "a new survey treated as resumed",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "const resumed = responseItems(responses.value).length > 0;",
     "const resumed = true;",
     vitest("src/__tests__/App.spec.js"),
@@ -2863,7 +2927,7 @@ const MUTANTS = [
   [
     "survey-start",
     "a skipped optional question counted as pending",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "      if (!q.is_mandatory) return false;\n",
     "",
     vitest("src/__tests__/App.spec.js"),
@@ -2871,7 +2935,7 @@ const MUTANTS = [
   [
     "survey-start",
     "reduced motion ignored",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "reducedMotion.value === \"reduce\" ? \"auto\" : \"smooth\"",
     "\"smooth\"",
     vitest("src/__tests__/App.spec.js"),
@@ -2879,7 +2943,7 @@ const MUTANTS = [
   [
     "survey-start",
     "section heading not focusable",
-    src("src/components/survey/SectionCard.vue"),
+    src("frontend/src/components/survey/SectionCard.vue"),
     "        tabindex=\"-1\"\n",
     "",
     vitest("src/__tests__/App.spec.js"),
@@ -2887,7 +2951,7 @@ const MUTANTS = [
   [
     "survey-start",
     "section heading lost its id",
-    src("src/components/survey/SectionCard.vue"),
+    src("frontend/src/components/survey/SectionCard.vue"),
     "id=\"section_heading\"",
     "id=\"section_title\"",
     vitest("src/__tests__/App.spec.js"),
@@ -2895,7 +2959,7 @@ const MUTANTS = [
   [
     "survey-start",
     "section heading focus ring removed",
-    src("src/components/survey/SectionCard.vue"),
+    src("frontend/src/components/survey/SectionCard.vue"),
     "rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3",
     "rounded focus:outline-none",
     vitest("test/guards/focus_rings.test.js"),
@@ -2903,7 +2967,7 @@ const MUTANTS = [
   [
     "range-unanswered",
     "an unanswered range reads as its minimum",
-    src("src/components/common/FRangeSlider.vue"),
+    src("frontend/src/components/common/FRangeSlider.vue"),
     "if (!isAnswered(props.modelValue)) return null;",
     "if (!isAnswered(props.modelValue)) return props.min;",
     vitest("src/components/__tests__/FRangeSlider.spec.js"),
@@ -2911,7 +2975,7 @@ const MUTANTS = [
   [
     "range-unanswered",
     "an unanswered range's tap pills have no tab stop",
-    src("src/components/common/FRangeSlider.vue"),
+    src("frontend/src/components/common/FRangeSlider.vue"),
     ":tabindex=\"numericValue === val || (!answered && val === min) ? 0 : -1\"",
     ":tabindex=\"numericValue === val ? 0 : -1\"",
     vitest("src/components/__tests__/FRangeSlider.spec.js"),
@@ -2919,7 +2983,7 @@ const MUTANTS = [
   [
     "range-unanswered",
     "a click on an unanswered bar picks nothing",
-    src("src/components/common/FRangeSlider.vue"),
+    src("frontend/src/components/common/FRangeSlider.vue"),
     "  if (!answered.value) emit(\"update:modelValue\", Number(e.target.value));\n",
     "",
     vitest("src/components/__tests__/FRangeSlider.spec.js"),
@@ -2927,7 +2991,7 @@ const MUTANTS = [
   [
     "range-unanswered",
     "keys on an unanswered bar pick nothing",
-    src("src/components/common/FRangeSlider.vue"),
+    src("frontend/src/components/common/FRangeSlider.vue"),
     "  if (!answered.value) handleKeydown(e);\n",
     "",
     vitest("src/components/__tests__/FRangeSlider.spec.js"),
@@ -2935,7 +2999,7 @@ const MUTANTS = [
   [
     "range-unanswered",
     "arrow keys on unanswered pills pick nothing",
-    src("src/components/common/FRangeSlider.vue"),
+    src("frontend/src/components/common/FRangeSlider.vue"),
     "if (idx === -1 && answered.value) return;",
     "if (idx === -1) return;",
     vitest("src/components/__tests__/FRangeSlider.spec.js"),
@@ -2943,7 +3007,7 @@ const MUTANTS = [
   [
     "range-unanswered",
     "an unanswered bar shows its thumb at the minimum",
-    src("src/components/common/FRangeSlider.vue"),
+    src("frontend/src/components/common/FRangeSlider.vue"),
     ":class=\"answered ? '' : '[&_input::-webkit-slider-thumb]:opacity-0 [&_input::-moz-range-thumb]:opacity-0'\"",
     ":class=\"''\"",
     vitest("src/components/__tests__/FRangeSlider.spec.js"),
@@ -2951,7 +3015,7 @@ const MUTANTS = [
   [
     "range-unanswered",
     "an unanswered badge shows the minimum",
-    src("src/components/common/FRangeSlider.vue"),
+    src("frontend/src/components/common/FRangeSlider.vue"),
     "          {{ __('Not answered') }}\n",
     "          {{ min }}\n",
     vitest("src/components/__tests__/FRangeSlider.spec.js"),
@@ -2967,7 +3031,7 @@ const MUTANTS = [
   [
     "range-unanswered",
     "isAnswered takes 0 for no answer",
-    src("src/utils/responsePayload.js"),
+    src("frontend/src/utils/responsePayload.js"),
     "value !== undefined && value !== null && String(value).trim() !== \"\"",
     "Boolean(value) && String(value).trim() !== \"\"",
     vitest("src/__tests__/App.spec.js"),
@@ -2975,7 +3039,7 @@ const MUTANTS = [
   [
     "range-unanswered",
     "a resumed draft stops on a range answered 0",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "      return !isAnswered(responses.value[q.question_code]);",
     "      return !responses.value[q.question_code];",
     vitest("src/__tests__/App.spec.js"),
@@ -2983,7 +3047,7 @@ const MUTANTS = [
   [
     "range-unanswered",
     "focus mode opens on a range answered 0",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "(q) => !isAnswered(responses.value[q.question_code])",
     "(q) => !responses.value[q.question_code]",
     vitest("src/__tests__/App.spec.js"),
@@ -2991,7 +3055,7 @@ const MUTANTS = [
   [
     "range-unanswered",
     "progress leaves out a range answered 0",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "if (isAnswered(responses.value[q.question_code])) filled++;",
     "if (responses.value[q.question_code]) filled++;",
     vitest("src/__tests__/App.spec.js"),
@@ -2999,7 +3063,7 @@ const MUTANTS = [
   [
     "range-unanswered",
     "a range answered 0 leaves its section incomplete",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "return !q.is_mandatory || isAnswered(responses.value[q.question_code]);",
     "return !q.is_mandatory || Boolean(responses.value[q.question_code]);",
     vitest("src/__tests__/App.spec.js"),
@@ -3007,7 +3071,7 @@ const MUTANTS = [
   [
     "range-unanswered",
     "a range's unit from its validation rules ignored",
-    src("src/utils/questionControl.js"),
+    src("frontend/src/utils/questionControl.js"),
     "typeof rules.unit === \"string\" ? rules.unit.trim() : \"\"",
     "\"\"",
     vitest("src/__tests__/App.spec.js"),
@@ -3015,7 +3079,7 @@ const MUTANTS = [
   [
     "range-unanswered",
     "a copy of isAnswered in GroupedQuestionCard",
-    src("src/components/survey/GroupedQuestionCard.vue"),
+    src("frontend/src/components/survey/GroupedQuestionCard.vue"),
     "props.group.questions.every((q) => isAnswered(props.responses[q.question_code]))",
     "props.group.questions.every((q) => { const v = props.responses[q.question_code]; return v !== undefined && v !== null && String(v).trim() !== \"\"; })",
     vitest("test/guards/answered_check.test.js"),
@@ -3023,7 +3087,7 @@ const MUTANTS = [
   [
     "phone",
     "a phone number of any length passes",
-    src("src/utils/phone.js"),
+    src("frontend/src/utils/phone.js"),
     "  return digits.length === 10;\n}",
     "  return digits.length >= 5;\n}",
     vitest("src/utils/__tests__/phone.spec.js"),
@@ -3031,7 +3095,7 @@ const MUTANTS = [
   [
     "phone",
     "a +91 in front no longer dropped",
-    src("src/utils/phone.js"),
+    src("frontend/src/utils/phone.js"),
     "if (digits.length === 12 && digits.startsWith(\"91\")) digits = digits.slice(2);\n",
     "",
     vitest("src/utils/__tests__/phone.spec.js"),
@@ -3039,7 +3103,7 @@ const MUTANTS = [
   [
     "phone",
     "letters pass the character check",
-    src("src/utils/phone.js"),
+    src("frontend/src/utils/phone.js"),
     "  if (!PHONE_CHARACTERS.test(text)) return false;\n",
     "",
     vitest("src/utils/__tests__/phone.spec.js"),
@@ -3047,7 +3111,7 @@ const MUTANTS = [
   [
     "phone",
     "a phone question guessed from its code",
-    src("src/utils/phone.js"),
+    src("frontend/src/utils/phone.js"),
     "return question?.field_type === PHONE_FIELD_TYPE;",
     "return question?.field_type === PHONE_FIELD_TYPE || /phone/.test(question?.question_code ?? \"\");",
     vitest("src/components/__tests__/PhoneInput.spec.js"),
@@ -3055,7 +3119,7 @@ const MUTANTS = [
   [
     "phone",
     "the section check ignores a wrong number",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "} else if (isPhoneQuestion(q) && !isValidMobile(val)) {",
     "} else if (false) {",
     vitest("src/composables/__tests__/useSurvey.spec.js"),
@@ -3063,7 +3127,7 @@ const MUTANTS = [
   [
     "phone",
     "an optional wrong number is let through",
-    src("src/composables/useSurvey.js"),
+    src("frontend/src/composables/useSurvey.js"),
     "} else if (isPhoneQuestion(q) && !isValidMobile(val)) {",
     "} else if (q.is_mandatory && isPhoneQuestion(q) && !isValidMobile(val)) {",
     vitest("src/composables/__tests__/useSurvey.spec.js"),
@@ -3071,7 +3135,7 @@ const MUTANTS = [
   [
     "phone",
     "the phone keypad no longer opens",
-    src("src/components/survey/QuestionField.vue"),
+    src("frontend/src/components/survey/QuestionField.vue"),
     ":inputmode=\"control.kind === 'phone' ? 'tel' : undefined\"",
     ":inputmode=\"undefined\"",
     vitest("src/components/__tests__/PhoneInput.spec.js"),
@@ -3079,7 +3143,7 @@ const MUTANTS = [
   [
     "phone",
     "a phone question gets a text box",
-    src("src/components/survey/QuestionField.vue"),
+    src("frontend/src/components/survey/QuestionField.vue"),
     "phone: 'tel', date",
     "date",
     vitest("src/components/__tests__/PhoneInput.spec.js"),
@@ -3087,7 +3151,7 @@ const MUTANTS = [
   [
     "phone",
     "the 10th digit moves on by itself",
-    src("src/components/survey/QuestionField.vue"),
+    src("frontend/src/components/survey/QuestionField.vue"),
     "function update(value) {\n",
     "function update(value) {\n  if (props.control.kind === \"phone\" && String(value).length === 10) emit(\"answered\", value);\n",
     vitest("src/components/__tests__/PhoneInput.spec.js"),
@@ -3095,7 +3159,7 @@ const MUTANTS = [
   [
     "status",
     "an error no longer hides Answered",
-    src("src/components/survey/QuestionCard.vue"),
+    src("frontend/src/components/survey/QuestionCard.vue"),
     "  if (props.errorMessage) return \"invalid\";\n",
     "",
     vitest("src/components/__tests__/QuestionCardStatus.spec.js"),
@@ -3103,7 +3167,7 @@ const MUTANTS = [
   [
     "status",
     "the required marker shown as it is",
-    src("src/utils/requiredMessage.js"),
+    src("frontend/src/utils/requiredMessage.js"),
     "return error === REQUIRED_ERROR ? requiredMessage(__, action, label) : __(error);",
     "return __(error);",
     vitest("src/components/__tests__/QuestionCardStatus.spec.js"),
@@ -3111,7 +3175,7 @@ const MUTANTS = [
   [
     "status",
     "a question label glued onto Choose",
-    src("src/utils/requiredMessage.js"),
+    src("frontend/src/utils/requiredMessage.js"),
     "return text && !/[?？]$/.test(text) ? text : \"\";",
     "return text;",
     vitest("src/components/__tests__/QuestionCardStatus.spec.js"),
@@ -3119,7 +3183,7 @@ const MUTANTS = [
   [
     "status",
     "other errors no longer translated",
-    src("src/utils/requiredMessage.js"),
+    src("frontend/src/utils/requiredMessage.js"),
     ": __(error);",
     ": error;",
     vitest("src/components/__tests__/QuestionCardStatus.spec.js"),
@@ -3127,7 +3191,7 @@ const MUTANTS = [
   [
     "status",
     "phone copy picked by the label",
-    src("src/utils/requiredMessage.js"),
+    src("frontend/src/utils/requiredMessage.js"),
     "  if (action === \"phone\") return __(PHONE_ERROR);\n",
     "  if (action === \"phone\" || /mobile|phone/i.test(String(label))) return __(PHONE_ERROR);\n",
     vitest("src/components/__tests__/QuestionCardStatus.spec.js"),
@@ -3135,7 +3199,7 @@ const MUTANTS = [
   [
     "status",
     "a date asks to be typed",
-    src("src/utils/questionControl.js"),
+    src("frontend/src/utils/questionControl.js"),
     "date: \"choose\", ",
     "",
     vitest("src/components/__tests__/QuestionCardStatus.spec.js"),
@@ -3143,7 +3207,7 @@ const MUTANTS = [
   [
     "status",
     "a choice asks to be typed",
-    src("src/utils/questionControl.js"),
+    src("frontend/src/utils/questionControl.js"),
     "rating: \"choose\", choice: \"choose\"",
     "rating: \"choose\"",
     vitest("src/components/__tests__/QuestionCardStatus.spec.js"),
@@ -3151,7 +3215,7 @@ const MUTANTS = [
   [
     "status",
     "a changed answer keeps its old error",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    delete validationErrors.value[code];\n",
     "",
     vitest("src/components/__tests__/CascadingOptions.spec.js"),
@@ -3159,7 +3223,7 @@ const MUTANTS = [
   [
     "status",
     "a changed answer clears every error",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "    delete validationErrors.value[code];\n",
     "    validationErrors.value = {};\n",
     vitest("src/components/__tests__/CascadingOptions.spec.js"),
@@ -3167,7 +3231,7 @@ const MUTANTS = [
   [
     "question-field",
     "money in a group's row has no ₹",
-    src("src/components/survey/QuestionField.vue"),
+    src("frontend/src/components/survey/QuestionField.vue"),
     "<template #prefix><span class=\"text-ink-gray-6\" aria-hidden=\"true\">₹</span></template>",
     "",
     vitest("src/components/__tests__/QuestionField.spec.js"),
@@ -3175,7 +3239,7 @@ const MUTANTS = [
   [
     "question-field",
     "a choice of several in a group stores one",
-    src("src/components/survey/ChoiceField.vue"),
+    src("frontend/src/components/survey/ChoiceField.vue"),
     "return list.includes(value) ? list.filter((chosen) => chosen !== value) : [...list, value];",
     "return value;",
     vitest("src/components/__tests__/QuestionField.spec.js"),
@@ -3183,7 +3247,7 @@ const MUTANTS = [
   [
     "question-field",
     "an old single answer is lost once several can be chosen",
-    src("src/components/survey/ChoiceField.vue"),
+    src("frontend/src/components/survey/ChoiceField.vue"),
     "props.modelValue ? [props.modelValue] : []",
     "[]",
     vitest("src/components/__tests__/QuestionField.spec.js"),
@@ -3191,7 +3255,7 @@ const MUTANTS = [
   [
     "question-field",
     "a group's location row does not ask for its location",
-    src("src/components/survey/GroupedQuestionCard.vue"),
+    src("frontend/src/components/survey/GroupedQuestionCard.vue"),
     "@capture-gps=\"$emit('capture-gps', q.question_code)\"",
     "",
     vitest("src/components/__tests__/QuestionField.spec.js"),
@@ -3199,7 +3263,7 @@ const MUTANTS = [
   [
     "question-field",
     "Enter in a group's row moves on twice",
-    src("src/components/survey/GroupedQuestionCard.vue"),
+    src("frontend/src/components/survey/GroupedQuestionCard.vue"),
     "  else emit(\"next\", q);",
     "  else { emit(\"next\", q); emit(\"next\", q); }",
     vitest("src/components/__tests__/QuestionField.spec.js"),
@@ -3207,7 +3271,7 @@ const MUTANTS = [
   [
     "question-field",
     "Up and Down in a group's row stay on the control",
-    src("src/components/survey/GroupedQuestionCard.vue"),
+    src("frontend/src/components/survey/GroupedQuestionCard.vue"),
     "  if (step) moveToRow(props.group.questions.indexOf(q), step);",
     "  if (step) return;",
     vitest("src/components/__tests__/QuestionField.spec.js"),
@@ -3215,7 +3279,7 @@ const MUTANTS = [
   [
     "question-field",
     "a long answer in a group loses its new lines",
-    src("src/components/survey/GroupedQuestionCard.vue"),
+    src("frontend/src/components/survey/GroupedQuestionCard.vue"),
     "kind === \"longtext\" || ",
     "",
     vitest("src/components/__tests__/QuestionField.spec.js"),
@@ -3223,7 +3287,7 @@ const MUTANTS = [
   [
     "question-field",
     "a row's number goes below 0",
-    src("src/components/survey/QuestionField.vue"),
+    src("frontend/src/components/survey/QuestionField.vue"),
     "Math.max(0, (Number(props.modelValue) || 0) + delta)",
     "(Number(props.modelValue) || 0) + delta",
     vitest("src/components/__tests__/QuestionField.spec.js"),
@@ -3231,7 +3295,7 @@ const MUTANTS = [
   [
     "question-field",
     "− and + are Tab stops of their own",
-    src("src/components/survey/QuestionField.vue"),
+    src("frontend/src/components/survey/QuestionField.vue"),
     ":label=\"`${__('Decrease')}: ${label}`\" tabindex=\"-1\"",
     ":label=\"`${__('Decrease')}: ${label}`\"",
     vitest("src/components/__tests__/QuestionField.spec.js"),
@@ -3239,7 +3303,7 @@ const MUTANTS = [
   [
     "question-field",
     "Up or Down changes a number on its card",
-    src("src/components/survey/QuestionField.vue"),
+    src("frontend/src/components/survey/QuestionField.vue"),
     "    @keydown.up.prevent\n    @keydown.down.prevent\n",
     "",
     vitest("src/components/__tests__/QuestionField.spec.js"),
@@ -3247,7 +3311,7 @@ const MUTANTS = [
   [
     "question-field",
     "a choice about money becomes a money box",
-    src("src/utils/questionControl.js"),
+    src("frontend/src/utils/questionControl.js"),
     "hasOptions(question.options) || !([",
     "!([",
     vitest("src/utils/__tests__/questionControl.spec.js"),
@@ -3255,7 +3319,7 @@ const MUTANTS = [
   [
     "question-field",
     "a long answer about money becomes a money box",
-    src("src/utils/questionControl.js"),
+    src("frontend/src/utils/questionControl.js"),
     "[\"\", \"text\", \"data\"].includes(type)",
     "[\"\", \"text\", \"data\", \"long text\"].includes(type)",
     vitest("src/utils/__tests__/questionControl.spec.js"),
@@ -3263,7 +3327,7 @@ const MUTANTS = [
   [
     "question-field",
     "wages are read as an age",
-    src("src/utils/questionControl.js"),
+    src("frontend/src/utils/questionControl.js"),
     "[\"year\", \"years\", \"age\", \"ages\", \"role\", \"roles\"].includes(word)",
     "[\"year\", \"age\", \"role\"].some((part) => word.includes(part))",
     vitest("src/utils/__tests__/questionControl.spec.js"),
@@ -3271,7 +3335,7 @@ const MUTANTS = [
   [
     "question-field",
     "Enter passes over a location question's button",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "button[data-answer-button], ",
     "",
     vitest("src/composables/__tests__/enterMovesOn.spec.js"),
@@ -3279,7 +3343,7 @@ const MUTANTS = [
   [
     "question-field",
     "the location button is not marked as the answer",
-    src("src/components/survey/QuestionField.vue"),
+    src("frontend/src/components/survey/QuestionField.vue"),
     "      data-answer-button\n",
     "",
     vitest("src/components/__tests__/QuestionField.spec.js"),
@@ -3287,7 +3351,7 @@ const MUTANTS = [
   [
     "simple-screens",
     "the page opens on every project under the first one's name",
-    src("src/components/dashboard/ProjectHeaderCard.vue"),
+    src("frontend/src/components/dashboard/ProjectHeaderCard.vue"),
     "(ids.length > 1 ? ids[0] : ALL_PROJECTS)",
     "ALL_PROJECTS",
     vitest("src/components/__tests__/ProjectHeaderCard.spec.js"),
@@ -3295,7 +3359,7 @@ const MUTANTS = [
   [
     "simple-screens",
     "a saved project that is gone stays selected",
-    src("src/components/dashboard/ProjectHeaderCard.vue"),
+    src("frontend/src/components/dashboard/ProjectHeaderCard.vue"),
     ".find((id) => ids.includes(id))",
     ".find((id) => id)",
     vitest("src/components/__tests__/ProjectHeaderCard.spec.js"),
@@ -3303,7 +3367,7 @@ const MUTANTS = [
   [
     "simple-screens",
     "the project picked is forgotten",
-    src("src/components/dashboard/ProjectHeaderCard.vue"),
+    src("frontend/src/components/dashboard/ProjectHeaderCard.vue"),
     "  localStorage.setItem(SAVED_PROJECT_KEY, id);\n",
     "",
     vitest("src/components/__tests__/ProjectHeaderCard.spec.js"),
@@ -3311,7 +3375,7 @@ const MUTANTS = [
   [
     "simple-screens",
     "the project menu shows with one project",
-    src("src/components/dashboard/ProjectHeaderCard.vue"),
+    src("frontend/src/components/dashboard/ProjectHeaderCard.vue"),
     "v-if=\"projectList.length > 1\"",
     "v-if=\"projectList.length > 0\"",
     vitest("src/components/__tests__/ProjectHeaderCard.spec.js"),
@@ -3319,7 +3383,7 @@ const MUTANTS = [
   [
     "simple-screens",
     "the offline status region comes and goes with its words",
-    src("src/components/header/CompactHeader.vue"),
+    src("frontend/src/components/header/CompactHeader.vue"),
     "<div role=\"status\">",
     "<div v-if=\"!isOnline\" role=\"status\">",
     vitest("src/components/__tests__/CompactHeader.spec.js"),
@@ -3327,7 +3391,7 @@ const MUTANTS = [
   [
     "simple-screens",
     "Today counts drafts",
-    src("src/utils/recordStatus.js"),
+    src("frontend/src/utils/recordStatus.js"),
     "status !== \"drafts\" && isFromToday(record)",
     "isFromToday(record)",
     vitest("src/utils/__tests__/records.spec.js"),
@@ -3335,7 +3399,7 @@ const MUTANTS = [
   [
     "simple-screens",
     "a form that needs review is counted as in the queue too",
-    src("src/utils/recordStatus.js"),
+    src("frontend/src/utils/recordStatus.js"),
     "  if (record.is_quarantined || record.wal_status === \"quarantined\") return \"quarantined\";\n",
     "",
     vitest("src/utils/__tests__/records.spec.js"),
@@ -3343,7 +3407,7 @@ const MUTANTS = [
   [
     "simple-screens",
     "the exports go back to a data: address, cut at the first #",
-    src("src/utils/recordExport.js"),
+    src("frontend/src/utils/recordExport.js"),
     "URL.createObjectURL(blob)",
     "\"data:text/plain,\"",
     vitest("src/utils/__tests__/records.spec.js"),
@@ -3351,7 +3415,7 @@ const MUTANTS = [
   [
     "simple-screens",
     "the CSV loses the mark that makes Excel read Hindi",
-    src("src/utils/recordExport.js"),
+    src("frontend/src/utils/recordExport.js"),
     "\"\\uFEFF\", ",
     "",
     vitest("src/utils/__tests__/records.spec.js"),
@@ -3359,7 +3423,7 @@ const MUTANTS = [
   [
     "simple-screens",
     "a respondent's name runs as a formula in the CSV",
-    src("src/utils/recordExport.js"),
+    src("frontend/src/utils/recordExport.js"),
     "csvCell(r.respondentName)",
     "r.respondentName",
     vitest("src/utils/__tests__/records.spec.js"),
@@ -3367,7 +3431,7 @@ const MUTANTS = [
   [
     "section-moves",
     "a card scrolls itself while a section opens",
-    src("src/composables/useRevealInPage.js"),
+    src("frontend/src/composables/useRevealInPage.js"),
     "    if (held) return;\n",
     "",
     vitest("src/composables/__tests__/useRevealInPage.spec.js"),
@@ -3375,7 +3439,7 @@ const MUTANTS = [
   [
     "section-moves",
     "cards never scroll again after a section opens",
-    src("src/composables/useRevealInPage.js"),
+    src("frontend/src/composables/useRevealInPage.js"),
     "    held = false;\n",
     "",
     vitest("src/composables/__tests__/useRevealInPage.spec.js"),
@@ -3383,7 +3447,7 @@ const MUTANTS = [
   [
     "two-languages",
     "choosing the app language changes the survey's too",
-    src("src/composables/useTranslation.js"),
+    src("frontend/src/composables/useTranslation.js"),
     "    save(APP_KEY, lang);\n",
     "    save(APP_KEY, lang);\n    setSurveyLanguage(lang);\n",
     vitest("src/composables/__tests__/useTranslation.spec.js"),
@@ -3391,7 +3455,7 @@ const MUTANTS = [
   [
     "two-languages",
     "dates follow the survey language, not the app's",
-    src("src/composables/useTranslation.js"),
+    src("frontend/src/composables/useTranslation.js"),
     "`${currentLang.value}-IN`",
     "`${surveyLang.value}-IN`",
     vitest("src/composables/__tests__/useTranslation.spec.js"),
@@ -3399,7 +3463,7 @@ const MUTANTS = [
   [
     "two-languages",
     "choosing the survey language changes the app's too",
-    src("src/composables/useTranslation.js"),
+    src("frontend/src/composables/useTranslation.js"),
     "    save(SURVEY_KEY, lang);\n",
     "    save(SURVEY_KEY, lang);\n    setLanguage(lang);\n",
     vitest("src/composables/__tests__/useTranslation.spec.js"),
@@ -3407,7 +3471,7 @@ const MUTANTS = [
   [
     "two-languages",
     "survey wording follows the app language",
-    src("src/composables/useTranslation.js"),
+    src("frontend/src/composables/useTranslation.js"),
     "    const lang = surveyLang.value;\n",
     "    const lang = currentLang.value;\n",
     vitest("src/composables/__tests__/useTranslation.spec.js"),
@@ -3415,7 +3479,7 @@ const MUTANTS = [
   [
     "routing",
     "the browser tab does not name the page",
-    src("src/composables/useSurveyApp.js"),
+    src("frontend/src/composables/useSurveyApp.js"),
     "[headerTitle.value, \"OmniQuery\"]",
     "[\"OmniQuery\"]",
     vitest("src/__tests__/App.spec.js"),
@@ -3423,7 +3487,7 @@ const MUTANTS = [
   [
     "routing",
     "a survey/ link is read as a survey named survey/...",
-    src("src/router.js"),
+    src("frontend/src/router.js"),
     "/survey/:surveyName(.+)",
     "/surveys/:surveyName(.+)",
     vitest("src/__tests__/router.spec.js"),

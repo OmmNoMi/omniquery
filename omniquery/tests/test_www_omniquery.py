@@ -25,7 +25,7 @@ class TestOmniQueryShell(unittest.TestCase):
 	def test_html_lang_and_dir_follow_the_frappe_language(self):
 		for lang, direction in (("hi", "ltr"), ("en", "ltr"), ("ar", "rtl")):
 			html_tag = re.search(r"<html[^>]*>", self.render(lang)).group(0)
-			self.assertEqual(html_tag, f'<html lang="{lang}" dir="{direction}">')
+			self.assertEqual(html_tag, f'<html lang="{lang}" dir="{direction}" data-scroll-changes-numbers="no">')
 
 	def test_saved_theme_is_applied_before_the_body_paints(self):
 		html = self.render("en")
@@ -43,12 +43,12 @@ class TestOmniQueryShell(unittest.TestCase):
 		self.assertIn("Loading OmniQuery", app.group(1))
 
 	def test_shell_stays_thin(self):
-		# by what it holds, not its line count, as test/guards/thin_shell.test.js does (#45, #49):
+		# by what it holds, not its line count, as frontend/test/guards/thin_shell.test.js does (#45, #49):
 		# a needed <meta> or <link> must not fail it
 		source = SHELL.read_text(encoding="utf-8")
-		self.assertNotIn("<style", source, "styles belong in src/styles")
-		self.assertNotIn(' style="', source, "styles belong in src/styles")
-		self.assertNotIn("serviceWorker", source, "the service worker is registered from src/main.js")
+		self.assertNotIn("<style", source, "styles belong in frontend/src/styles")
+		self.assertNotIn(' style="', source, "styles belong in frontend/src/styles")
+		self.assertNotIn("serviceWorker", source, "the service worker is registered from frontend/src/main.js")
 
 	def test_page_brings_every_app_language_whatever_the_account_is_set_to(self):
 		for lang in ("en", "hi", "mr"):
