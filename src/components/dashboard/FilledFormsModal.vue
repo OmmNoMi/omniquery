@@ -229,24 +229,13 @@
               :key="resp.response_uid"
               class="card p-4 sm:p-5 space-y-3"
             >
-              <!-- Top Row: Survey Code, Status Pill & Time -->
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div class="flex items-center gap-2 min-w-0 max-w-full">
-                  <Button
-                    variant="subtle"
-                    size="sm"
-                    class="font-mono font-bold min-w-0 max-w-full"
-                    :title="__('Click to copy code')"
-                    @click="copyCode(resp.response_uid)"
-                  >
-                    <span class="block truncate">{{ resp.response_uid }}</span>
-                    <template #suffix>
-                      <Check v-if="copiedCode === resp.response_uid" class="w-3 h-3" aria-hidden="true" />
-                    </template>
-                  </Button>
-                </div>
+              <!-- Top Row: who was interviewed, Status Pill & Time. The response code is in View Answers. -->
+              <div class="flex items-start justify-between gap-2 flex-wrap">
+                <h4 class="text-sm-bold sm:text-base-bold text-slate-900 dark:text-white leading-snug break-words min-w-0">
+                  {{ titleOf(resp) }}
+                </h4>
 
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 shrink-0">
                   <!-- Status Badge (Clean, No Loud Icons) -->
                   <Badge v-bind="pillProps(recordStatus(resp).tone)">{{ recordStatus(resp).label }}</Badge>
                   <span class="text-xs font-mono text-slate-400">
@@ -255,14 +244,14 @@
                 </div>
               </div>
 
-              <!-- Middle Row: Template Name & Dynamic Response Title -->
-              <div class="space-y-0.5 min-w-0">
-                <h4 class="text-sm-bold sm:text-base-bold text-slate-900 dark:text-white leading-snug break-words">
-                  {{ resolveResponseTitle(resp.responses, resp.response_title_format, resp.template_title || resp.template_name) }}
-                </h4>
+              <!-- Middle Row: Survey & Answer Count -->
+              <div class="min-w-0">
                 <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 flex-wrap min-w-0">
-                  <span class="truncate">{{ resp.template_title || resp.template_name }}</span>
-                  <span>·</span>
+                  <!-- a record with no name yet already has the survey as its heading -->
+                  <template v-if="titleOf(resp) !== surveyOf(resp)">
+                    <span class="truncate">{{ surveyOf(resp) }}</span>
+                    <span>·</span>
+                  </template>
                   <span>{{ resp.answerCount }} {{ __('answers recorded') }}</span>
                   <span v-if="resp.wal_attempts && resp.wal_attempts > 0" class="text-amber-600 font-medium">
                     · ({{ resp.wal_attempts }} sync {{ __('attempts') }})
@@ -354,10 +343,10 @@
             <div class="px-4 py-3 sm:px-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0">
               <div class="min-w-0">
                 <DialogTitle as="h2" class="text-sm sm:text-base sm:font-extrabold font-extrabold text-slate-900 dark:text-white break-words">
-                  {{ __('Cross-Verification') }}: {{ selectedInspectResponse.response_uid }}
+                  {{ titleOf(selectedInspectResponse) }}
                 </DialogTitle>
                 <DialogDescription as="p" class="text-xs text-slate-500 dark:text-slate-400 truncate">
-                  {{ selectedInspectResponse.template_title || selectedInspectResponse.template_name }}
+                  {{ surveyOf(selectedInspectResponse) }}
                 </DialogDescription>
               </div>
               <Button
@@ -372,17 +361,36 @@
             </div>
             <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
             <div v-if="selectedInspectResponse" class="p-4 sm:p-5 space-y-3">
-              <div
-                v-for="(val, code) in (selectedInspectResponse.responses || {})"
-                :key="code"
-                class="inset-box p-3 text-left space-y-1"
-              >
-                <div class="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400">
-                  {{ code }}
+              <dl class="space-y-3">
+                <div v-for="row in inspectedAnswers" :key="row.code" class="inset-box p-3 text-left space-y-1">
+                  <dt class="text-xs font-semibold text-slate-600 dark:text-slate-300 break-words" :class="{ 'font-mono': !row.known }">
+                    <span v-if="row.group" class="block mb-1 font-extrabold">{{ row.group }}</span>
+                    {{ row.label }}
+                  </dt>
+                  <dd
+                    v-for="(line, index) in row.lines"
+                    :key="index"
+                    class="text-xs sm:text-sm sm:font-extrabold font-extrabold text-slate-800 dark:text-slate-100 break-words"
+                  >
+                    {{ line }}
+                  </dd>
                 </div>
-                <div class="text-xs sm:text-sm sm:font-extrabold font-extrabold text-slate-800 dark:text-slate-100 break-words">
-                  {{ formatValue(val) }}
+              </dl>
+
+              <!-- What to quote to a supervisor or support: the record's name on the server -->
+              <div class="pt-1 flex items-center justify-between gap-2 text-left">
+                <div class="min-w-0 text-[11px] text-slate-500 dark:text-slate-400">
+                  <div>{{ __('Survey response code') }}</div>
+                  <code class="font-mono break-all select-all">{{ selectedInspectResponse.response_uid }}</code>
                 </div>
+                <Button
+                  variant="ghost"
+                  size="md"
+                  class="shrink-0"
+                  :iconLeft="copiedCode === selectedInspectResponse.response_uid ? Check : Copy"
+                  :label="copiedCode === selectedInspectResponse.response_uid ? __('Copied') : __('Copy code')"
+                  @click="copyCode(selectedInspectResponse.response_uid)"
+                />
               </div>
             </div>
             </div>
@@ -428,6 +436,7 @@ import { pillProps } from "../../utils/pill";
 import JSZip from "jszip";
 import { useTranslation } from "../../composables/useTranslation";
 import { useWAL } from "../../composables/useWAL";
+import { answerRows } from "../../utils/answerRows";
 import { copyText } from "../../utils/copyText";
 import { csvCell } from "../../utils/csv";
 import { resolveResponseTitle } from "../../utils/responseTitle";
@@ -455,7 +464,7 @@ const props = defineProps({
 // drafts-changed: a draft was discarded or storage pruned, so the dashboard re-reads its drafts (#56)
 const emit = defineEmits(["close", "sync-all", "resume-draft", "drafts-changed"]);
 
-const { __ } = useTranslation();
+const { __, getQuestionLabel, getOptionLabel } = useTranslation();
 const { forceSyncAll, retryQuarantinedEntry } = useWAL();
 
 function closeModal() {
@@ -482,6 +491,10 @@ const isExportingZip = ref(false);
 const isExportMenuOpen = ref(false);
 const syncFeedbackMessage = ref("");
 const selectedInspectResponse = ref(null);
+const inspectedSchema = ref(null);
+const inspectedAnswers = computed(() =>
+  answerRows(inspectedSchema.value, selectedInspectResponse.value?.responses, { __, getQuestionLabel, getOptionLabel })
+);
 
 async function loadResponses() {
   try {
@@ -796,11 +809,10 @@ function formatTime(isoStr) {
   }
 }
 
-function formatValue(val) {
-  if (val === null || val === undefined) return "—";
-  if (typeof val === "object") return JSON.stringify(val);
-  return String(val);
-}
+const surveyOf = (resp) => resp.template_title || resp.template_name;
+
+// the name a person knows a record by; its response code is for the server and support
+const titleOf = (resp) => resolveResponseTitle(resp.responses, resp.response_title_format, surveyOf(resp));
 
 // `mark` is the ref that shows "Copied" beside the copied item: it holds `value` for two seconds,
 // then `empty`. Returns whether the copy went through.
@@ -1008,7 +1020,10 @@ Individual JSON files can be ingested directly into the OmniQuery backend.
   }
 }
 
-function inspectResponse(resp) {
+async function inspectResponse(resp) {
+  // without the survey on this device the answers still show, under their codes
+  const cached = await db.templates.get(resp.template_name || "").catch(() => null);
+  inspectedSchema.value = cached?.schema || null;
   selectedInspectResponse.value = resp;
 }
 

@@ -30,7 +30,7 @@ const CODE_KEYWORD = /\bcode\b[^;\n]*\.(?:includes|startsWith)\(\s*["'](?:turnov
 const ALLOWED = {
   "omniquery/hooks.py": "#139 the client's workspace, project and survey ship as fixtures",
   "omniquery/seed_shg_survey.py": "#139 the client's project and survey are seeded from code",
-  "src/components/survey/MatrixQuestionCard.vue": "#119 matrix rows and columns come from question codes",
+  "src/utils/matrixLayout.js": "#119 matrix rows and columns come from question codes",
 };
 
 function findings(file) {

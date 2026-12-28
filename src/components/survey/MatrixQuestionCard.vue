@@ -389,6 +389,7 @@ import { useCardEscape } from "../../composables/useCardEscape";
 import { useRevealInPage } from "../../composables/useRevealInPage";
 import { useScreenIsWide } from "../../composables/useScreenIsWide";
 import { splitQuestionNumber } from "../../utils/questionLayout";
+import { matrixCellKey, matrixLayout } from "../../utils/matrixLayout";
 import { useElementSize } from "@vueuse/core";
 import { isAnswered } from "../../utils/responsePayload";
 import { stepOfKey } from "../../utils/numberStep";
@@ -445,81 +446,12 @@ watch(showsTable, async () => {
 // the grid's number and title, in the surveyor's language (#165)
 const parsedMeta = computed(() => splitQuestionNumber(getQuestionLabel(props.question)));
 
-// Row Header Title
-const rowHeaderTitle = computed(() => {
-  const code = (props.question.question_code || "").toLowerCase();
-  if (code.includes("turnover") || code.includes("season")) return __("Season");
-  if (code.includes("involvement") || code.includes("activity")) return __("Activity");
-  if (code.includes("capital")) return __("Capital Source");
-  return __("Category / Row");
-});
-
-// Matrix Rows Definition
-const matrixRows = computed(() => {
-  const code = (props.question.question_code || "").toLowerCase();
-  if (code.includes("turnover") || code.includes("season")) {
-    return [
-      { id: "peak", label: __("Peak season") },
-      { id: "average", label: __("Average") },
-      { id: "lean", label: __("Lean") },
-    ];
-  }
-  if (code.includes("involvement") || code.includes("activity")) {
-    return [
-      { id: "procurement", label: __("Raw Material Procurement") },
-      { id: "production", label: __("Production / Processing") },
-      { id: "selling", label: __("Selling / Marketing") },
-      { id: "records", label: __("Record Keeping / Accounting") },
-    ];
-  }
-  // a template's own rows and columns are shown in the surveyor's language (#165)
-  if (props.question.rows && Array.isArray(props.question.rows)) {
-    return props.question.rows.map((row) => ({ ...row, label: __(row.label) }));
-  }
-  return [
-    { id: "item_1", label: __("Item 1") },
-    { id: "item_2", label: __("Item 2") },
-    { id: "item_3", label: __("Item 3") },
-  ];
-});
-
-// Matrix Columns Definition
-const matrixColumns = computed(() => {
-  const code = (props.question.question_code || "").toLowerCase();
-  if (code.includes("turnover") || code.includes("season")) {
-    return [
-      { key: "duration_months", label: __("Duration in months (count)"), type: "number", placeholder: "0" },
-      { key: "monthly_sales", label: __("Monthly sales"), type: "currency", placeholder: "0" },
-      { key: "monthly_profit", label: __("Monthly income profit (Net profit)"), type: "currency", placeholder: "0" },
-    ];
-  }
-  if (code.includes("involvement") || code.includes("activity")) {
-    return [
-      {
-        key: "involvement",
-        label: __("Involvement"),
-        type: "select",
-        options: ["Regular", "Occasional", "Only respondent", "Not relevant"],
-      },
-      { key: "family_count", label: __("Family members involved #"), type: "number", placeholder: "0" },
-      { key: "hired_count", label: __("Hired help #"), type: "number", placeholder: "0" },
-    ];
-  }
-  if (props.question.columns && Array.isArray(props.question.columns)) {
-    return props.question.columns.map((col) => ({ ...col, label: __(col.label) }));
-  }
-  return [
-    { key: "col_1", label: __("Quantity / Count"), type: "number", placeholder: "0" },
-    { key: "col_2", label: __("Amount (₹)"), type: "currency", placeholder: "0" },
-  ];
-});
-
-// 4D Matrix (Multi-Instance) Configuration
-const is4DMatrix = computed(() => {
-  const code = (props.question.question_code || "").toLowerCase();
-  // 4D is supported for turnover (multi-year), multiple enterprises, or when explicitly configured
-  return code.includes("turnover") || props.question.enable_4d === true;
-});
+// The grid's rows, columns and header, in the surveyor's language, and whether it repeats per year (4D)
+const layout = computed(() => matrixLayout(props.question, __));
+const rowHeaderTitle = computed(() => layout.value.rowHeader);
+const matrixRows = computed(() => layout.value.rows);
+const matrixColumns = computed(() => layout.value.columns);
+const is4DMatrix = computed(() => layout.value.repeats);
 
 const matrixInstances = ref(["Year 1 (Current)", "Year 2 (Last Year)", "Year 3 (Prior Year)"]);
 const activeInstance = ref("Year 1 (Current)");
@@ -611,10 +543,7 @@ function cellLabel(row, col) {
 }
 
 function getCellKey(rowId, colKey) {
-  if (is4DMatrix.value) {
-    return `${activeInstance.value}__${rowId}__${colKey}`;
-  }
-  return `${rowId}__${colKey}`;
+  return matrixCellKey(rowId, colKey, is4DMatrix.value ? activeInstance.value : null);
 }
 
 function getCellValue(rowId, colKey) {
@@ -652,7 +581,7 @@ function everyCellFilled() {
   const instances = is4DMatrix.value ? matrixInstances.value : [null];
   return instances.every((inst) =>
     matrixRows.value.every((row) =>
-      matrixColumns.value.every((col) => isAnswered(internalData[inst ? `${inst}__${row.id}__${col.key}` : `${row.id}__${col.key}`])),
+      matrixColumns.value.every((col) => isAnswered(internalData[matrixCellKey(row.id, col.key, inst)])),
     ),
   );
 }

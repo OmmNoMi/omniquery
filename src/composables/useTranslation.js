@@ -130,6 +130,8 @@ const CORE_HINDI = {
   "Could not discard the draft: {0}": "ड्राफ़्ट नहीं हटाया जा सका: {0}",
   "Sync failed: {0}": "सिंक विफल: {0}",
   "Could not copy: {0}": "कॉपी नहीं हो सका: {0}",
+  "Survey response code": "सर्वेक्षण प्रतिक्रिया कोड",
+  "Copy code": "कोड कॉपी करें",
   "Response code copied": "प्रतिक्रिया कोड कॉपी हो गया",
   "Not uploaded yet. The interview is kept on this device and will be sent later.": "अभी अपलोड नहीं हुआ। साक्षात्कार इस डिवाइस पर सुरक्षित है और बाद में भेजा जाएगा।",
   "This interview was started under another sign-in, so the server cannot accept it from yours. Your answers are kept on this device. Ask your manager for help.": "यह साक्षात्कार किसी दूसरे साइन-इन से शुरू हुआ था, इसलिए सर्वर इसे आपके साइन-इन से स्वीकार नहीं कर सकता। आपके उत्तर इस डिवाइस पर सुरक्षित हैं। अपने प्रबंधक से मदद लें।",
