@@ -3,8 +3,10 @@
 // stays a Yes/No. omniquery/services/phone.py holds the same rule for the server, which refuses a
 // submitted response that breaks it; keep the two in step.
 
+import { markText as __ } from "./text";
+
 export const PHONE_FIELD_TYPE = "Phone";
-export const PHONE_ERROR = "Enter a 10-digit mobile number";
+export const PHONE_ERROR = __("Enter a 10-digit mobile number");
 
 // the characters Frappe's validate_phone_number allows
 const PHONE_CHARACTERS = /^[0-9 +_\-,.*#()]{1,20}$/;

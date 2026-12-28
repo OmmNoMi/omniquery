@@ -15,11 +15,12 @@
       <h2
         id="section_heading"
         tabindex="-1"
+        v-bind="surveyTextAttrs"
         class="text-lg sm:text-2xl sm:font-extrabold font-extrabold text-slate-900 dark:text-white leading-snug rounded-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
       >
         {{ sectionTitle }}
       </h2>
-      <p v-if="sectionDescription" class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+      <p v-if="sectionDescription" v-bind="surveyTextAttrs" class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
         {{ sectionDescription }}
       </p>
     </div>
@@ -62,9 +63,11 @@
           />
         </div>
 
-        <!-- 2nd in DOM (Focus 2): Center: Survey Mode menu (Visual: Center) -->
+        <!-- 2nd in DOM (Focus 2): Center: Survey Mode menu (Visual: Center). Icon only on a phone, or
+             it pushes Next past the edge of the screen -->
         <SurveyModeMenu
           v-if="!isGuest"
+          compact
           class="order-2"
           size="md"
           :variant="autoAdvance || isFullForm ? 'subtle' : 'outline'"
@@ -160,7 +163,7 @@ const emit = defineEmits([
   "toggle-full-form",
   "toggle-audio",
 ]);
-const { __, getSectionTitle, getDescription } = useTranslation();
+const { __, surveyTextAttrs, getSectionTitle, getDescription } = useTranslation();
 
 const questionsContainerRef = ref(null);
 const bottomSpacerHeight = ref(80);

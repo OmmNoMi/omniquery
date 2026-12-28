@@ -8,6 +8,7 @@ import FCombobox from "../common/FCombobox.vue";
 import Survey from "../../views/Survey.vue";
 import { SURVEY_SESSION, useSurveyApp } from "../../composables/useSurveyApp";
 import { useTranslation } from "../../composables/useTranslation";
+import { setLanguages } from "../../../test/support/languages";
 
 // #24: Block offers only the chosen District's blocks, wherever it is shown, and a District
 // change clears a Block it no longer offers through the session's one write path.
@@ -32,7 +33,7 @@ function track(wrapper) {
 afterEach(() => {
   while (wrappers.length) wrappers.pop().unmount();
   document.body.innerHTML = "";
-  useTranslation().setLanguage("hi");
+  setLanguages(useTranslation(), "hi");
 });
 
 const card = (props) => track(mount(QuestionCard, { props: { question: block, modelValue: "", ...props } }));
@@ -59,7 +60,7 @@ describe("a dependent question's choices (#24)", () => {
   // a question waiting on another one says which, not "No matching options found", which reads as a
   // search that failed; in either layout
   it("says which question to answer first before a district is chosen", () => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     const parent = { ...district, label_en: "Q1. District" };
     for (const control_variant of ["Combobox", "Radio"]) {
       const wrapper = card({ question: { ...block, control_variant }, dependsOn: parent });
@@ -76,7 +77,7 @@ describe("a dependent question's choices (#24)", () => {
   });
 
   it("says a district has no blocks, rather than waiting on it, and still asks when the parent is unknown", () => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     expect(card({ parentValue: "Jaipur", dependsOn: district }).find("[data-choices-wait]").text()).toBe("There are no choices for Jaipur.");
     expect(card({}).find("[data-choices-wait]").text()).toBe("Answer the question these choices depend on first.");
   });
@@ -92,13 +93,13 @@ describe("a dependent question's choices (#24)", () => {
       props: { group, responses: { district: "Churu" }, questionsByCode: new Map([["district", hindiDistrict]]) },
     }));
     expect(grouped.find("[data-choices-wait]").text()).toBe("चूरू के लिए कोई विकल्प नहीं है।");
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     expect(card({ question: onlyBaran, parentValue: "Churu", dependsOn: hindiDistrict }).find("[data-choices-wait]").text())
       .toBe("There are no choices for Churu.");
   });
 
   it("waits on a multiple-choice parent with every box cleared, not on a choice called \"\"", () => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     const wrapper = card({ parentValue: [], dependsOn: { ...district, field_type: "Multiple Choice (Checkbox)" } });
     expect(wrapper.find("[data-choices-wait]").text()).toBe("Answer “District” first. These choices depend on it.");
   });
@@ -111,7 +112,7 @@ describe("a dependent question's choices (#24)", () => {
   });
 
   it("says which question to answer first in a grouped card", () => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     const group = { group_code: "g", title: "Place", questions: [block] };
     const byCode = new Map([["district", district]]);
     const waiting = track(mount(GroupedQuestionCard, { props: { group, responses: {}, questionsByCode: byCode } }));
@@ -122,7 +123,7 @@ describe("a dependent question's choices (#24)", () => {
   });
 
   it("says which question to answer first in focus mode, though District is in another section", async () => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     track(mount(FocusModeModal, {
       attachTo: document.body,
       props: { isOpen: true, questions: [block], currentIndex: 0, responses: {}, autoAdvance: false,
@@ -143,7 +144,7 @@ describe("a dependent question's choices (#24)", () => {
   // the options were compiled in Hindi, by whoever submitted the template; an English surveyor sees
   // them as authored (#165)
   it("shows an English surveyor the authored labels, not Hindi-compiled ones", () => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     const hindi = { ...block, options_translated: { Baran: ["बारां", "छीपाबड़ौद"], Churu: ["रतनगढ़", "सुजानगढ़"] } };
     expect(card({ question: hindi, parentValue: "Baran" }).findComponent(FCombobox).props("options")).toEqual([
       { value: "Baran", label: "Baran" },

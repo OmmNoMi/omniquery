@@ -5,6 +5,7 @@ import CompactHeader from "../header/CompactHeader.vue";
 import { useTranslation } from "../../composables/useTranslation";
 import { OMNIQUERY_CONTEXT } from "../../composables/useSurveyApp";
 import { smallTapTargets } from "../../test/tapTargets";
+import { setLanguages } from "../../../test/support/languages";
 
 // The header reads roles from the boot data and online/queue state from App's provided context (#46)
 function mountHeader({ roles = [], isOnline = true, pendingWALCount = 0, canRecord = false, ...options } = {}) {
@@ -25,7 +26,7 @@ describe("CompactHeader", () => {
   const bootFrappe = window.frappe;
 
   beforeEach(() => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     vi.restoreAllMocks();
   });
   afterEach(() => {
@@ -100,7 +101,7 @@ describe("CompactHeader", () => {
 
   describe("account link in the settings sheet (#52)", () => {
     beforeEach(() => {
-      useTranslation().setLanguage("en");
+      setLanguages(useTranslation(), "en");
     });
 
     async function openSettings(context) {
@@ -136,7 +137,7 @@ describe("CompactHeader", () => {
     const EMAIL = "oq.surveyor.test@example.com";
 
     beforeEach(() => {
-      useTranslation().setLanguage("en");
+      setLanguages(useTranslation(), "en");
     });
     afterEach(() => {
       window.frappe = original;
@@ -168,7 +169,7 @@ describe("CompactHeader", () => {
 
   describe("at 375px (#41)", () => {
     beforeEach(() => {
-      useTranslation().setLanguage("en");
+      setLanguages(useTranslation(), "en");
     });
 
     // a cancelable click, so the spec can see whether the header kept the browser from following the link
@@ -216,7 +217,7 @@ describe("CompactHeader", () => {
 
   describe("settings dialog (#40)", () => {
     beforeEach(() => {
-      useTranslation().setLanguage("en");
+      setLanguages(useTranslation(), "en");
     });
 
     const avatarOf = (wrapper) => wrapper.find("button[aria-label='Settings & Configuration']").element;
@@ -252,9 +253,32 @@ describe("CompactHeader", () => {
       const { wrapper } = await openSettings();
       const groups = [...document.body.querySelectorAll("[role='radiogroup']")];
       const names = groups.map((group) => document.getElementById(group.getAttribute("aria-labelledby"))?.textContent);
-      expect(names).toEqual(["Language", "Text size", "Theme", "Choice layout"]);
+      expect(names).toEqual(["App language", "Text size", "Theme", "Choice layout"]);
       const checked = groups[0].querySelector("[aria-checked='true']");
       expect(checked?.textContent.trim(), "the language on screen is the checked one").toBe("English");
+      wrapper.unmount();
+    });
+
+    it("offers the survey's language apart from the app's, while a survey is open", async () => {
+      const t = useTranslation();
+      t.setSupportedLanguages([{ code: "en", label: "English" }, { code: "mwr", label: "मारवाड़ी", is_default: true }]);
+      const { wrapper } = await openSettings();
+      const group = (name) =>
+        [...document.body.querySelectorAll("[role='radiogroup']")].find(
+          (el) => document.getElementById(el.getAttribute("aria-labelledby"))?.textContent === name
+        );
+      const pick = (name, label) => [...group(name).querySelectorAll("[role='radio']")].find((r) => r.textContent.trim() === label).click();
+      const checked = (name) => group(name).querySelector("[aria-checked='true']")?.textContent.trim();
+      const choices = [...group("Survey language").querySelectorAll("[role='radio']")].map((r) => r.textContent.trim());
+      expect(choices).toEqual(["English", "मारवाड़ी"]);
+      pick("Survey language", "मारवाड़ी");
+      await vi.waitFor(() => expect(checked("Survey language")).toBe("मारवाड़ी"));
+      expect(checked("App language"), "the app stays in English").toBe("English");
+      pick("App language", "हिन्दी");
+      await vi.waitFor(() => expect(t.currentLang.value).toBe("hi"));
+      expect(t.surveyLang.value, "the survey stays in Marwari").toBe("mwr");
+      t.setSupportedLanguages(null);
+      setLanguages(t, "en");
       wrapper.unmount();
     });
 
@@ -292,7 +316,7 @@ describe("CompactHeader", () => {
 
   describe("state from App's provided context (#46)", () => {
     beforeEach(() => {
-      useTranslation().setLanguage("en");
+      setLanguages(useTranslation(), "en");
     });
 
     it("shows offline and the queued count from the injected context", () => {
@@ -316,7 +340,7 @@ describe("CompactHeader", () => {
   });
   describe("microphone (#37)", () => {
     beforeEach(() => {
-      useTranslation().setLanguage("en");
+      setLanguages(useTranslation(), "en");
     });
     const micButton = (wrapper) => wrapper.find("button[aria-label*='microphone']");
 

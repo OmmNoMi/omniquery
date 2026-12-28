@@ -4,11 +4,12 @@ import SurveyorDashboard from "../dashboard/SurveyorDashboard.vue";
 import { useTranslation } from "../../composables/useTranslation.js";
 import { classTargetSize } from "../../test/tapTargets";
 import { db } from "../../services/db";
+import { setLanguages } from "../../../test/support/languages";
 
 describe("SurveyorDashboard", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -229,7 +230,7 @@ describe("SurveyorDashboard", () => {
   });
 
   it("puts the count where Hindi word order wants it, not glued in front", async () => {
-    useTranslation().setLanguage("hi");
+    setLanguages(useTranslation(), "hi");
     mockKpis({ today_count: 2, total_count: 10, daily_target: 6 });
     const wrapper = mount(SurveyorDashboard, {
       props: { pendingWALCount: 0, isOnline: true, userRoles: ["OmniQuery User"] },

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import frappe
 
+from omniquery.tests.test_portal_page_boot import booted
 from omniquery.www.omniquery import get_context
 
 SHELL = Path(frappe.get_app_path("omniquery")) / "www" / "omniquery.html"
@@ -48,3 +49,42 @@ class TestOmniQueryShell(unittest.TestCase):
 		self.assertNotIn("<style", source, "styles belong in src/styles")
 		self.assertNotIn(' style="', source, "styles belong in src/styles")
 		self.assertNotIn("serviceWorker", source, "the service worker is registered from src/main.js")
+
+	def test_page_brings_every_app_language_whatever_the_account_is_set_to(self):
+		for lang in ("en", "hi", "mr"):
+			with self.subTest(lang):
+				html = self.render(lang)
+				codes = [language["code"] for language in booted(html, "window.frappe.app_languages")]
+				self.assertEqual(codes[0], "en")
+				self.assertIn("hi", codes)
+				source = "window.__messages" if lang == "hi" else "window.frappe.messages"
+				messages = booted(html, source)
+				self.assertEqual((messages if lang == "hi" else messages["hi"])["Choose {0}"], "{0} चुनें")
+
+	def test_wording_with_a_context_is_not_on_the_page(self):
+		def record(source, context=None):
+			doc = frappe.get_doc(
+				{
+					"doctype": "Translation",
+					"language": "hi",
+					"source_text": source,
+					"translated_text": f"{source} (hi)",
+					"context": context,
+				}
+			).insert(ignore_permissions=True)
+			self.addCleanup(self.remove, doc.name)
+
+		record("_test site wording")
+		record("_test wording of one place", "OmniQuery Template Question:_test:label")
+		for lang in ("en", "hi"):
+			with self.subTest(lang):
+				html = self.render(lang)
+				self.assertNotIn("_test wording of one place", html)
+				messages = booted(html, "window.__messages" if lang == "hi" else "window.frappe.messages")
+				self.assertEqual((messages if lang == "hi" else messages["hi"])["_test site wording"], "_test site wording (hi)")
+
+	@staticmethod
+	def remove(name):
+		frappe.set_user("Administrator")
+		frappe.delete_doc("Translation", name, force=True, ignore_permissions=True)
+		frappe.db.commit()  # rendering the page commits, so commit the cleanup too

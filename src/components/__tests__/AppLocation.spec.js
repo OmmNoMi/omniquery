@@ -21,6 +21,7 @@ import App from "../../App.vue";
 import { db } from "../../services/db";
 import { useTranslation } from "../../composables/useTranslation";
 import { fakeGeolocation, positionError } from "../../test/geolocation";
+import { setLanguages } from "../../../test/support/languages";
 
 const template = {
   name: "TMPL-GPS",
@@ -49,7 +50,7 @@ describe("the location of an interview (#27)", () => {
   let wrapper, restore;
 
   beforeEach(async () => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     await Promise.all([db.wal.clear(), db.responses.clear(), db.templates.clear()]);
     batchPush = vi.fn(async (subs) => ({ results: subs.map((s) => ({ idempotency_key: s.idempotency_key, status: "SUCCESS" })) }));
     vi.spyOn(console, "warn").mockImplementation(() => {});

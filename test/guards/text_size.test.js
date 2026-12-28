@@ -5,21 +5,9 @@ import { getSourceFiles } from "./sourceFiles";
 
 // Readable text (#43). The smallest text is Tailwind's text-xs (12px). Arbitrary sizes under 12px,
 // such as text-[10px] and text-[11px], are hard to read on a phone in the field.
-// Existing uses per file are counted below. New code adds none, and a file may only go down:
-// lower a count when you move a label to text-xs. The sweep of the rest is on ROADMAP.md.
 
 const appDir = path.resolve(__dirname, "../..");
 const rel = (file) => path.relative(appDir, file);
-
-export const SMALL_TEXT_ALLOWLIST = {
-  "src/App.vue": 2,
-  "src/components/common/FCombobox.vue": 1,
-  "src/components/header/CompactHeader.vue": 1,
-  "src/components/survey/GroupedQuestionCard.vue": 2,
-  "src/components/survey/MatrixQuestionCard.vue": 5,
-  "src/components/survey/QuestionCard.vue": 3,
-  "src/views/Success.vue": 2,
-};
 
 const ARBITRARY_SIZE = /(?<![\w-])text-\[(\d+(?:\.\d+)?)(px|rem)\]/g;
 
@@ -37,11 +25,11 @@ describe("Readable text sizes (#43)", () => {
     expect(files.length).toBeGreaterThan(0);
   });
 
-  it("adds no text under 12px (use text-xs)", () => {
+  it("has no text under 12px (use text-xs)", () => {
     const over = files
       .map((file) => [rel(file), smallTextUses(fs.readFileSync(file, "utf8"))])
-      .filter(([file, uses]) => uses.length > (SMALL_TEXT_ALLOWLIST[file] || 0))
-      .map(([file, uses]) => `${file}: ${uses.length} > ${SMALL_TEXT_ALLOWLIST[file] || 0} (${uses.join(" ")})`);
+      .filter(([file, uses]) => uses.length)
+      .map(([file, uses]) => `${file}: ${uses.join(" ")}`);
     expect(over, `Text under 12px:\n${over.join("\n")}`).toEqual([]);
   });
 

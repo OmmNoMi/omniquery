@@ -6,9 +6,11 @@ import SectionCard from "../survey/SectionCard.vue";
 import FocusModeModal from "../survey/FocusModeModal.vue";
 import { useTranslation } from "../../composables/useTranslation";
 import { gridsByCode } from "../../utils/questionLayout";
+import { setLanguages } from "../../../test/support/languages";
 
 // #140: a question under a grid shows the grid above it, once, in the surveyor's language
-const { __, setLanguage } = useTranslation();
+const { __ } = useTranslation();
+const setLanguage = (lang) => setLanguages(useTranslation(), lang);
 
 const activity = {
   question_code: "activity",

@@ -42,7 +42,7 @@ export function answerLines(question, value, { __, getOptionLabel }) {
 // [{ code, label, group, lines, known }] for the answered questions. group is the heading of a run of lettered
 // questions ("a. Online"), on the first of them, unless the row above already says it. An answer whose
 // question the survey on this device does not have comes last, under its code. translate is
-// useTranslation's { __, getQuestionLabel, getOptionLabel }.
+// useTranslation's { getQuestionLabel, getOptionLabel } and, as __, its surveyText.
 export function answerRows(schema, responses, translate) {
   const { sections = [], questions = [] } = inDisplayOrder(schema) || {};
   const placed = (sections || []).map((section) => (questions || []).filter((q) => q.section_code === section.section_code));

@@ -96,9 +96,9 @@ cost real time to learn. Add to it when you learn something new.
 - The compiled schema is built once, at template submit, so every `frappe._()` in
   `schema_compiler.py` (`label_translated`, `message_translated` and the rest) is in the
   submitter's language, not the surveyor's. `localise` in useTranslation is the one rule: the
-  explicit `*_hi` field, then `__()` on the device (the surveyor's own `window.__messages`, keyed on
-  the whole authored label, "Q4. Herd" not "Herd"), and the compiled text only in Hindi when `__()`
-  has nothing, so a Translation fixed later shows at once. Rule messages go through it too. Every
+  explicit `*_hi` field, then the schema's own wording in the survey's language (`*_translations`),
+  then the messages the page brought for that language (keyed on the whole authored label, "Q4. Herd"
+  not "Herd"), and the compiled text only in Hindi when those have nothing, so a Translation fixed later shows at once. Rule messages go through it too. Every
   template text a card shows (labels, section and group titles, a grid's rows, columns and cell
   choices) goes through useTranslation, never `.label_en` / `.section_title` / `.group_title`
   directly; `test/guards/compiled_translations_one_place.test.js` counts those reads per file.
@@ -230,8 +230,18 @@ cost real time to learn. Add to it when you learn something new.
   with a z-index paints above them unless it sits in an isolated layer: App.vue's root div is
   `isolate`. Keep it on that div, not `#app`; the toast viewport lives in `#app` beside it and
   must stay above dialogs.
-- The PWA's Hindi toggle never loads `hi.po` (see ROADMAP). Until it does, add every new `__()`
-  string to both `hi.po` and `CORE_HINDI` in `src/composables/useTranslation.js`.
+- The app's language and the survey's are two settings, and changing one never changes the other.
+  `currentLang` / `setLanguage` / `__()` are the app: buttons, menus, messages. `surveyLang` /
+  `setSurveyLanguage` / `surveyText()` are the survey: questions, choices, help text. Opening a
+  survey that is not offered in the surveyor's language shows its default and changes neither
+  choice. Put `v-bind="surveyTextAttrs"` on an element that shows survey wording, so a screen reader
+  reads it in the right voice (WCAG 3.1.2).
+- The app's own words come from `omniquery/locale/*.po` and nowhere else. The page brings every
+  language that has a file there, so a new app language is one new `.po`. After adding a `__()`
+  string: `bench generate-pot-file --app omniquery`, `bench update-po-files --app omniquery
+  --locale hi`, write the Hindi, `bench build --app omniquery`. `test/guards/hindi_messages.test.js`
+  fails on a message without Hindi. Outside a component, mark a string with `markText()`
+  (`src/utils/text.js`) and translate it where it is shown.
 - frappe-ui `Dialog` has no full-screen size. Focus mode fills a phone's screen from `main.css`,
   reaching the dialog's content box and its padded wrapper through `:has(> [data-focus-mode])`
   under 640px. Keep `data-focus-mode` on the element passed to the `body` slot: it must be a direct
@@ -353,14 +363,24 @@ cost real time to learn. Add to it when you learn something new.
   lets a `"` or `</script>` in the value break out. This covers values from the URL too (the
   deep-link IDs) and the `<title>`. `|tojson` writes the quotes itself, so never wrap it in
   quotes; `test/guards/shell_script_escaping.test.js` enforces both rules.
-- Route on the client from `history.state` (`src/utils/route.js`), never from the boot globals:
-  `initial_survey_id`/`initial_project_id` describe the first page only, and the service
-  worker's offline shell boots none, so the path is the fallback.
-- Next in a survey adds a history entry (`sectionRoute`), so the browser's Back returns to the section
-  before; Previous goes back over it. Change section through `goToNextSection`/`goToPreviousSection`
-  in `useSurveyApp`, not `nextSection`/`prevSection` alone. They also put focus on the new section's first
-  question. Those entries set `history.scrollRestoration = "manual"`, or Chrome scrolls back to the old
-  place after the focus lands; happy-dom doesn't, so `survey_sections.spec.js` checks it in a browser.
+- Addresses are vue-router's (`src/router.js`): catalog, project and survey. Open a page with
+  `openRoute` in `useSurveyApp`. The first page comes from `bootRoute`: `initial_survey_id` and
+  `initial_project_id` describe that page only, and the service worker's offline shell boots none, so
+  there the path decides. A new address also needs its place in `www/omniquery.py`.
+- Next in a survey adds a history entry with the same address, so the browser's Back returns to the
+  section before; Previous goes back over it. vue-router skips a push to the address it is on, so that
+  push has `force: true`. Keep our keys in `history.state` with `keepPlace`, which adds to vue-router's
+  own and never replaces them. `history.listen` hears Back and Forward only, not the app's own pushes.
+- Change section through `goToNextSection`/`goToPreviousSection` in `useSurveyApp`, not
+  `nextSection`/`prevSection` alone: `showSectionStart` does the one scroll and puts focus on the
+  section's first question. Those entries set `history.scrollRestoration = "manual"`, or Chrome scrolls
+  back to the old place after the focus lands; happy-dom doesn't, so `survey_sections.spec.js` checks it
+  in a browser.
+- Never start a smooth scroll that an instant one will cancel: Chrome can still draw a frame of it
+  afterwards, which left a section a few pixels down. Focus with `focusInPlace` (`useRevealInPage.js`)
+  where the page has already been scrolled, so the card's own reveal stays quiet.
+- Format a date or time with `dateLocale` from `useTranslation`. `undefined` or `[]` as the locale means
+  the phone's language, not the app's; `hindi_messages.test.js` fails on it.
 - **One Tab stop per row.** In a group or matrix, a row's − and + are `tabindex="-1"` and named after the row;
   Up/Down move between rows and Enter emits `next`. Keep every row a stop: a phone's number keypad has no
   Enter, and its next arrow skips `tabindex="-1"`. Emit `answered` only for a finished choice, never per keystroke.
@@ -421,8 +441,9 @@ cost real time to learn. Add to it when you learn something new.
   `playwright/support/omniquery.js` makes and removes a spec's project and survey through Frappe's
   own Playwright `Api` and opens them, so a spec never hand-rolls `/api/resource` calls.
 - happy-dom (17.6) has no browsing context: `history.back()` does nothing, and its
-  `PopStateEvent` drops `state`. To test Back, record `pushState`/`replaceState` and dispatch an
-  `Event("popstate")` with `state` defined on it, as `goBack()` in `src/__tests__/App.spec.js` does.
+  `PopStateEvent` drops `state`. To test Back, record `pushState`/`replaceState`, stand in for
+  `history.go` (vue-router's `back()` calls it) and dispatch an `Event("popstate")` with `state` defined
+  on it, as `travel()` and `goBack()` in `src/__tests__/App.spec.js` do.
 - A draft save is debounced, so one left over from an earlier App test can land after the next
   test's `db.responses.clear()`. The app then rightly resumes that draft. A test that needs a
   fresh survey opens one with no other test's draft (App.spec's Back test uses `OQS-WATER`).

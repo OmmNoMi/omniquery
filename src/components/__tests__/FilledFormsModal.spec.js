@@ -6,12 +6,13 @@ import FilledFormsModal from "../dashboard/FilledFormsModal.vue";
 import { backupJson, downloadZip, recordsCsv } from "../../utils/recordExport";
 import { db } from "../../services/db";
 import { useTranslation } from "../../composables/useTranslation.js";
+import { setLanguages } from "../../../test/support/languages";
 
 describe("FilledFormsModal (Disaster Recovery & Forensic Export Specs)", () => {
   let el;
 
   beforeEach(async () => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     el = document.createElement("div");
     el.id = "modal-root";
     document.body.appendChild(el);

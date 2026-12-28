@@ -33,6 +33,7 @@
         <label
           :id="'q_label_' + question.question_code"
           :for="'q_input_' + question.question_code"
+          v-bind="surveyTextAttrs"
           class="question-title cursor-pointer"
         >
           {{ parsedQuestionMeta.text }}
@@ -45,6 +46,7 @@
     <p
       v-if="questionDescription"
       :id="'q_desc_' + question.question_code"
+      v-bind="surveyTextAttrs"
       class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-3"
     >
       {{ questionDescription }}
@@ -118,15 +120,15 @@
         </DialogDescription>
         <!-- Question Title & Description -->
         <div>
-          <h3 class="text-base sm:text-lg sm:font-black font-black text-slate-900 dark:text-white leading-snug">
+          <h3 v-bind="surveyTextAttrs" class="text-base sm:text-lg sm:font-black font-black text-slate-900 dark:text-white leading-snug">
             {{ questionLabel }}
           </h3>
           <p
             v-if="questionDescription"
             class="mt-2 text-xs text-slate-600 dark:text-slate-400 inset-box p-3 leading-relaxed flex items-start gap-1.5"
           >
-            <Info class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-            <span>{{ questionDescription }}</span>
+            <Info class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 mt-0.5" />
+            <span v-bind="surveyTextAttrs">{{ questionDescription }}</span>
           </p>
         </div>
 
@@ -138,7 +140,7 @@
                 <Smartphone class="w-3.5 h-3.5 text-slate-500" />
                 <span :id="`q_cfg_${question.question_code}_display_style`">{{ __('Display Style') }}</span>
               </div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400">
+              <div class="text-xs text-slate-500 dark:text-slate-400">
                 {{ __('Choose how options appear on your screen') }}
               </div>
             </div>
@@ -164,7 +166,7 @@
               <Sliders class="w-3.5 h-3.5 text-slate-500" />
               <span :id="`q_cfg_${question.question_code}_range_format`">{{ __('Range Presentation') }}</span>
             </div>
-            <div class="text-[11px] text-slate-500 dark:text-slate-400">
+            <div class="text-xs text-slate-500 dark:text-slate-400">
               {{ __('Choose between discrete button pills or draggable bar') }}
             </div>
           </div>
@@ -183,7 +185,7 @@
         <div class="inset-box overflow-hidden divide-y divide-slate-200/60 dark:divide-slate-800 text-xs">
           <div class="flex items-center justify-between px-3.5 py-2.5">
             <span class="text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="9"></line><line x1="9" y1="13" x2="15" y2="13"></line><line x1="9" y1="17" x2="13" y2="17"></line></svg>
+              <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="9"></line><line x1="9" y1="13" x2="15" y2="13"></line><line x1="9" y1="17" x2="13" y2="17"></line></svg>
               {{ __('Field Type') }}
             </span>
             <span class="font-bold text-slate-900 dark:text-white">
@@ -192,7 +194,7 @@
           </div>
           <div v-if="optionCount" class="flex items-center justify-between px-3.5 py-2.5">
             <span class="text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+              <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
               {{ __('Options Count') }}
             </span>
             <span class="font-bold text-slate-900 dark:text-white">
@@ -201,7 +203,7 @@
           </div>
           <div v-if="validationRuleSummary" class="flex items-center justify-between px-3.5 py-2.5">
             <span class="text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
               {{ __('Rules') }}
             </span>
             <span class="font-bold text-slate-900 dark:text-white">
@@ -222,7 +224,7 @@
 
       <template #actions>
         <div class="w-full flex items-center justify-between">
-          <span class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 font-medium">
+          <span class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 font-medium">
             <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
               <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
             </svg>
@@ -296,7 +298,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update:modelValue", "capture-gps", "answered", "next"]);
-const { __, getQuestionLabel, getDescription, getOptionLabel } = useTranslation();
+const { __, surveyText, surveyTextAttrs, getQuestionLabel, getDescription, getOptionLabel } = useTranslation();
 
 const cardRef = ref(null);
 const onCardEscape = useCardEscape(cardRef);
@@ -305,7 +307,7 @@ const isInputFocused = ref(false);
 const showConfigModal = ref(false);
 
 const control = computed(() => questionControl(props.question));
-const optionCount = computed(() => controlOptions({ __, getOptionLabel }, control.value, props.question, props.parentValue).length);
+const optionCount = computed(() => controlOptions({ __: surveyText, getOptionLabel }, control.value, props.question, props.parentValue).length);
 const field = ref(null);
 
 const isCompleted = computed(() => {

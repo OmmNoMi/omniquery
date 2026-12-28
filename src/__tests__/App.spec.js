@@ -92,6 +92,8 @@ import { useTranslation } from "../composables/useTranslation";
 import { useAudioRecorder } from "../composables/useAudioRecorder";
 import { fakeMicrophone, micError } from "../test/microphone";
 import { fakeScreen } from "../test/matchMedia";
+import { setLanguages } from "../../test/support/languages";
+import { hindiMessages } from "../../test/support/poMessages";
 
 const surveyTitles = () => Array.from(document.body.querySelectorAll("h2")).map((h) => h.textContent.trim());
 
@@ -99,7 +101,7 @@ const surveyTitles = () => Array.from(document.body.querySelectorAll("h2")).map(
 async function settle() {
   await flushPromises();
   await vi.waitFor(() => {
-    if (document.body.textContent.includes("Loading surveys")) throw new Error("still loading");
+    if (document.body.textContent.includes(useTranslation().__("Loading surveys & workspace..."))) throw new Error("still loading");
   });
   await flushPromises();
   await new Promise(requestAnimationFrame); // frappe-ui looks for [autofocus] a frame after a dialog opens
@@ -110,7 +112,7 @@ describe("App shell (#46)", () => {
 
   beforeEach(async () => {
     bootstrap = assigned;
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     await db.templates.clear();
     await db.responses.clear();
     window.history.replaceState({}, "", "/omniquery");
@@ -230,7 +232,6 @@ function recordHistory() {
   });
   // the app's own moves land later, as a browser's do
   vi.spyOn(window.history, "go").mockImplementation((by) => void setTimeout(() => travel(by)));
-  vi.spyOn(window.history, "back").mockImplementation(() => void setTimeout(() => travel(-1)));
 }
 function travel(by) {
   shown += by;
@@ -250,7 +251,7 @@ function openLink(path, boot = {}) {
   replaceState.call(window.history, null, "", path);
   entries = [{ state: null, url: path }];
   shown = 0;
-  window.frappe = { user: "surveyor@ommnomi.test", initial_project_id: "", initial_survey_id: "", ...boot };
+  window.frappe = { user: "surveyor@ommnomi.test", initial_project_id: "", initial_survey_id: "", messages: { hi: hindiMessages() }, ...boot };
 }
 
 describe("Back and Forward show the page each entry was (#38)", () => {
@@ -258,7 +259,7 @@ describe("Back and Forward show the page each entry was (#38)", () => {
 
   beforeEach(async () => {
     bootstrap = assigned;
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     await db.templates.clear();
     await db.responses.clear();
     window.scrollTo = vi.fn();
@@ -280,13 +281,16 @@ describe("Back and Forward show the page each entry was (#38)", () => {
     await wrapper.vm.s.selectSurvey("OQS-WATER");
     await settle();
     expect(document.body.textContent).toContain("Water source");
+    expect(document.title).toBe("Water Access Survey · OmniQuery");
 
     await goBack();
     expect(shownView(), "Back from the survey").toBe("Village Water");
+    expect(document.title).toBe("Village Water · OmniQuery");
 
     wrapper.vm.s.closeProjectPage();
     await settle();
     expect(shownView()).toBe("catalog");
+    expect(document.title).toBe("OmniQuery");
     await goBack();
     expect(shownView(), "Back from the catalog the project page led to").toBe("Village Water");
   });
@@ -296,7 +300,7 @@ describe("Back and Forward show the page each entry was (#38)", () => {
     wrapper = mount(App, { attachTo: document.body });
     await settle();
     expect(document.body.textContent).toContain("Water source");
-    expect(window.history.state, "the first entry records the resolved name").toEqual({ type: "survey", surveyName: "OQS-WATER" });
+    expect(window.location.pathname, "the first entry records the resolved name").toBe("/omniquery/OQS-WATER");
 
     await wrapper.vm.s.goHome();
     await settle();
@@ -313,7 +317,7 @@ describe("Back and Forward show the page each entry was (#38)", () => {
     wrapper = mount(App, { attachTo: document.body });
     await settle();
     expect(shownView()).toBe("Village Water");
-    expect(window.history.state).toEqual({ type: "project", projectId: "P-1" });
+    expect(window.location.pathname).toBe("/omniquery/project/P-1");
   });
 });
 
@@ -337,7 +341,7 @@ describe("a survey left before the server answers stays closed", () => {
 
   beforeEach(async () => {
     bootstrap = assigned;
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     await db.templates.clear();
     await db.responses.clear();
     window.scrollTo = vi.fn();
@@ -357,10 +361,10 @@ describe("a survey left before the server answers stays closed", () => {
   });
 
   it.each([
-    ["All surveys", () => wrapper.vm.s.goHome(), "catalog", { type: "catalog" }],
-    ["the project page", () => wrapper.vm.s.openProjectPage("P-1"), "Village Water", { type: "project", projectId: "P-1" }],
-    ["Back", () => goBack(), "Village Water", { type: "project", projectId: "P-1" }],
-  ])("when left by %s", async (way, leave, page, route) => {
+    ["All surveys", () => wrapper.vm.s.goHome(), "catalog", "/omniquery/"],
+    ["the project page", () => wrapper.vm.s.openProjectPage("P-1"), "Village Water", "/omniquery/project/P-1"],
+    ["Back", () => goBack(), "Village Water", "/omniquery/project/P-1"],
+  ])("when left by %s", async (way, leave, page, address) => {
     const toasts = notDownloadedToasts();
     await wrapper.vm.s.selectSurvey("OQS-WATER");
     await settle();
@@ -374,7 +378,7 @@ describe("a survey left before the server answers stays closed", () => {
     expect(shownView(), "after the late answer").toBe(page);
     expect(wrapper.vm.s.activeTemplate).toBeNull();
     expect(wrapper.vm.s.loadingSurveyId).toBe("");
-    expect(window.history.state).toEqual(route);
+    expect(window.location.pathname).toBe(address);
     expect(shown, "no entry for the survey that was left").toBe(visited);
     expect(notDownloadedToasts()).toBe(toasts);
   });
@@ -404,13 +408,14 @@ describe("a survey left before the server answers stays closed", () => {
     await lateAnswer();
     expect(wrapper.vm.s.activeTemplate.template_name).toBe("OQS-INTAKE");
     expect(wrapper.vm.s.responses.q_note).toBe("kept");
-    expect(window.history.state).toEqual({ type: "survey", surveyName: "OQS-INTAKE" });
+    expect(window.location.pathname).toBe("/omniquery/OQS-INTAKE");
   });
 
   it("but one the surveyor stays on has its address, scroll and focus before the answer, which moves none of them", async () => {
     await wrapper.vm.s.selectSurvey("OQS-WATER");
     await vi.waitFor(() => expect(document.activeElement.id).toBe("section_heading"));
-    expect(window.history.state).toEqual({ type: "survey", surveyName: "OQS-WATER" });
+    await flushPromises();
+    expect(window.location.pathname).toBe("/omniquery/OQS-WATER");
 
     const button = document.body.querySelector("main button");
     button.focus();
@@ -419,7 +424,7 @@ describe("a survey left before the server answers stays closed", () => {
     expect(surveyShown()).toBe(true);
     expect(document.activeElement, "focus stays where the surveyor put it").toBe(button);
     expect(window.scrollTo).not.toHaveBeenCalled();
-    expect(window.history.state).toEqual({ type: "survey", surveyName: "OQS-WATER" });
+    expect(window.location.pathname).toBe("/omniquery/OQS-WATER");
   });
 });
 
@@ -430,7 +435,7 @@ describe("the microphone records for the draft being filled (#37)", () => {
 
   beforeEach(async () => {
     bootstrap = assigned;
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     await db.templates.clear();
     await db.responses.clear();
     await db.audio_recordings.clear();
@@ -513,7 +518,7 @@ describe("an opened survey starts at the top, with focus where the work is (#20)
 
   beforeEach(async () => {
     bootstrap = assigned;
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     await db.templates.clear();
     await db.responses.clear();
     window.scrollTo = vi.fn();
@@ -632,7 +637,7 @@ describe("moving between a survey's sections", () => {
 
   beforeEach(async () => {
     bootstrap = assigned;
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     await db.templates.clear();
     await db.responses.clear();
     window.scrollTo = vi.fn();
@@ -785,7 +790,7 @@ describe("a survey with no questions says so", () => {
 
   beforeEach(async () => {
     bootstrap = assigned;
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     await db.templates.clear();
     await db.responses.clear();
     window.scrollTo = vi.fn();
@@ -817,9 +822,9 @@ describe("a survey with no questions says so", () => {
     await vi.waitFor(() => expect(document.activeElement, "focus on the message").toBe(heading()));
   });
 
-  // a site set to English serves no Hindi messages, so the device's own list has to have these
+  // the page of an account set to English brings the app's Hindi beside it
   it.each([true, false])("is all in Hindi on a site set to English (guest: %s)", async (guest) => {
-    useTranslation().setLanguage("hi");
+    setLanguages(useTranslation(), "hi");
     await open(withNothingToAsk["no sections"], { guest });
     const main = document.querySelector("main").textContent.replace("Enterprise Census", "");
     expect(main).toContain("इस सर्वेक्षण");
@@ -866,7 +871,7 @@ describe("a range question answered 0 counts as answered (#21)", () => {
 
   beforeEach(async () => {
     bootstrap = assigned;
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     await db.templates.clear();
     await db.responses.clear();
     window.scrollTo = vi.fn();

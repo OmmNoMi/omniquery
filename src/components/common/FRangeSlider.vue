@@ -21,8 +21,8 @@
         <span v-else class="text-base-bold sm:text-lg-bold text-slate-600 dark:text-slate-300">
           {{ __('Not answered') }}
         </span>
-        <span v-if="unit && answered" class="text-sm sm:text-base sm:font-black font-black text-emerald-700 dark:text-emerald-400">
-          {{ __(unit) }}
+        <span v-if="unit && answered" v-bind="surveyTextAttrs" class="text-sm sm:text-base sm:font-black font-black text-emerald-700 dark:text-emerald-400">
+          {{ surveyText(unit) }}
         </span>
       </div>
     </div>
@@ -31,7 +31,7 @@
     <div v-if="activeFormat === 'slider'" class="px-2 pt-2 space-y-3">
       <!-- unanswered: no thumb, so the bar does not read as the minimum chosen -->
       <div
-        class="relative flex items-center"
+        class="relative flex items-center [&_input]:cursor-grab [&_input]:accent-emerald-600 active:[&_input]:cursor-grabbing"
         :class="answered ? '' : '[&_input::-webkit-slider-thumb]:opacity-0 [&_input::-moz-range-thumb]:opacity-0'"
       >
         <TextInput
@@ -45,12 +45,13 @@
           :aria-valuemin="min"
           :aria-valuemax="max"
           :aria-valuenow="numericValue ?? undefined"
-          :aria-valuetext="answered ? `${modelValue} ${unit ? __(unit) : ''}`.trim() : __('Not answered')"
+          :aria-valuetext="answered ? `${modelValue} ${unit ? surveyText(unit) : ''}`.trim() : __('Not answered')"
           :aria-describedby="ariaDescribedby"
           @update:modelValue="(val) => emit('update:modelValue', Number(val))"
           @click="onSliderClick"
           @keydown="onSliderKeydown"
-          class="w-full h-3.5 bg-slate-200 dark:bg-slate-700 rounded-full appearance-none cursor-grab active:cursor-grabbing accent-emerald-600 transition"
+          variant="ghost"
+          class="w-full"
         />
       </div>
 
@@ -147,7 +148,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update:modelValue", "enter", "esc"]);
-const { __ } = useTranslation();
+const { __, surveyText, surveyTextAttrs } = useTranslation();
 
 // frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
 const btnRefs = ref({});

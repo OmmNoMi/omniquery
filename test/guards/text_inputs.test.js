@@ -8,14 +8,9 @@ import { elementClassNames, getSourceFiles, namedImports, templateElements } fro
 // own input: the survey's text answers were a white bordered card holding a gray input with its own
 // ring. Pick the look with TextInput's `variant` (subtle, outline, ghost) and `size` (sm, md, lg,
 // xl), and keep the class prop to layout: width, margin, flex and grid placement, display.
-// Existing uses per file are counted below. New code adds none, and a file may only go down.
 
 const appDir = path.resolve(__dirname, "../..");
 const rel = (file) => path.relative(appDir, file);
-
-export const TEXT_INPUT_STYLE_ALLOWLIST = {
-  "src/components/common/FRangeSlider.vue": 1,
-};
 
 // layout classes, under any responsive prefix (sm:, md:), and how a number lines up in its cell
 const LAYOUT = /^(?:(?:sm|md|lg|xl|2xl):)*(?:(?:min-|max-)?w-.+|-?m[trblxyse]?-.+|flex-.+|grow(?:-0)?|shrink(?:-0)?|basis-.+|order-.+|col-.+|row-.+|self-.+|justify-self-.+|block|inline-block|hidden|flex|contents|\[&_input\]:text-(?:center|right))$/;
@@ -81,8 +76,8 @@ describe("TextInput looks come from variant and size", () => {
   it("adds only layout classes to a frappe-ui TextInput", () => {
     const over = files
       .map((file) => [rel(file), styledTextInputs(fs.readFileSync(file, "utf8"))])
-      .filter(([file, hits]) => hits.length > (TEXT_INPUT_STYLE_ALLOWLIST[file] || 0))
-      .map(([file, hits]) => `${file}: ${hits.length} > ${TEXT_INPUT_STYLE_ALLOWLIST[file] || 0}\n${hits.map((h) => `  line ${h.line}: ${h.classes.join(" ")}`).join("\n")}`);
+      .filter(([file, hits]) => hits.length)
+      .map(([file, hits]) => `${file}: \n${hits.map((h) => `  line ${h.line}: ${h.classes.join(" ")}`).join("\n")}`);
     expect(over, `TextInputs styled through class (use variant and size):\n${over.join("\n")}`).toEqual([]);
   });
 
@@ -94,14 +89,6 @@ describe("TextInput looks come from variant and size", () => {
     const prop = (value) => `<template><p/></template><script setup>defineProps({ inputClass: { type: String, default: "${value}" } });</script>`;
     expect(styledInputClasses(prop("w-full border"))).toEqual([{ line: 1, classes: ["border"] }]);
     expect(styledInputClasses(prop("w-full"))).toEqual([]);
-  });
-
-  it("keeps the allowlist exact, so a fixed file lowers its count", () => {
-    const stale = Object.entries(TEXT_INPUT_STYLE_ALLOWLIST)
-      .map(([file, allowed]) => [file, allowed, fs.existsSync(path.join(appDir, file)) ? styledTextInputs(fs.readFileSync(path.join(appDir, file), "utf8")).length : 0])
-      .filter(([, allowed, found]) => found < allowed)
-      .map(([file, allowed, found]) => `${file}: allowlist says ${allowed}, found ${found}`);
-    expect(stale, `Lower these counts:\n${stale.join("\n")}`).toEqual([]);
   });
 
   it("finds box classes on TextInput under any local name, and lets layout through", () => {

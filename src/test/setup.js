@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import { Blob as NodeBlob } from "node:buffer";
+import { hindiMessages } from "../../test/support/poMessages";
 
 // Ensure native cloneable Blob and compatible FormData in test environment
 const DomBlob = globalThis.Blob;
@@ -35,6 +36,8 @@ if (typeof window !== "undefined") {
   window.csrf_token = "test_csrf_token";
   window.frappe = {
     user: "test_surveyor@example.com",
+    // as www/omniquery.py brings them, for an account that is not in Hindi
+    messages: { hi: hindiMessages() },
     datetime: {
       now_datetime: () => new Date().toISOString(),
     },
@@ -45,12 +48,15 @@ if (typeof window !== "undefined") {
 
 // Global Vue Test Utils config for frappe-ui (router mock)
 import { config } from "@vue/test-utils";
-import { createRouter, createMemoryHistory } from "vue-router";
-const router = createRouter({
-  history: createMemoryHistory(),
-  routes: [{ path: "/", component: { template: "<div/>" } }],
-});
-config.global.plugins = [router];
+import { createAppRouter } from "../router";
+// a router of its own for every mount, on the address the test is at, as a page load makes one
+config.global.plugins = [
+  {
+    install(app) {
+      const router = createAppRouter();
+      app.use(router);
+      app.onUnmount(() => router.options.history.destroy());
+    },
+  },
+];
 config.global.provide = config.global.provide || {};
-config.global.mocks = config.global.mocks || {};
-config.global.mocks.$router = router;

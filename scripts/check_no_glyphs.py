@@ -5,7 +5,7 @@ scripts/check_no_glyphs.py
 Enforces the OmmNoMi Zero-Glyph & No-Emoji Policy across:
   - src/ (Vue components, composables, scripts)
   - omniquery/api/ (backend API responses and copy)
-  - omniquery/locale/ (localization files such as hi.csv)
+  - omniquery/locale/ (localization files such as hi.po)
   - Desk JS (omniquery/public/js/ and omniquery/omniquery/doctype/**/*.js)
   - .husky/pre-commit (developer workflow hooks)
 

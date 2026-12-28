@@ -13,3 +13,7 @@ export function addsFact(text, ...shown) {
   if (!key) return false;
   return !shown.map(textKey).some((label) => label && label.includes(key));
 }
+
+// Marks a text that is shown through __() somewhere else, so Frappe's `bench generate-pot-file`, which
+// reads only the text inside __("..."), finds it. Import it as __.
+export const markText = (text) => text;

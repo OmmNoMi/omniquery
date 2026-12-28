@@ -5,6 +5,7 @@ import FocusModeModal from "../survey/FocusModeModal.vue";
 import QuestionCard from "../survey/QuestionCard.vue";
 import SectionCard from "../survey/SectionCard.vue";
 import { useTranslation } from "../../composables/useTranslation.js";
+import { setLanguages } from "../../../test/support/languages";
 
 // #42: focus mode is a frappe-ui Dialog, so reka's layer stack decides which layer an Escape
 // closes. Each press closes one thing: a field hands focus back to its card, the mode menu or
@@ -65,7 +66,7 @@ async function openFocusModeWithFieldFocused(props) {
 
 describe("Focus mode Escape and focus (#42)", () => {
   beforeEach(() => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
   });
 
   afterEach(() => {
@@ -210,7 +211,7 @@ describe("Focus mode focuses the question once (#120)", () => {
   // Fake timers that still move with real time, so reka and vi.waitFor work as usual, and settle()
   // can run every timer due in the next 5 seconds: a refocus on any delay fires inside it.
   beforeEach(() => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     vi.useFakeTimers({ shouldAdvanceTime: true });
   });
   afterEach(() => {
@@ -388,7 +389,7 @@ describe("Focus mode focuses the question once (#120)", () => {
 });
 
 describe("Section footer Survey Mode menu (#42)", () => {
-  beforeEach(() => useTranslation().setLanguage("en"));
+  beforeEach(() => setLanguages(useTranslation(), "en"));
   afterEach(() => {
     wrappers.forEach((w) => w.unmount());
     wrappers = [];

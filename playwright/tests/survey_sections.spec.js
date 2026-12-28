@@ -56,16 +56,20 @@ for (const [width, height] of [[375, 740], [1280, 800]]) {
     const a1 = page.locator("#qc_a1 input");
     const b1 = page.locator("#qc_b1").getByRole("radio").first();
     const c1 = page.locator("#qc_c1 input");
+    await expect(page).toHaveTitle(`${TEMPLATE_TITLE} · OmniQuery`);
+    const address = page.url();
 
     await a1.fill("Asha");
     await page.locator("#qc_a8 input").fill("last");
     await next.focus();
     await page.keyboard.press("Enter");
     await landedOn("Work", b1);
+    await expect(next, "Next fits on the screen beside Previous").toBeInViewport({ ratio: 1 });
     await page.locator("#qc_b9 input").fill("weaver");
     await next.focus();
     await page.keyboard.press("Enter");
     await landedOn("Money", c1);
+    expect(page.url(), "every section has the survey's address").toBe(address);
 
     await page.goBack();
     await landedOn("Work", b1);
@@ -80,6 +84,11 @@ for (const [width, height] of [[375, 740], [1280, 800]]) {
     await landedOn("People", a1);
     await page.goBack();
     await expect(page.getByRole("heading", { name: PROJECT_NAME })).toBeVisible();
+    await expect(page).toHaveTitle(`${PROJECT_NAME} · OmniQuery`);
+    expect(new URL(page.url()).pathname).toContain("/omniquery/project/");
+    await page.goForward();
+    await landedOn("People", heading); // opened again, so it starts at the section's name
+    expect(page.url()).toBe(address);
   });
 }
 
@@ -107,4 +116,38 @@ test("Back from the success screen leaves the survey", async ({ page }) => {
   await page.waitForTimeout(500);
   await page.goBack();
   await expect(page.getByRole("heading", { name: PROJECT_NAME })).toBeVisible();
+});
+
+test("the app and the survey are each in the language chosen for them", async ({ page }) => {
+  await startSurvey(page, PROJECT_NAME);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  const land = page.locator("#qc_b1");
+  const settings = page.getByRole("dialog");
+  await expect(land.getByText("Yes", { exact: true })).toBeVisible();
+
+  // the survey in Hindi, the app still in English
+  await page.getByRole("button", { name: "Settings & Configuration" }).click();
+  await settings.getByRole("radiogroup", { name: "Survey language" }).getByRole("radio", { name: "हिन्दी" }).click();
+  await settings.getByRole("button", { name: "Close settings" }).click();
+  await expect(land.getByText("हाँ", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+  // and the other way round
+  await page.getByRole("button", { name: "Settings & Configuration" }).click();
+  await settings.getByRole("radiogroup", { name: "Survey language" }).getByRole("radio", { name: "English" }).click();
+  await settings.getByRole("radiogroup", { name: "App language" }).getByRole("radio", { name: "हिन्दी" }).click();
+  await page.keyboard.press("Escape");
+  await expect(land.getByText("Yes", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "अगला", exact: true })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+});
+
+// a public survey's link (hooks.py) is outside the app's own addresses
+test("a survey/ link opens the survey at its own address", async ({ page }) => {
+  await startSurvey(page, PROJECT_NAME);
+  const address = new URL(page.url()).pathname;
+  await page.goto(address.replace("/omniquery/", "/survey/"));
+  await expect(page.locator("#section_heading")).toHaveText("People");
+  expect(new URL(page.url()).pathname).toBe(address);
 });

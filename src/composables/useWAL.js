@@ -6,6 +6,7 @@ import { buildResponsePayload, draftStored } from "../utils/responsePayload";
 import { fileToBase64 } from "../utils/fileToBase64";
 import { uuidv4 } from "../utils/uuid";
 import { booted, cookieUser, deviceUser } from "./useSession";
+import { useTranslation } from "./useTranslation";
 
 const SERVER_BACKOFF_MS = 30000;
 const AUTH_EXC_TYPES = ["AuthenticationError", "SessionExpired", "CSRFTokenError"];
@@ -52,6 +53,7 @@ export async function syncCall(method, args) {
 }
 
 export function createWAL() {
+  const { __ } = useTranslation();
   const isOnline = ref(typeof navigator !== "undefined" ? navigator.onLine : true);
   const pendingWALCount = ref(0);
   const quarantinedWALCount = ref(0);
@@ -356,7 +358,7 @@ export function createWAL() {
   }
 
   async function forceSyncAll() {
-    if (isSyncing.value) return { status: "IN_PROGRESS", message: "Sync already in progress" };
+    if (isSyncing.value) return { status: "IN_PROGRESS", message: __("Sync already in progress") };
     isSyncing.value = true;
     const summary = {
       walCount: 0,
@@ -379,15 +381,15 @@ export function createWAL() {
       summary.totalSynced = summary.walSynced + summary.draftsSynced;
 
       if (summary.walErrors > 0) {
-        summary.message = `Synced ${summary.walSynced} queue item(s), ${summary.draftsSynced} draft(s). ${summary.walErrors} item(s) had errors.`;
+        summary.message = __("Interviews sent: {0}, drafts sent: {1}. Not sent because of errors: {2}.", [summary.walSynced, summary.draftsSynced, summary.walErrors]);
       } else {
-        summary.message = `Successfully synced ${summary.walSynced} queue item(s) & ${summary.draftsSynced} draft(s) to server!`;
+        summary.message = __("Everything is sent. Interviews: {0}, drafts: {1}.", [summary.walSynced, summary.draftsSynced]);
       }
       lastSyncResult.value = summary;
       return summary;
     } catch (err) {
       summary.failed = true;
-      summary.message = `Sync error: ${err.message || err}`;
+      summary.message = __("Sync failed: {0}", [err.message || err]);
       lastSyncResult.value = summary;
       return summary;
     } finally {

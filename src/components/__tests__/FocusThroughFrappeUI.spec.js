@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import QuestionCard from "../survey/QuestionCard.vue";
@@ -10,6 +10,9 @@ import FRangeSlider from "../common/FRangeSlider.vue";
 import GroupedQuestionCard from "../survey/GroupedQuestionCard.vue";
 import { fakeScreen } from "../../test/matchMedia";
 import { useTranslation } from "../../composables/useTranslation";
+import { setLanguages } from "../../../test/support/languages";
+
+beforeEach(() => setLanguages(useTranslation(), "en"));
 
 // A ref on a frappe-ui component holds the component, not its element. TextInput has a focus() of
 // its own; Button has none, so unrefElement() reads its <button>.

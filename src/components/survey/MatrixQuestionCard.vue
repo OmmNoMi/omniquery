@@ -23,11 +23,11 @@
         </span>
 
         <div>
-          <h3 class="question-title">
+          <h3 v-bind="surveyTextAttrs" class="question-title">
             {{ parsedMeta.text }}
             <span v-if="question.is_mandatory" class="text-rose-500 font-extrabold ml-0.5">*</span>
           </h3>
-          <p v-if="questionDescription" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p v-if="questionDescription" v-bind="surveyTextAttrs" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {{ questionDescription }}
           </p>
         </div>
@@ -42,7 +42,7 @@
     <!-- 4D Nested Matrix Instance Switcher (e.g. Years [2024 | 2025 | 2026] or Multiple Business Activities) -->
     <div v-if="is4DMatrix" role="toolbar" :aria-label="__('Dimension')" class="inset-box mb-3 p-1.5 flex items-center justify-between gap-1.5 flex-wrap">
       <div role="radiogroup" :aria-label="__('Dimension')" class="flex items-center gap-1 flex-wrap">
-        <span aria-hidden="true" class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2">
+        <span aria-hidden="true" class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2">
           {{ __('Dimension') }}:
         </span>
         <Button
@@ -81,13 +81,14 @@
     <div v-if="showsTable" data-matrix-layout="table" class="card overflow-hidden">
       <table class="w-full text-left border-collapse">
         <thead>
-          <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-            <th class="py-2.5 px-3.5 w-1/4">
+          <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            <th v-bind="surveyTextAttrs" class="py-2.5 px-3.5 w-1/4">
               {{ rowHeaderTitle }}
             </th>
             <th
               v-for="col in matrixColumns"
               :key="col.key"
+              v-bind="surveyTextAttrs"
               class="py-2.5 px-3"
             >
               {{ col.label }}
@@ -104,7 +105,7 @@
             <td class="py-2.5 px-3.5 font-bold text-slate-800 dark:text-slate-100 align-middle">
               <span class="inline-flex items-center gap-1.5">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
-                <span>{{ row.label }}</span>
+                <span v-bind="surveyTextAttrs">{{ row.label }}</span>
               </span>
             </td>
 
@@ -143,7 +144,7 @@
               <span v-if="col.type === 'number' || col.type === 'currency'">
                 {{ col.type === 'currency' ? '₹' : '' }}{{ getColumnTotal(col.key).toLocaleString() }}
               </span>
-              <span v-else class="text-slate-400 font-normal">-</span>
+              <span v-else class="text-slate-500 dark:text-slate-400 font-normal">-</span>
             </td>
           </tr>
         </tfoot>
@@ -161,7 +162,7 @@
         <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-700/80 pb-1.5">
           <span class="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-            <span>{{ row.label }}</span>
+            <span v-bind="surveyTextAttrs">{{ row.label }}</span>
           </span>
           <Badge v-if="isRowCompleted(row.id)" v-bind="pillProps('green')">
             <template #prefix><Check /></template>
@@ -177,7 +178,7 @@
             :data-cell-area="`${rIdx}_${cIdx}`"
             class="flex items-center justify-between gap-2"
           >
-            <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex-1 leading-tight">
+            <label v-bind="surveyTextAttrs" class="text-xs font-bold text-slate-600 dark:text-slate-300 flex-1 leading-tight">
               {{ col.label }}
             </label>
 
@@ -199,7 +200,7 @@
 
       <!-- Mobile Totals Summary Card -->
       <div v-if="hasNumericColumns" class="inset-box p-3">
-        <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
           {{ __('Matrix Summary Totals') }}
         </div>
         <div class="grid grid-cols-2 gap-2 text-xs">
@@ -208,7 +209,7 @@
             :key="'m_tot_' + col.key"
             class="card flex flex-col p-2"
           >
-            <span class="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">{{ col.label }}</span>
+            <span v-bind="surveyTextAttrs" class="text-xs text-slate-500 dark:text-slate-400 font-medium truncate">{{ col.label }}</span>
             <span class="font-bold text-slate-900 dark:text-white">
               {{ col.type === 'currency' ? '₹' : '' }}{{ getColumnTotal(col.key).toLocaleString() }}
             </span>
@@ -277,7 +278,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update:modelValue", "answered", "next"]);
-const { __, getDescription, getQuestionLabel } = useTranslation();
+const { __, surveyText, surveyTextAttrs, getDescription, getQuestionLabel } = useTranslation();
 const questionDescription = computed(() => getDescription(props.question));
 
 const cardRef = ref(null);
@@ -310,7 +311,7 @@ watch(showsTable, async () => {
 const parsedMeta = computed(() => splitQuestionNumber(getQuestionLabel(props.question)));
 
 // The grid's rows, columns and header, in the surveyor's language, and whether it repeats per year (4D)
-const layout = computed(() => matrixLayout(props.question, __));
+const layout = computed(() => matrixLayout(props.question, surveyText));
 const rowHeaderTitle = computed(() => layout.value.rowHeader);
 const matrixRows = computed(() => layout.value.rows);
 const matrixColumns = computed(() => layout.value.columns);
@@ -392,10 +393,10 @@ function getColumnTotal(colKey) {
   return total;
 }
 
-// a select cell's choices in the surveyor's language; the answer keeps the choice as authored (#165)
+// a select cell's choices in the survey's language; the answer keeps the choice as authored (#165)
 function cellOptions(col) {
   return (col.options || []).map((option) =>
-    option && typeof option === "object" ? { ...option, label: __(option.label ?? option.value) } : { label: __(option), value: option }
+    option && typeof option === "object" ? { ...option, label: surveyText(option.label ?? option.value) } : { label: surveyText(option), value: option }
   );
 }
 

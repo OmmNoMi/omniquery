@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import FRangeSlider from "../common/FRangeSlider.vue";
 import { useTranslation } from "../../composables/useTranslation";
+import { setLanguages } from "../../../test/support/languages";
 
 describe("FRangeSlider Roving Tabindex & Accessibility (WCAG 2.2 AA)", () => {
   it("renders with role=radiogroup and buttons with role=radio in buttons format", () => {
@@ -91,10 +92,10 @@ describe("FRangeSlider Roving Tabindex & Accessibility (WCAG 2.2 AA)", () => {
     const mountSlider = (props) => mount(FRangeSlider, { props: { min: 0, max: 7, step: 1, ...props } });
     const radios = (w) => w.findAll('[role="radio"]');
     const emitted = (w) => w.emitted("update:modelValue")?.map(([v]) => v) || [];
-    beforeEach(() => useTranslation().setLanguage("en"));
+    beforeEach(() => setLanguages(useTranslation(), "en"));
 
     it("says Not answered in Hindi too", () => {
-      useTranslation().setLanguage("hi");
+      setLanguages(useTranslation(), "hi");
       expect(mountSlider({ modelValue: null }).text()).toContain("उत्तर नहीं दिया गया");
     });
 

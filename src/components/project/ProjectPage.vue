@@ -63,10 +63,6 @@
             <ClipboardList class="w-3.5 h-3.5 text-emerald-600" />
             <span>{{ projectSurveys.length }} {{ __('Surveys Assigned') }}</span>
           </div>
-          <div class="flex items-center gap-1.5 font-medium text-slate-500 dark:text-slate-400">
-            <ShieldCheck class="w-3.5 h-3.5 text-slate-400" />
-            <span>{{ __('Standard Field Investigator Protocol') }}</span>
-          </div>
         </div>
 
         <!-- the project's helpline, shown once: a number to call and an address to write to (#17) -->
@@ -129,7 +125,7 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { Badge, Button, Tabs, call } from "frappe-ui";
-import { ArrowLeft, Landmark, Building2, ClipboardList, ShieldCheck, Phone, Mail, Scroll } from "lucide-vue-next";
+import { ArrowLeft, Landmark, Building2, ClipboardList, Phone, Mail, Scroll } from "lucide-vue-next";
 import ProjectSurveyList from "./ProjectSurveyList.vue";
 import { primaryButtonProps, softButtonProps } from "../../utils/brandButton";
 import { pillProps } from "../../utils/pill";

@@ -43,7 +43,7 @@
           class="app-bar-chip flex items-center gap-1 rounded-full px-2.5 py-1 text-xs-bold select-none"
           :title="__('Overall Form Progress')"
         >
-          <span class="text-[11px] font-mono font-black text-emerald-700 dark:text-emerald-300">{{ progressPercent }}%</span>
+          <span class="text-xs font-mono font-black text-emerald-700 dark:text-emerald-300">{{ progressPercent }}%</span>
         </div>
 
         <!-- Online is the normal state, so only offline is said. The status region is always there, or a
@@ -196,7 +196,7 @@ import { ref, computed } from "vue";
 import { unrefElement } from "@vueuse/core";
 import { Button, Dialog, TabButtons } from "frappe-ui";
 import { DialogDescription, DialogTitle } from "reka-ui";
-import { Zap, KeyRound, Globe, Languages, Palette, Sun, Moon, Monitor, LayoutGrid, ChevronDown, WifiOff, X } from "lucide-vue-next";
+import { Zap, KeyRound, Globe, Languages, Palette, Sun, Moon, Monitor, LayoutGrid, ClipboardList, ChevronDown, WifiOff, X } from "lucide-vue-next";
 import { barButtonProps } from "../../utils/brandButton";
 import { useTranslation } from "../../composables/useTranslation";
 import { useUserRoles } from "../../composables/useUserRoles";
@@ -216,7 +216,7 @@ defineProps({
 });
 
 const emit = defineEmits(["exit", "home", "open-wal", "cycle-text-size", "set-text-size", "toggle-audio"]);
-const { __, currentLang, supportedLanguages, setLanguage } = useTranslation();
+const { __, currentLang, appLanguages, setLanguage, surveyLang, supportedLanguages, setSurveyLanguage } = useTranslation();
 
 const showConfigModal = ref(false);
 const micRef = ref(null);
@@ -250,17 +250,33 @@ function setChoiceMode(mode) {
   }
 }
 
+// each language is named in its own script
+const languageOptions = (languages) => languages.map(({ code, label }) => ({ label, value: code }));
+
 // The preference rows of the settings dialog, one TabButtons radio group each
 const preferenceRows = computed(() => [
   {
     id: "oq_settings_language",
-    label: __("Language"),
+    label: __("App language"),
     icon: Globe,
     value: currentLang.value,
     set: setLanguage,
-    // the open survey's languages, each in its own script
-    options: supportedLanguages.value.map((language) => ({ label: language.label, value: language.code })),
+    options: languageOptions(appLanguages),
   },
+  // the open survey's questions and choices, in the languages it is offered in. Not tied to the
+  // app's, so a surveyor who reads Hindi buttons can ask in English
+  ...(supportedLanguages.value.length
+    ? [
+        {
+          id: "oq_settings_survey_language",
+          label: __("Survey language"),
+          icon: ClipboardList,
+          value: surveyLang.value,
+          set: setSurveyLanguage,
+          options: languageOptions(supportedLanguages.value),
+        },
+      ]
+    : []),
   {
     id: "oq_settings_text_size",
     label: __("Text size"),

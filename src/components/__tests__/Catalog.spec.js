@@ -4,6 +4,7 @@ import { reactive } from "vue";
 import Catalog from "../../views/Catalog.vue";
 import { SURVEY_SESSION } from "../../composables/useSurveyApp";
 import { useTranslation } from "../../composables/useTranslation";
+import { setLanguages } from "../../../test/support/languages";
 
 // The catalog under the dashboard: each draft and each survey offers its action once (#18)
 const minutesAgo = (m) => new Date(Date.now() - m * 60000).toISOString();
@@ -45,10 +46,10 @@ describe("Catalog (#18)", () => {
   let lang;
   beforeEach(() => {
     lang = useTranslation().currentLang.value;
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ message: {} }) });
   });
-  afterEach(() => useTranslation().setLanguage(lang));
+  afterEach(() => setLanguages(useTranslation(), lang));
 
   it("offers each draft's Resume once and each survey's Start new once", async () => {
     const { wrapper } = mountCatalog();
@@ -72,7 +73,7 @@ describe("Catalog (#18)", () => {
   });
 
   it("names both actions in Hindi", async () => {
-    useTranslation().setLanguage("hi");
+    setLanguages(useTranslation(), "hi");
     const { wrapper } = mountCatalog();
     await flushPromises();
     expect(buttonsLabelled(wrapper, "सर्वेक्षण जारी रखें")).toHaveLength(2);

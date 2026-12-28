@@ -2,12 +2,13 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import ProjectHeaderCard from "../dashboard/ProjectHeaderCard.vue";
 import { useTranslation } from "../../composables/useTranslation";
+import { setLanguages } from "../../../test/support/languages";
 
 describe("ProjectHeaderCard", () => {
   // the app starts in Hindi; these tests read English labels unless they set a language
   beforeEach(() => {
     localStorage.removeItem("omniquery_selected_project");
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
   });
   afterEach(() => (document.body.innerHTML = ""));
 
@@ -125,7 +126,7 @@ describe("ProjectHeaderCard", () => {
   });
 
   describe("project details button at 375px (#41)", () => {
-    afterEach(() => useTranslation().setLanguage("en"));
+    afterEach(() => setLanguages(useTranslation(), "en"));
 
     const mountCard = () =>
       mount(ProjectHeaderCard, {
@@ -141,7 +142,7 @@ describe("ProjectHeaderCard", () => {
 
     for (const [language, [short, full]] of Object.entries(LABELS)) {
       it(`shows the short label on a phone and the full one from sm up, in ${language}`, async () => {
-        useTranslation().setLanguage(language);
+        setLanguages(useTranslation(), language);
         const wrapper = mountCard();
         const button = detailsButton(wrapper);
         expect(button, "details button").toBeDefined();
@@ -154,9 +155,9 @@ describe("ProjectHeaderCard", () => {
   });
 
   it("names the project menu in Hindi", () => {
-    useTranslation().setLanguage("hi");
+    setLanguages(useTranslation(), "hi");
     const wrapper = mount(ProjectHeaderCard, { props: { templates: TWO_PROJECTS, selectedProject: "PROJ-A" } });
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     expect(wrapper.findAll("button").some((b) => b.text() === "प्रोजेक्ट बदलें")).toBe(true);
   });
 

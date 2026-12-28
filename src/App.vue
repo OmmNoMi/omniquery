@@ -59,7 +59,7 @@
           <div class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-slate-100 dark:border-slate-900" />
         </div>
         <h2 class="text-lg font-black text-slate-900 dark:text-white tracking-tight">OmniQuery</h2>
-        <p class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider mb-4">Field Intelligence Platform</p>
+        <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider mb-4">{{ s.__('Field intelligence platform') }}</p>
         <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs-semibold">
           <div class="animate-spin inline-block w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full" />
           <span>{{ s.__('Loading surveys & workspace...') }}</span>
@@ -89,7 +89,7 @@
           <div class="font-extrabold flex items-center justify-between">
             <span>{{ s.__('{0} pending submissions saved on this device', [s.pendingWALCount]) }}</span>
           </div>
-          <DialogDescription as="p" class="text-[11px] text-amber-800/80 dark:text-amber-300">
+          <DialogDescription as="p" class="text-xs text-amber-800/80 dark:text-amber-300">
             {{ s.__('These records are saved safely on this device. When you are online, tap Sync all records now to upload them.') }}
           </DialogDescription>
         </div>

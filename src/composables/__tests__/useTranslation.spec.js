@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { setLanguages } from "../../../test/support/languages";
 
 // <html lang> must name the language on screen from the moment the app loads, not only after a toggle (#45).
 describe("useTranslation sets <html lang>", () => {
@@ -28,10 +29,10 @@ describe("useTranslation sets <html lang>", () => {
   });
 
   it("whenever the surveyor switches language", async () => {
-    const { setLanguage, toggleLanguage } = await load();
+    const { setLanguage } = await load();
     setLanguage("en");
     expect(document.documentElement.lang).toBe("en");
-    toggleLanguage();
+    setLanguage("hi");
     expect(document.documentElement.lang).toBe("hi");
   });
 });
@@ -53,8 +54,8 @@ describe("getRuleMessage", () => {
   });
 
   it("shows the message as written in English", async () => {
-    const { getRuleMessage, setLanguage } = (await import("../useTranslation")).useTranslation();
-    setLanguage("en");
+    const { getRuleMessage, setSurveyLanguage } = (await import("../useTranslation")).useTranslation();
+    setSurveyLanguage("en");
     expect(getRuleMessage(rule)).toBe("Expenses cannot exceed income");
   });
 
@@ -76,7 +77,7 @@ describe("getDescription", () => {
 
   async function load(lang) {
     const t = (await import("../useTranslation")).useTranslation();
-    t.setLanguage(lang);
+    setLanguages(t, lang);
     return t;
   }
 
@@ -117,15 +118,15 @@ describe("labels, section titles and choices in the surveyor's language", () => 
 
   async function load(lang) {
     const t = (await import("../useTranslation")).useTranslation();
-    t.setLanguage(lang);
+    setLanguages(t, lang);
     return t;
   }
 
   it("shows a Hindi surveyor the compiled Hindi", async () => {
     const { getQuestionLabel, getSectionTitle, getOptionLabel } = await load("hi");
     expect(getQuestionLabel({ label_en: "Village", label_translated: "गाँव" })).toBe("गाँव");
-    expect(getSectionTitle({ section_title: "Household", section_title_translated: "परिवार" })).toBe("परिवार");
-    expect(getOptionLabel({ value: "Yes", label: "Yes", compiled: "हाँ (साइट)" })).toBe("हाँ (साइट)");
+    expect(getSectionTitle({ section_title: "Homestead", section_title_translated: "घर-आंगन" })).toBe("घर-आंगन");
+    expect(getOptionLabel({ value: "Well", label: "Well", compiled: "कुआँ" })).toBe("कुआँ");
   });
 
   it("puts English-compiled text through __() for a Hindi surveyor", async () => {
@@ -202,50 +203,121 @@ describe("a survey's own languages", () => {
     return (await import("../useTranslation")).useTranslation();
   }
 
-  it("offers English and Hindi until a survey names its languages", async () => {
-    const { supportedLanguages } = await load();
-    expect(supportedLanguages.value.map((l) => l.code)).toEqual(["en", "hi"]);
-  });
+  const codes = (languages) => languages.map((language) => language.code);
 
-  it("offers the survey's languages, and switches to any of them", async () => {
-    const { currentLang, supportedLanguages, setSupportedLanguages, setLanguage } = await load();
-    setSupportedLanguages(LANGUAGES);
-    expect(supportedLanguages.value.map((l) => l.code)).toEqual(["en", "hi", "mwr"]);
-    setLanguage("mwr");
-    expect(currentLang.value).toBe("mwr");
-    expect(document.documentElement.lang).toBe("mwr");
-  });
-
-  it("keeps a list it cannot read as it was", async () => {
+  it("offers no survey language until a survey opens, nor once it closes", async () => {
     const { supportedLanguages, setSupportedLanguages } = await load();
-    setSupportedLanguages(undefined);
-    setSupportedLanguages([]);
-    expect(supportedLanguages.value.map((l) => l.code)).toEqual(["en", "hi"]);
+    expect(supportedLanguages.value).toEqual([]);
+    setSupportedLanguages(LANGUAGES);
+    expect(codes(supportedLanguages.value)).toEqual(["en", "hi", "mwr"]);
+    setSupportedLanguages(null);
+    expect(supportedLanguages.value).toEqual([]);
   });
 
-  it("moves a surveyor to the survey's default when it does not offer their language", async () => {
-    localStorage.setItem("omniquery_lang", "en");
-    const { currentLang, setSupportedLanguages } = await load();
-    setSupportedLanguages([{ code: "hi", label: "हिन्दी" }, { code: "mwr", label: "मारवाड़ी", is_default: true }]);
-    expect(currentLang.value).toBe("mwr");
-    setSupportedLanguages([{ code: "hi", label: "हिन्दी" }, { code: "bho", label: "भोजपुरी" }], "bho");
-    expect(currentLang.value).toBe("bho");
+  it("offers English and Hindi for a survey that names no languages", async () => {
+    const { supportedLanguages, setSupportedLanguages } = await load();
+    for (const none of [undefined, []]) {
+      setSupportedLanguages(none);
+      expect(codes(supportedLanguages.value)).toEqual(["en", "hi"]);
+    }
   });
 
-  it("cycles through the survey's languages", async () => {
-    const { currentLang, setSupportedLanguages, setLanguage, toggleLanguage } = await load();
+  it("changes the survey's language and never the app's", async () => {
+    const { __, currentLang, surveyLang, setSupportedLanguages, setSurveyLanguage } = await load();
+    setSupportedLanguages(LANGUAGES);
+    setSurveyLanguage("mwr");
+    expect(surveyLang.value).toBe("mwr");
+    expect(currentLang.value).toBe("hi");
+    expect(__("Next")).toBe("अगला");
+    expect(document.documentElement.lang, "the page is in the app's language").toBe("hi");
+    expect(localStorage.getItem("omniquery_lang")).not.toBe("mwr");
+    setSurveyLanguage("en"); // a language the app has too, so it could have followed
+    expect(surveyLang.value).toBe("en");
+    expect(currentLang.value).toBe("hi");
+  });
+
+  it("changes the app's language and never the survey's", async () => {
+    const { __, surveyLang, setSupportedLanguages, setLanguage, getQuestionLabel } = await load();
     setSupportedLanguages(LANGUAGES);
     setLanguage("en");
-    toggleLanguage();
-    expect(currentLang.value).toBe("hi");
-    toggleLanguage();
-    expect(currentLang.value).toBe("mwr");
-    toggleLanguage();
+    expect(__("Next")).toBe("Next");
+    expect(surveyLang.value).toBe("hi");
+    expect(getQuestionLabel({ label_en: "Village", label_translations: { hi: "गाँव" } })).toBe("गाँव");
+    expect(localStorage.getItem("omniquery_survey_lang")).toBe("hi");
+  });
+
+  it("writes dates in the app's language, whatever the survey's is", async () => {
+    const { dateLocale, setLanguage, setSurveyLanguage } = await load();
+    const month = () => new Date(2026, 11, 28).toLocaleDateString(dateLocale.value, { month: "short" });
+    setSurveyLanguage("en");
+    expect(month()).toMatch(/^दिस/);
+    setSurveyLanguage("hi");
+    setLanguage("en");
+    expect(month()).toBe("Dec");
+  });
+
+  it("keeps both choices when the app is opened again", async () => {
+    const first = await load();
+    first.setLanguage("en");
+    first.setSurveyLanguage("mwr");
+    vi.resetModules();
+    const { currentLang, surveyLang } = await load();
     expect(currentLang.value).toBe("en");
+    expect(surveyLang.value).toBe("mwr");
+  });
+
+  // before the two were apart a survey's language was saved as the app's
+  it("starts the survey in the one language an older version saved, and the app in one it has", async () => {
+    localStorage.setItem("omniquery_lang", "mwr");
+    const { currentLang, surveyLang } = await load();
+    expect(surveyLang.value).toBe("mwr");
+    expect(currentLang.value).toBe("hi");
+  });
+
+  it("ignores a language the app is not translated into", async () => {
+    const { currentLang, setLanguage } = await load();
+    setLanguage("mwr");
+    expect(currentLang.value).toBe("hi");
+  });
+
+  it("offers the app in every language the page names", async () => {
+    window.frappe.app_languages = [{ code: "en", label: "English" }, { code: "ta", label: "தமிழ்" }];
+    window.frappe.messages.ta = { Next: "அடுத்து" };
+    try {
+      const { __, appLanguages, setLanguage } = await load();
+      expect(codes(appLanguages)).toEqual(["en", "ta"]);
+      setLanguage("ta");
+      expect(__("Next")).toBe("அடுத்து");
+    } finally {
+      delete window.frappe.app_languages;
+      delete window.frappe.messages.ta;
+    }
+  });
+
+  it("shows a survey not offered in the surveyor's choice in its default, and keeps the choice for the next", async () => {
+    localStorage.setItem("omniquery_survey_lang", "en");
+    const { currentLang, surveyLang, setSupportedLanguages } = await load();
+    const app = currentLang.value;
+    setSupportedLanguages([{ code: "hi", label: "हिन्दी" }, { code: "mwr", label: "मारवाड़ी", is_default: true }]);
+    expect(surveyLang.value).toBe("mwr");
+    setSupportedLanguages([{ code: "hi", label: "हिन्दी" }, { code: "bho", label: "भोजपुरी" }], "bho");
+    expect(surveyLang.value).toBe("bho");
+    setSupportedLanguages(LANGUAGES);
+    expect(surveyLang.value).toBe("en");
+    expect(currentLang.value, "the app's language never moved").toBe(app);
+  });
+
+  // WCAG 3.1.2: a screen reader needs to know which voice reads the question
+  it("names the survey's language on its wording only when it is not the app's", async () => {
+    const t = await load();
+    setLanguages(t, "hi");
+    expect(t.surveyTextAttrs.value).toEqual({});
+    t.setSurveyLanguage("mwr");
+    expect(t.surveyTextAttrs.value).toEqual({ lang: "mwr", dir: "auto" });
   });
 
   it("shows labels, titles, descriptions and choices from their maps in any language", async () => {
-    const { setLanguage, getQuestionLabel, getSectionTitle, getDescription, getOptionLabel } = await load();
+    const { setSurveyLanguage, getQuestionLabel, getSectionTitle, getDescription, getOptionLabel } = await load();
     const { choiceOptions } = await import("../../utils/cascadingOptions");
     const question = {
       question_code: "Q_CRAFT",
@@ -262,33 +334,30 @@ describe("a survey's own languages", () => {
     };
     const choices = () => choiceOptions(question).map(getOptionLabel);
 
-    setLanguage("en");
+    setSurveyLanguage("en");
     expect(getQuestionLabel(question)).toBe("Main craft?");
     expect(choices()).toEqual(["Pottery", "Weaving"]);
     expect(getSectionTitle(section)).toBe("General Profile");
     expect(getDescription(section)).toBe("Basic artisan info");
 
-    setLanguage("hi");
+    setSurveyLanguage("hi");
     expect(getQuestionLabel(question)).toBe("मुख्य शिल्प?");
     expect(choices()).toEqual(["मिट्टी के बर्तन", "बुनाई"]);
 
-    setLanguage("mwr");
+    setSurveyLanguage("mwr");
     expect(getQuestionLabel(question)).toBe("मुख कारीगरी?");
     expect(choices()).toEqual(["माटी रा बासण", "बुणगारी"]);
     expect(getSectionTitle(section)).toBe("सामान्य पिछाण");
     expect(getDescription(section)).toBe("कारीगर री मूळ जाणकारी");
   });
 
-  it("puts the survey's own wording before a language's general translations", async () => {
-    const { setLanguage, setLanguageTranslations, __, getQuestionLabel } = await load();
-    setLanguage("mwr");
-    setLanguageTranslations("mwr", { Village: "गांव (मारवाड़ी)" });
-    expect(__("Village")).toBe("गांव (मारवाड़ी)");
-    expect(getQuestionLabel({ label_en: "Village", label_translations: { mwr: "गाम" } })).toBe("गाम");
+  it("puts the survey's own wording before the app's Hindi", async () => {
+    const { surveyText, getQuestionLabel } = await load();
+    expect(getQuestionLabel({ label_en: "Next", label_translations: { hi: "आगे" } })).toBe("आगे");
     // the map holds the English where the survey has no translation
-    expect(getQuestionLabel({ label_en: "Village", label_translations: { mwr: "Village" } })).toBe("गांव (मारवाड़ी)");
-    // the bundled Hindi is for Hindi alone
-    expect(__("Next")).toBe("Next");
+    expect(getQuestionLabel({ label_en: "Next", label_translations: { hi: "Next" } })).toBe("अगला");
+    expect(surveyText("Next")).toBe("अगला");
+    expect(surveyText("Row {0}", [2])).toBe("Row 2");
   });
 
   // window.__messages is in the account's Frappe language, whatever language the survey is shown in
@@ -296,13 +365,13 @@ describe("a survey's own languages", () => {
     document.documentElement.lang = "hi";
     window.__messages = { Other: "अन्य", Well: "कुआँ" };
     try {
-      const { setLanguage, getOptionLabel } = await load();
+      const { setSurveyLanguage, getOptionLabel } = await load();
       const other = { label: "Other", translations: { hi: "कोई और", mwr: "दूजो" } };
       const well = { label: "Well", translations: { hi: "Well", mwr: "Well" } };
-      setLanguage("mwr");
+      setSurveyLanguage("mwr");
       expect(getOptionLabel(other)).toBe("दूजो");
       expect(getOptionLabel(well)).toBe("Well");
-      setLanguage("hi");
+      setSurveyLanguage("hi");
       expect(getOptionLabel(other)).toBe("कोई और");
       expect(getOptionLabel(well)).toBe("कुआँ");
     } finally {

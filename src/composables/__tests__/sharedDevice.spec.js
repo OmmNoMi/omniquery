@@ -15,6 +15,7 @@ import { useSurvey } from "../useSurvey";
 import FilledFormsModal from "../../components/dashboard/FilledFormsModal.vue";
 import { useTranslation } from "../useTranslation";
 import { db } from "../../services/db";
+import { setLanguages } from "../../../test/support/languages";
 
 const ASHA = "asha@example.com";
 const RAVI = "ravi@example.com";
@@ -93,7 +94,7 @@ describe("a device two surveyors share", () => {
   });
 
   it("lists only their own records, and says that unsent work of another account is kept", async () => {
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
     const wrapper = mount(FilledFormsModal, { props: { isOpen: false, templates: [] }, attachTo: document.body });
     await wrapper.setProps({ isOpen: true });
     await vi.waitFor(() => expect(document.body.textContent).toContain("another account"));

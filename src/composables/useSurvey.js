@@ -601,7 +601,6 @@ export function useSurvey() {
     let next = activeSectionIndex.value + 1;
     while (next < last && !shownQuestions(sections.value[next]).length) next++;
     activeSectionIndex.value = next;
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
     return true;
   }
 
@@ -610,7 +609,6 @@ export function useSurvey() {
     let prev = activeSectionIndex.value - 1;
     while (prev > 0 && !shownQuestions(sections.value[prev]).length) prev--;
     activeSectionIndex.value = prev;
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
     return true;
   }
 

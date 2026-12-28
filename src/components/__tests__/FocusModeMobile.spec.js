@@ -8,6 +8,7 @@ import MatrixQuestionCard from "../survey/MatrixQuestionCard.vue";
 import QuestionCard from "../survey/QuestionCard.vue";
 import { useTranslation } from "../../composables/useTranslation.js";
 import { ruleDeclarations, utilityDeclarations } from "../../../test/guards/sourceFiles.js";
+import { setLanguages } from "../../../test/support/languages";
 
 // Field surveyors fill focus mode on a phone, one question at a time, with auto-advance on. The
 // advance waits long enough to see the choice the finger landed on, a second tap can't answer the
@@ -57,13 +58,13 @@ const moves = (modal) => (modal.emitted("next-question") || []).length + (modal.
 const button = (label) => [...document.querySelectorAll("[data-focus-mode] footer button")].find((b) => b.textContent.trim() === label);
 
 describe("Focus mode on a phone", () => {
-  beforeEach(() => useTranslation().setLanguage("en"));
+  beforeEach(() => setLanguages(useTranslation(), "en"));
   afterEach(() => {
     wrappers.forEach((w) => w.unmount());
     wrappers = [];
     document.body.innerHTML = "";
     vi.useRealTimers();
-    useTranslation().setLanguage("en");
+    setLanguages(useTranslation(), "en");
   });
 
   it("moves on 450 ms after an answer, so the surveyor sees the choice they tapped", async () => {
@@ -153,8 +154,8 @@ describe("Focus mode on a phone", () => {
     expect(button("Finish"), "the last question finishes the section").toBeDefined();
   });
 
-  it("speaks Hindi on a Hindi device before hi.po loads", async () => {
-    useTranslation().setLanguage("hi");
+  it("is all in Hindi when the app and the survey are", async () => {
+    setLanguages(useTranslation(), "hi");
     mountFocusMode();
     await openDialog();
     expect(body().querySelector("header").textContent).toContain("प्रश्न 1 / 2");

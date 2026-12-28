@@ -23,11 +23,11 @@
         </span>
 
         <div>
-          <h3 class="question-title">
+          <h3 v-bind="surveyTextAttrs" class="question-title">
             {{ parsedGroupMeta.text }}
           </h3>
-          <p v-if="group.description" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {{ __(group.description) }}
+          <p v-if="group.description" v-bind="surveyTextAttrs" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            {{ surveyText(group.description) }}
           </p>
         </div>
       </div>
@@ -60,7 +60,7 @@
             <span
               v-if="getSubLetter(q)"
               :class="[
-                'w-5 h-5 rounded-5 text-[11px] font-mono font-bold flex items-center justify-center shrink-0 transition',
+                'w-5 h-5 rounded-5 text-xs font-mono font-bold flex items-center justify-center shrink-0 transition',
                 focusedQuestionCode === q.question_code
                   ? 'bg-emerald-600 text-white'
                   : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
@@ -70,13 +70,14 @@
             </span>
             <label
               :id="'sub_label_' + q.question_code"
+              v-bind="surveyTextAttrs"
               class="min-w-0 break-words text-xs-semibold sm:text-sm-semibold text-slate-800 dark:text-slate-200 leading-snug"
             >
               {{ getCleanSubLabel(q) }}
               <span v-if="q.is_mandatory" class="text-rose-500 font-bold" aria-hidden="true">*</span>
             </label>
           </div>
-          <p v-if="validationErrors[q.question_code]" :id="'sub_err_' + q.question_code" class="text-[11px] text-rose-600 font-semibold mt-1">
+          <p v-if="validationErrors[q.question_code]" :id="'sub_err_' + q.question_code" class="text-xs text-rose-600 dark:text-rose-400 font-semibold mt-1">
             {{ subError(q) }}
           </p>
         </div>
@@ -171,7 +172,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update-response", "answered", "next", "capture-gps"]);
-const { __, getQuestionLabel } = useTranslation();
+const { __, surveyText, surveyTextAttrs, getQuestionLabel } = useTranslation();
 
 const answeredCount = computed(() => props.group.questions.filter((q) => isAnswered(props.responses[q.question_code])).length);
 const isGroupCompleted = computed(() => props.group.questions.every((q) => isAnswered(props.responses[q.question_code])));
