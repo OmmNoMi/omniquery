@@ -34,6 +34,7 @@ describe("SurveyorDashboard", () => {
             updated_at: new Date().toISOString(),
           },
         },
+        drafts: [{ response_uid: "DRAFT-1" }],
         templates: [{ template_name: "TMPL-SHG", title: "SHG Study" }],
       },
     });
@@ -43,9 +44,12 @@ describe("SurveyorDashboard", () => {
       expect(wrapper.text()).toContain("5 / 10");
     });
 
-    expect(wrapper.text()).toContain("50%");
-    expect(wrapper.text()).toContain("2");
-    expect(wrapper.text()).toContain("1");
+    const nameOf = (tile) => wrapper.find(`[data-tile='${tile}']`).attributes("aria-label");
+    await vi.waitFor(() => expect(nameOf("drafts")).toMatch(/^Drafts: 1,/));
+    expect(nameOf("today")).toBe("Today: 5 / 10, 5 left for target");
+    expect(wrapper.find("[data-tile='today'] [style]").attributes("style")).toContain("width: 50%");
+    expect(nameOf("queue")).toMatch(/^Queue: 2,/);
+    expect(nameOf("all")).toMatch(/^Total: 20,/);
   });
 
   it("emits open-filtered-forms with appropriate filter tab on KPI click", async () => {
@@ -56,33 +60,14 @@ describe("SurveyorDashboard", () => {
       },
     });
 
-    const kpiCards = wrapper.findAll("[role='button']");
-    expect(kpiCards.length).toBeGreaterThanOrEqual(4);
-
-    // Click 'Completed Today' card (first card)
-    await kpiCards[0].trigger("click");
-    expect(wrapper.emitted("open-filtered-forms")).toBeTruthy();
-    expect(wrapper.emitted("open-filtered-forms")[0]).toEqual(["today"]);
-
-    // Click 'In Offline Queue' card (second card)
-    await kpiCards[1].trigger("click");
-    expect(wrapper.emitted("open-filtered-forms")[1]).toEqual(["queue"]);
-
-    // Click 'Active Drafts' card (third card)
-    await kpiCards[2].trigger("click");
-    expect(wrapper.emitted("open-filtered-forms")[2]).toEqual(["drafts"]);
-  });
-
-  it("opens the filled forms from every KPI tile with Enter or Space, not only a click", async () => {
-    const wrapper = mount(SurveyorDashboard, { props: { pendingWALCount: 1, isOnline: true } });
-    const tiles = wrapper.findAll("[role='button'][tabindex='0']");
+    const tiles = wrapper.findAll("[data-tile]");
     expect(tiles).toHaveLength(4);
     for (const tile of tiles) {
-      await tile.trigger("keydown.enter");
-      await tile.trigger("keydown.space");
+      // a real button, so Enter and Space work in the browser without a handler of ours
+      expect(tile.element.tagName).toBe("BUTTON");
+      await tile.trigger("click");
     }
-    const opened = ["today", "queue", "drafts", "all"].flatMap((f) => [[f], [f]]);
-    expect(wrapper.emitted("open-filtered-forms")).toEqual(opened);
+    expect(wrapper.emitted("open-filtered-forms")).toEqual([["today"], ["queue"], ["drafts"], ["all"]]);
   });
 
   it("renders active in-progress draft card and resumes it", async () => {
@@ -123,8 +108,8 @@ describe("SurveyorDashboard", () => {
     const buttons = wrapper.findAll("button");
     const resumeBtn = buttons.find((b) => b.text().includes("Resume"));
     expect(resumeBtn).toBeDefined();
-    // Start New belongs to the survey, on its catalog card, so the page offers each action once (#18)
-    expect(buttons.some((b) => b.text().includes("Start New"))).toBe(false);
+    // Start new belongs to the survey, on its catalog card, so the page offers each action once (#18)
+    expect(buttons.some((b) => b.text().includes("Start new"))).toBe(false);
 
     await resumeBtn.trigger("click");
     expect(wrapper.emitted("resume-draft")).toBeTruthy();
@@ -139,7 +124,7 @@ describe("SurveyorDashboard", () => {
         templates: [{ template_name: "TMPL-SHG", title: "SHG Enterprise Study" }],
       },
     });
-    expect(wrapper.find("h4").text()).toBe("SHG Enterprise Study");
+    expect(wrapper.find("h3").text()).toBe("SHG Enterprise Study");
     expect(wrapper.text().split("SHG Enterprise Study").length - 1).toBe(1);
   });
 
@@ -156,26 +141,24 @@ describe("SurveyorDashboard", () => {
           templates: [{ template_name: "TMPL-SHG", title: "SHG Study" }],
         },
       });
-      await vi.waitFor(() => expect(wrapper.text()).toContain("Daily Target"));
+      await vi.waitFor(() => expect(wrapper.text()).toContain("2 / 6"));
       return wrapper;
     }
 
     const elementWithText = (wrapper, text) => wrapper.findAll("span").find((s) => s.text() === text)?.element;
     const isBefore = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-    it("puts the draft's Resume above the Daily Target strip and the KPI tiles, so it is above the fold", async () => {
+    it("puts the draft's Resume above the KPI tiles, so it is above the fold", async () => {
       const wrapper = await mountSurveyorWithDraft();
       const draftCard = elementWithText(wrapper, "In-Progress Draft");
-      const target = elementWithText(wrapper, "Daily Target:");
-      const firstKpi = wrapper.find("[role='button']").element;
-      expect(draftCard && target && firstKpi, "draft card, target strip and KPI tile rendered").toBeTruthy();
-      expect(isBefore(draftCard, target), "draft before Daily Target").toBe(true);
+      const firstKpi = wrapper.find("[data-tile]").element;
+      expect(draftCard && firstKpi, "draft card and KPI tile rendered").toBeTruthy();
       expect(isBefore(draftCard, firstKpi), "draft before the KPI tiles").toBe(true);
     });
 
     it("sizes Resume at 32px and gives it the row", async () => {
       const wrapper = await mountSurveyorWithDraft();
-      const button = wrapper.findAll("button").find((b) => b.text() === "Resume Survey");
+      const button = wrapper.findAll("button").find((b) => b.text() === "Resume survey");
       expect(button).toBeDefined();
       expect(classTargetSize(button.attributes("class")).height).toBeGreaterThanOrEqual(32);
       expect(button.classes()).toContain("flex-1");
@@ -191,14 +174,18 @@ describe("SurveyorDashboard", () => {
       },
     });
 
-    expect(wrapper.text()).toContain("Manager Operations & Review Queue");
-    expect(wrapper.text()).toContain("Manager View");
+    expect(wrapper.text()).toContain("Review the forms your team has submitted.");
     const deskLink = wrapper.find('a[href="/desk/omniquery"]');
     expect(deskLink.exists()).toBe(true);
-    expect(wrapper.text()).not.toContain("Daily Target");
+    expect(wrapper.text()).not.toContain("left for target");
+
+    // the desk is not kept offline: the link would open an error page
+    await wrapper.setProps({ isOnline: false });
+    expect(wrapper.find('a[href="/desk/omniquery"]').exists()).toBe(false);
+    expect(wrapper.text()).toContain("The review queue needs internet.");
   });
 
-  it("never shows Daily Target or Manager banner to a user without OmniQuery User or Manager role", async () => {
+  it("never shows a target or Manager banner to a user without OmniQuery User or Manager role", async () => {
     // Issue #60: Guest or Desk User without OmniQuery User or Manager role
     const wrapper = mount(SurveyorDashboard, {
       props: {
@@ -208,11 +195,13 @@ describe("SurveyorDashboard", () => {
       },
     });
 
-    expect(wrapper.text()).not.toContain("Daily Target");
-    expect(wrapper.text()).not.toContain("Manager Operations & Review Queue");
+    await vi.waitFor(() => expect(wrapper.vm.totalCompleted).toBe(20));
+    expect(wrapper.text()).not.toContain("left for target");
+    expect(wrapper.text()).not.toContain("/ 10");
+    expect(wrapper.find('a[href="/desk/omniquery"]').exists()).toBe(false);
   });
 
-  it("renders Daily Target strip and remaining count for a surveyor with a configured target", async () => {
+  it("shows the target and the remaining count on the Today tile for a surveyor with a configured target", async () => {
     mockKpis({ today_count: 2, total_count: 10, daily_target: 6 });
     const wrapper = mount(SurveyorDashboard, {
       props: { pendingWALCount: 0, isOnline: true, userRoles: ["OmniQuery User"] },
@@ -221,33 +210,22 @@ describe("SurveyorDashboard", () => {
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("2 / 6");
     });
-    expect(wrapper.text()).toContain("Daily Target");
+    expect(wrapper.text().split("2 / 6"), "said once").toHaveLength(2);
     expect(wrapper.text()).toContain("4 left for target");
-    expect(wrapper.text()).not.toContain("Manager Operations & Review Queue");
+    expect(wrapper.find('a[href="/desk/omniquery"]').exists()).toBe(false);
   });
 
-  it("hides the target strip and shows a plain count when no target is configured (#55)", async () => {
+  it("shows a plain count when no target is configured (#55)", async () => {
     mockKpis({ today_count: 3, total_count: 12, daily_target: null });
     const wrapper = mount(SurveyorDashboard, {
       props: { pendingWALCount: 0, isOnline: true, userRoles: ["OmniQuery User"] },
     });
 
     await vi.waitFor(() => {
-      expect(wrapper.text()).toContain("3 surveys today");
+      expect(wrapper.find("[data-tile='today']").attributes("aria-label")).toMatch(/^Today: 3,/);
     });
-    expect(wrapper.text()).not.toContain("Daily Target");
+    expect(wrapper.find("[data-tile='today'] [style]").exists(), "no bar without a target").toBe(false);
     expect(wrapper.text()).not.toContain("left for target");
-  });
-
-  it("says 1 survey today, singular, when no target is configured", async () => {
-    mockKpis({ today_count: 1, total_count: 1, daily_target: null });
-    const wrapper = mount(SurveyorDashboard, {
-      props: { pendingWALCount: 0, isOnline: true, userRoles: ["OmniQuery User"] },
-    });
-
-    await vi.waitFor(() => {
-      expect(wrapper.text()).toContain("1 survey today");
-    });
   });
 
   it("puts the count where Hindi word order wants it, not glued in front", async () => {

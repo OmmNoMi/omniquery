@@ -26,78 +26,28 @@
     </div>
 
     <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-      <div
+      <!-- only a description of the survey's own: the project's is in the page header (#18) -->
+      <SurveyCard
         v-for="s in surveys"
         :key="s.name"
-        class="card card-link p-5 flex flex-col justify-between gap-4 group"
-      >
-        <div class="space-y-2">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <Badge v-bind="pillProps('green')">
-              {{ s.target_category || __('Survey') }}
-            </Badge>
-            <span class="text-xs-semibold font-mono text-slate-500 dark:text-slate-400">
-              v{{ s.version || '1.0' }}
-            </span>
-          </div>
-
-          <h3 class="text-base font-black text-slate-900 dark:text-white leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">
-            {{ s.title || s.name }}
-          </h3>
-
-          <!-- only a description of the survey's own: the project's is in the page header (#18) -->
-          <p v-if="addsFact(s.description, s.title || s.name, ...shownFacts)" class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
-            {{ s.description }}
-          </p>
-        </div>
-
-        <div class="pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-1.5">
-            <span
-              v-if="cachedTemplatesMap[s.name]"
-              class="inline-flex items-center gap-1.5 text-xs-bold text-emerald-700 dark:text-emerald-400"
-              :title="__('Survey questions and schema downloaded in device memory')"
-            >
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>{{ __('Offline Ready') }} ({{ cachedTemplatesMap[s.name].questionCount }} {{ __('Q') }})</span>
-            </span>
-            <Button
-              v-else-if="isOnline"
-              v-bind="softButtonProps"
-              size="md"
-              :iconLeft="Download"
-              :label="__('Download for Offline')"
-              :title="__('Pre-cache survey questions so you can fill it without internet')"
-              @click.stop="$emit('download-survey', s.name)"
-            />
-            <span
-              v-else
-              class="text-xs-medium text-amber-700 dark:text-amber-400 flex items-center gap-1"
-            >
-              <AlertTriangle class="w-3.5 h-3.5 text-amber-500" />
-              <span>{{ __('Requires Internet to Download') }}</span>
-            </span>
-          </div>
-
-          <Button
-            v-bind="primaryButtonProps"
-            size="lg"
-            :iconRight="ArrowRight"
-            :label="__('Start Survey')"
-            @click="$emit('select-survey', s.name)"
-          />
-        </div>
-      </div>
+        headingLevel="h3"
+        :survey="s"
+        :description="addsFact(s.description, s.title || s.name, ...shownFacts) ? s.description : ''"
+        :cached="cachedTemplatesMap[s.name]"
+        :isOnline="isOnline"
+        @start="$emit('select-survey', s.name)"
+        @download="$emit('download-survey', s.name)"
+      />
     </div>
   </div>
 </template>
 
 <script setup>
 import { computed } from "vue";
-import { Badge, Button } from "frappe-ui";
-import { ArrowRight, Download, Inbox, AlertTriangle } from "lucide-vue-next";
-import { primaryButtonProps, softButtonProps } from "../../utils/brandButton";
-import { pillProps } from "../../utils/pill";
+import { Button } from "frappe-ui";
+import { Download, Inbox } from "lucide-vue-next";
+import SurveyCard from "../survey/SurveyCard.vue";
+import { softButtonProps } from "../../utils/brandButton";
 import { useTranslation } from "../../composables/useTranslation";
 import { addsFact } from "../../utils/text";
 

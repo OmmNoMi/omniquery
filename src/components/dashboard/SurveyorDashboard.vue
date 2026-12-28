@@ -1,28 +1,10 @@
 <template>
   <div class="card p-4 sm:p-5 space-y-4">
-    <!-- Surveyor Greeting & Context Header -->
-    <div class="flex items-center justify-between gap-2 flex-wrap">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-7 bg-emerald-700 text-white font-black text-sm flex items-center justify-center">
-          {{ userInitial }}
-        </div>
-        <div>
-          <div class="text-xs-medium text-slate-500 dark:text-slate-400">
-            {{ formattedToday }}
-          </div>
-          <h2 class="text-base sm:text-lg sm:font-extrabold font-extrabold text-slate-900 dark:text-white leading-tight">
-            {{ __('Welcome,') }} {{ displayName }}
-          </h2>
-        </div>
-      </div>
-
-      <!-- Live Connectivity / Sync Status Pill -->
-      <div class="flex items-center gap-1.5">
-        <Badge v-bind="pillProps(isOnline ? 'green' : 'amber')">
-          <template #prefix><span class="w-2 h-2 rounded-full" :class="isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'" /></template>
-          {{ isOnline ? __('Online (Auto-Sync)') : __('Offline (Local Mode)') }}
-        </Badge>
-      </div>
+    <div>
+      <p class="text-xs-medium text-slate-600 dark:text-slate-400">{{ formattedToday }}</p>
+      <h2 class="text-lg-bold sm:text-xl-bold text-slate-900 dark:text-white leading-tight">
+        {{ __('Welcome,') }} {{ displayName }}
+      </h2>
     </div>
 
     <!-- Active draft quick-resume card, right under the greeting so Resume is above the fold at 375px (#41) -->
@@ -30,51 +12,35 @@
       v-if="topDraft"
       class="tint-amber p-4 space-y-2.5 min-w-0 overflow-hidden"
     >
-      <!-- Top Row: Eyebrow Badge & Relative Time -->
-      <div class="flex items-center justify-between gap-2 text-xs flex-wrap min-w-0">
-        <div class="flex items-center gap-1.5 font-extrabold text-amber-900 dark:text-amber-300 uppercase tracking-wider text-[11px] shrink-0">
-          <Clock class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-          <span>{{ __('In-Progress Draft') }}</span>
-        </div>
-        <span class="text-[11px] text-amber-700/90 dark:text-amber-400 font-medium shrink-0">
-          {{ __('Last saved') }} {{ formatRelativeTime(topDraft.updated_at) }}
+      <div class="flex items-center justify-between gap-2 text-xs-medium text-amber-900 dark:text-amber-200 flex-wrap min-w-0">
+        <span class="inline-flex items-center gap-1.5 text-xs-bold">
+          <Clock class="w-3.5 h-3.5" aria-hidden="true" />
+          {{ __('In-Progress Draft') }}
         </span>
+        <span>{{ __('Last saved') }} {{ formatRelativeTime(topDraft.updated_at) }}</span>
       </div>
 
-      <!-- Survey Title & Configured Dynamic Respondent Title -->
       <div class="space-y-0.5 min-w-0">
-        <h4 class="text-sm sm:text-base sm:font-black font-black text-slate-900 dark:text-white leading-snug break-words">
-          {{ draftTitle }}
-        </h4>
-        <p v-if="addsFact(topDraft.title, draftTitle)" class="text-xs-medium text-slate-500 dark:text-slate-400 truncate flex items-center gap-1">
-          <ClipboardList class="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span class="truncate">{{ topDraft.title }}</span>
+        <h3 class="text-base-bold text-slate-900 dark:text-white leading-snug break-words">{{ draftTitle }}</h3>
+        <p v-if="addsFact(topDraft.title, draftTitle)" class="text-xs-medium text-slate-600 dark:text-slate-400 truncate">
+          {{ topDraft.title }}
         </p>
       </div>
 
-      <!-- Bottom Row: Progress Strip & Actions -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-t border-amber-200/80 dark:border-amber-800/60 min-w-0">
-        <!-- Progress Bar & Percentage -->
-        <div class="w-full sm:flex-1 space-y-1 min-w-0">
-          <div class="flex items-center justify-between text-[11px] font-bold text-amber-900 dark:text-amber-200">
-            <span>{{ __('Progress') }}</span>
-            <span class="font-mono text-xs font-black">{{ topDraft.progress_percent || 0 }}%</span>
+      <!-- Resume only: Start new is the survey's own action, on its catalog card (#18). Full width at 375px. -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
+        <div class="flex flex-1 items-center gap-2 text-xs-bold text-amber-900 dark:text-amber-200">
+          <div class="flex-1 h-2 bg-amber-200/80 dark:bg-amber-900/60 rounded-full overflow-hidden">
+            <div class="h-full bg-amber-500 dark:bg-amber-400 rounded-full" :style="{ width: `${topDraft.progress_percent || 0}%` }" />
           </div>
-          <div class="w-full h-2 bg-amber-200/80 dark:bg-amber-900/60 rounded-full overflow-hidden p-0.5">
-            <div
-              class="h-full bg-amber-500 dark:bg-amber-400 rounded-full transition-all duration-300"
-              :style="{ width: `${topDraft.progress_percent || 0}%` }"
-            />
-          </div>
+          <span>{{ topDraft.progress_percent || 0 }}%</span>
         </div>
-
-        <!-- Resume only: Start New is the survey's own action, on its catalog card (#18). Full width at 375px. -->
-        <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
+        <div class="flex">
           <Button
-            variant="solid"
-            size="md"
+            v-bind="primaryButtonProps"
+            size="lg"
             :iconLeft="Play"
-            :label="__('Resume Survey')"
+            :label="__('Resume survey')"
             class="flex-1 sm:flex-initial"
             :title="__('Resume editing this saved draft')"
             @click="$emit('resume-draft', topDraft.template_name)"
@@ -93,199 +59,55 @@
       <p>{{ __('You are not assigned to a project yet. Ask your supervisor.') }}</p>
     </div>
 
-    <!-- Daily Target Goal Progress Strip (Field Surveyors with a configured target) -->
-    <div
-      v-else-if="isSurveyor && !isManager && dailyTarget"
-      class="inset-box p-3 sm:p-3.5 space-y-1.5"
-    >
-      <div class="flex items-center justify-between text-xs-bold text-slate-700 dark:text-slate-300">
-        <div class="flex items-center gap-1.5">
-          <Target class="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-          <span>{{ __('Daily Target') }}:</span>
-          <span class="text-emerald-700 dark:text-emerald-400 font-extrabold">{{ completedToday }} / {{ dailyTarget }}</span>
-          <span class="font-normal text-slate-500 dark:text-slate-400">({{ __('Surveys') }})</span>
-        </div>
-        <span class="font-mono text-emerald-700 dark:text-emerald-400 font-extrabold">{{ targetProgressPct }}%</span>
-      </div>
-      <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden p-0.5">
-        <div
-          class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500"
-          :style="{ width: `${targetProgressPct}%` }"
-        />
-      </div>
-    </div>
-
-    <!-- Manager Review Queue & Desk Access Banner -->
-    <div
-      v-else-if="isManager"
-      class="tint-blue p-4 space-y-2"
-    >
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <ClipboardList class="w-5 h-5 text-blue-700 dark:text-blue-300 shrink-0" />
-          <span class="text-xs-bold uppercase tracking-wider text-blue-900 dark:text-blue-200">
-            {{ __('Manager Operations & Review Queue') }}
-          </span>
-        </div>
-        <Badge v-bind="pillProps('blue')">
-          {{ __('Manager View') }}
-        </Badge>
-      </div>
-      <p class="text-xs text-blue-800 dark:text-blue-300">
-        {{ __('You are signed in with manager permissions. Review submitted responses, verify audits, and track team progress in the OmniQuery Desk Workspace.') }}
-      </p>
-      <div class="pt-1 flex items-center gap-2 flex-wrap">
-        <Button
-          href="/desk/omniquery"
-          target="_self"
-          variant="solid"
-          size="md"
-          :iconRight="ArrowUpRight"
-          :label="__('Go to Review Queue')"
-        />
-      </div>
-    </div>
-
-    <!-- 4 KPI Performance Cards Grid (Clickable to open filtered view in Filled Forms) -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 w-full min-w-0">
-      <!-- 1. Completed Today -->
-      <div
-        @click="$emit('open-filtered-forms', 'today')"
-        @keydown.enter.prevent="$emit('open-filtered-forms', 'today')"
-        @keydown.space.prevent="$emit('open-filtered-forms', 'today')"
-        role="button"
-        tabindex="0"
-        class="stat-tile tint-green group"
-        :title="__('Click to view today\'s completed surveys')"
-      >
-        <div class="flex items-center justify-between text-emerald-700 dark:text-emerald-400 min-w-0">
-          <span class="text-xs-bold uppercase tracking-wider truncate">{{ __('Today') }}</span>
-          <ClipboardList class="w-4 h-4 group-hover:scale-110 transition shrink-0" />
-        </div>
-        <div class="text-3xl sm:text-4xl sm:font-extrabold font-extrabold text-emerald-900 dark:text-emerald-100 font-mono">
-          {{ completedToday }}
-        </div>
-        <div class="text-[11px] text-emerald-700/90 dark:text-emerald-400 font-medium flex items-center justify-between gap-1 min-w-0">
-          <span class="truncate">{{ remainingTodayText }}</span>
-          <span class="text-[10px] font-bold opacity-0 group-hover:opacity-100 transition shrink-0">→</span>
-        </div>
-      </div>
-
-      <!-- 2. Pending Offline Queue -->
-      <div
-        @click="$emit('open-filtered-forms', 'queue')"
-        @keydown.enter.prevent="$emit('open-filtered-forms', 'queue')"
-        @keydown.space.prevent="$emit('open-filtered-forms', 'queue')"
-        role="button"
-        tabindex="0"
-        class="stat-tile group"
-        :class="pendingWALCount > 0 ? 'tint-amber' : 'inset-box'"
-        :title="__('Click to view queued offline submissions')"
-      >
-        <div class="flex items-center justify-between min-w-0">
-          <span class="text-xs-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 truncate">
-            {{ __('Queue') }}
-          </span>
-          <Zap class="w-4 h-4 text-amber-500 group-hover:scale-110 transition shrink-0" />
-        </div>
-        <div class="text-3xl sm:text-4xl sm:font-extrabold font-extrabold font-mono" :class="pendingWALCount > 0 ? 'text-amber-900 dark:text-amber-200' : 'text-slate-800 dark:text-slate-200'">
-          {{ pendingWALCount }}
-        </div>
-        <div class="flex items-center justify-between gap-1 text-[11px] text-amber-800/90 dark:text-amber-300 font-medium min-w-0">
-          <span class="truncate">{{ pendingWALCount === 0 ? __('All synced') : __('Pending sync') }}</span>
-          <div class="flex items-center gap-1 shrink-0">
-            <!-- Enter and Space here must not reach the tile, which opens the queue -->
-            <Button
-              v-if="pendingWALCount > 0"
-              v-bind="primaryButtonProps"
-              size="sm"
-              :label="__('Sync')"
-              @click.stop="$emit('sync-now')"
-              @keydown.enter.stop
-              @keydown.space.stop
-            />
-            <span class="text-[10px] font-bold text-amber-700 dark:text-amber-400">View →</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3. Active Drafts -->
-      <div
-        @click="$emit('open-filtered-forms', 'drafts')"
-        @keydown.enter.prevent="$emit('open-filtered-forms', 'drafts')"
-        @keydown.space.prevent="$emit('open-filtered-forms', 'drafts')"
-        role="button"
-        tabindex="0"
-        class="stat-tile tint-blue group"
-        :title="__('Click to view all saved in-progress drafts')"
-      >
-        <div class="flex items-center justify-between text-blue-700 dark:text-blue-400 min-w-0">
-          <span class="text-xs-bold uppercase tracking-wider truncate">{{ __('Drafts') }}</span>
-          <FileText class="w-4 h-4 text-blue-500 group-hover:scale-110 transition shrink-0" />
-        </div>
-        <div class="text-3xl sm:text-4xl sm:font-extrabold font-extrabold text-blue-900 dark:text-blue-100 font-mono">
-          {{ activeDraftsCount }}
-        </div>
-        <div class="text-[11px] text-blue-700/90 dark:text-blue-400 font-medium flex items-center justify-between gap-1 min-w-0">
-          <span class="truncate">{{ activeDraftsCount > 0 ? __('In progress') : __('None pending') }}</span>
-          <span class="text-[10px] font-bold opacity-0 group-hover:opacity-100 transition shrink-0">→</span>
-        </div>
-      </div>
-
-      <!-- 4. Total Lifetime Submissions -->
-      <div
-        @click="$emit('open-filtered-forms', 'all')"
-        @keydown.enter.prevent="$emit('open-filtered-forms', 'all')"
-        @keydown.space.prevent="$emit('open-filtered-forms', 'all')"
-        role="button"
-        tabindex="0"
-        class="stat-tile inset-box group"
-        :title="__('Click to view all submitted records and recovery archive')"
-      >
-        <div class="flex items-center justify-between text-slate-600 dark:text-slate-400 min-w-0">
-          <span class="text-xs-bold uppercase tracking-wider truncate">{{ __('Total') }}</span>
-          <Trophy class="w-4 h-4 text-purple-500 group-hover:scale-110 transition shrink-0" />
-        </div>
-        <div class="text-3xl sm:text-4xl sm:font-extrabold font-extrabold text-slate-900 dark:text-slate-100 font-mono">
-          {{ totalCompleted }}
-        </div>
-        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center justify-between gap-1 min-w-0">
-          <span class="truncate">
-            <span v-if="serverApprovedCount > 0" class="text-emerald-700 dark:text-emerald-400 font-bold inline-flex items-center gap-1">
-              <Check class="w-3 h-3" />
-              <span>{{ serverApprovedCount }} {{ __('Approved') }}</span>
-            </span>
-            <span v-else>{{ __('Submitted records') }}</span>
-          </span>
-          <span class="text-[10px] font-bold opacity-0 group-hover:opacity-100 transition shrink-0">→</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Quick Access to Filled Forms & Cross-Verification -->
-    <div class="pt-2 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap min-w-0">
-      <div class="text-xs-medium text-slate-500 dark:text-slate-400 truncate min-w-0">
-        <span>{{ totalCompleted }} {{ __('total submitted forms stored on device') }}</span>
-      </div>
+    <div v-if="isManager" class="tint-blue p-3 flex items-center justify-between gap-2 flex-wrap text-sm-medium text-blue-900 dark:text-blue-200">
+      <!-- the desk is not kept offline, so without internet the link would open an error page -->
+      <p>{{ isOnline ? __('Review the forms your team has submitted.') : __('The review queue needs internet.') }}</p>
       <Button
-        variant="subtle"
+        v-if="isOnline"
+        href="/desk/omniquery"
+        target="_self"
+        variant="outline"
         size="md"
-        :iconLeft="ClipboardList"
-        :iconRight="ArrowRight"
-        :label="__('View Filled Forms & Recovery')"
-        class="max-w-full"
-        @click="$emit('open-filled-forms')"
+        :iconRight="ArrowUpRight"
+        :label="__('Go to Review Queue')"
       />
+    </div>
+
+    <!-- Each tile opens Filled Forms with its filter on -->
+    <div class="space-y-2">
+      <h3 class="text-sm-bold text-slate-700 dark:text-slate-300">{{ __('Filled Forms') }}</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 min-w-0">
+        <div v-for="tile in tiles" :key="tile.filter" :class="tile.tint" class="min-w-0">
+          <Button
+            variant="ghost"
+            class="stat-tile"
+            :data-tile="tile.filter"
+            :label="`${tile.label}: ${tile.value}, ${tile.note}`"
+            @click="$emit('open-filtered-forms', tile.filter)"
+          >
+            <span class="block space-y-1" :class="tile.text">
+              <span class="flex items-center justify-between gap-1 text-sm-bold">
+                <span class="truncate">{{ tile.label }}</span>
+                <component :is="tile.icon" class="w-4 h-4 shrink-0" />
+              </span>
+              <span class="block text-3xl-bold">{{ tile.value }}</span>
+              <span v-if="tile.progress != null" class="block h-1.5 rounded-full overflow-hidden bg-emerald-200 dark:bg-emerald-900">
+                <span class="block h-full rounded-full bg-emerald-600 dark:bg-emerald-400" :style="{ width: `${tile.progress}%` }" />
+              </span>
+              <span class="block truncate text-xs-medium">{{ tile.note }}</span>
+            </span>
+          </Button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, onMounted, watch } from "vue";
-import { Badge, Button, call } from "frappe-ui";
-import { ArrowRight, ArrowUpRight, Target, ClipboardList, Zap, FileText, Trophy, Check, Clock, Play, UserX } from "lucide-vue-next";
+import { Button, call } from "frappe-ui";
+import { ArrowUpRight, ClipboardList, Clock, FileText, Play, Trophy, UserX, Zap } from "lucide-vue-next";
 import { primaryButtonProps } from "../../utils/brandButton";
-import { pillProps } from "../../utils/pill";
 import { useTranslation } from "../../composables/useTranslation";
 import { useUserRoles } from "../../composables/useUserRoles";
 import { useSession } from "../../composables/useSession";
@@ -331,13 +153,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits([
-  "open-wal",
-  "sync-now",
-  "resume-draft",
-  "open-filled-forms",
-  "open-filtered-forms",
-]);
+defineEmits(["resume-draft", "open-filtered-forms"]);
 
 const { __ } = useTranslation();
 
@@ -348,7 +164,7 @@ const serverApprovedCount = ref(0);
 const localTodayCount = ref(0);
 const localTotalCount = ref(0);
 
-const { displayName, userInitial } = useSession();
+const { displayName } = useSession();
 
 const { isManager, isSurveyor } = useUserRoles(() => props.userRoles);
 
@@ -399,12 +215,11 @@ async function refreshLocalMetrics() {
 
 async function fetchServerMetrics() {
   if (!props.isOnline) return;
+  const project = props.selectedProject;
   try {
-    const args =
-      props.selectedProject && props.selectedProject !== "ALL"
-        ? { project: props.selectedProject }
-        : {};
+    const args = project && project !== "ALL" ? { project } : {};
     const msg = await call("omniquery.api.survey.get_surveyor_kpis", args);
+    if (project !== props.selectedProject) return; // another project was picked while this one loaded
     if (msg) {
       serverTodayCount.value = Number(msg.today_count) || 0;
       serverTotalCount.value = Number(msg.total_count) || 0;
@@ -429,22 +244,55 @@ const totalCompleted = computed(() => {
   return Math.max(localTotalCount.value, serverTotalCount.value);
 });
 
-const targetProgressPct = computed(() => {
-  if (!dailyTarget.value) return 0;
-  return Math.min(100, Math.round((completedToday.value / dailyTarget.value) * 100));
+// a target is a surveyor's own, and needs a project to count for
+const target = computed(() => (isSurveyor.value && !isManager.value && !props.isUnassigned && dailyTarget.value) || 0);
+
+const todayTile = computed(() => {
+  if (!target.value) return { value: completedToday.value, note: __("Completed") };
+  const left = target.value - completedToday.value;
+  return {
+    value: `${completedToday.value} / ${target.value}`,
+    note: left > 0 ? __("{0} left for target", [left]) : __("Target reached!"),
+    progress: Math.min(100, Math.round((completedToday.value / target.value) * 100)),
+  };
 });
 
-const remainingTodayText = computed(() => {
-  if (!dailyTarget.value) {
-    return completedToday.value === 1 ? __("1 survey today") : __("{0} surveys today", [completedToday.value]);
-  }
-  const left = dailyTarget.value - completedToday.value;
-  if (left <= 0) return __("Target reached!");
-  return __("{0} left for target", [left]);
-});
+const TONES = {
+  green: { tint: "tint-green", text: "text-emerald-900 dark:text-emerald-200" },
+  amber: { tint: "tint-amber", text: "text-amber-900 dark:text-amber-200" },
+  blue: { tint: "tint-blue", text: "text-blue-900 dark:text-blue-200" },
+  gray: { tint: "inset-box", text: "text-slate-800 dark:text-slate-200" },
+};
 
-// Device-wide, like the queue tile and the Filled Forms dialog it opens, so the two agree (#56)
-const activeDraftsCount = computed(() => props.drafts.length);
+// `filter` is the Filled Forms filter the tile opens. Queue and Drafts are device-wide, as that
+// dialog lists them, so the two agree (#56).
+const tiles = computed(() => [
+  { filter: "today", label: __("Today"), icon: ClipboardList, ...TONES.green, ...todayTile.value },
+  {
+    filter: "queue",
+    label: __("Queue"),
+    icon: Zap,
+    ...TONES[props.pendingWALCount ? "amber" : "gray"],
+    value: props.pendingWALCount,
+    note: props.pendingWALCount ? __("Pending sync") : __("All synced"),
+  },
+  {
+    filter: "drafts",
+    label: __("Drafts"),
+    icon: FileText,
+    ...TONES.blue,
+    value: props.drafts.length,
+    note: props.drafts.length ? __("In progress") : __("None pending"),
+  },
+  {
+    filter: "all",
+    label: __("Total"),
+    icon: Trophy,
+    ...TONES.gray,
+    value: totalCompleted.value,
+    note: serverApprovedCount.value ? `${serverApprovedCount.value} ${__("Approved")}` : __("Submitted records"),
+  },
+]);
 
 const topDraft = computed(() => {
   const draft = latestDraft(props.activeDrafts, props.templates, props.selectedProject);
@@ -469,9 +317,9 @@ function formatRelativeTime(isoStr) {
     const diffMs = Date.now() - new Date(isoStr).getTime();
     const mins = Math.floor(diffMs / 60000);
     if (mins < 1) return __("just now");
-    if (mins < 60) return `${mins}m ${__("ago")}`;
+    if (mins < 60) return __("{0} min ago", [mins]);
     const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h ${__("ago")}`;
+    if (hours < 24) return __("{0} h ago", [hours]);
     return new Date(isoStr).toLocaleDateString();
   } catch (e) {
     return __("recently");

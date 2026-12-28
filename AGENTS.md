@@ -172,6 +172,20 @@ cost real time to learn. Add to it when you learn something new.
   choices: it names the parent ("Answer “District” (Q1) first…") from `questionsByCode`, which
   covers every section, since the parent is often in an earlier one.
 
+## Home, Filled Forms and settings: one place for each thing
+
+- A survey is drawn by `src/components/survey/SurveyCard.vue` on the home page and the project page.
+  Change it there, not in the lists around it.
+- `recordStatus()` and `matchesFilter()` in `src/utils/recordStatus.js` decide a record's state. The
+  pill, the filters, their counts and the exports all read them; do not test `is_in_queue` or
+  `synced` in a template.
+- Files are saved through `src/utils/recordExport.js`, as blobs. A `data:` address ends at the first
+  `#`, which cut exports short at an answer like "House #7".
+- The home page always has one project selected, the one its card names. `ProjectHeaderCard` picks
+  it when the saved one is gone, so the list below can never belong to another project.
+- Say each fact and offer each action once per screen: the header has the queue button, so settings
+  has no Sync Now; the card's pill says Needs review, so the text below gives only the reason.
+
 ## frappe-ui Dialog (reka-ui underneath)
 
 - Use frappe-ui `Dialog` for anything modal, not `BaseModal`. It traps focus, gives it back to

@@ -3,6 +3,7 @@ import { mount } from "@vue/test-utils";
 import JSZip from "jszip";
 import { toast } from "frappe-ui";
 import FilledFormsModal from "../dashboard/FilledFormsModal.vue";
+import { backupJson, downloadZip, recordsCsv } from "../../utils/recordExport";
 import { db } from "../../services/db";
 import { useTranslation } from "../../composables/useTranslation.js";
 
@@ -178,91 +179,84 @@ describe("FilledFormsModal (Disaster Recovery & Forensic Export Specs)", () => {
   });
 
 
-  it("generates a consolidated JSON disaster recovery backup payload", async () => {
+  async function openModal(props = {}) {
     const wrapper = mount(FilledFormsModal, {
-      props: {
-        isOpen: true,
-        isOnline: false,
-        templates: [{ name: "TMPL-DAIRY-001", title: "Dairy Production Survey" }],
-      },
+      props: { isOpen: true, isOnline: true, templates: [{ name: "TMPL-DAIRY-001", title: "Dairy Production Survey" }], ...props },
       attachTo: el,
     });
-
-    // wait for loadResponses() to read the four seeded records, not a fixed sleep that loses under load
+    // the four seeded records are read, not a fixed sleep that loses under load
     await vi.waitFor(() => expect(document.body.textContent).toContain("All (4)"));
     await wrapper.vm.$nextTick();
+    return wrapper;
+  }
 
-    // Spy on link download click
-    const clickSpy = vi.fn();
-    const originalCreateElement = document.createElement.bind(document);
-    vi.spyOn(document, "createElement").mockImplementation((tagName) => {
-      const element = originalCreateElement(tagName);
-      if (tagName.toLowerCase() === "a") {
-        element.click = clickSpy;
-      }
+  const buttonNamed = (name) => [...document.body.querySelectorAll("button")].find((b) => b.textContent.trim() === name);
+
+  async function openExport() {
+    buttonNamed("Export").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    let items;
+    await vi.waitFor(() => {
+      items = [...document.body.querySelectorAll("[role='menuitem']")];
+      expect(items.length).toBeGreaterThan(0);
+    });
+    return items;
+  }
+
+  it("saves each kind of file from the Export menu, offline too", async () => {
+    const saved = [];
+    const createElement = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation((tag, ...rest) => {
+      const element = createElement(tag, ...rest);
+      if (tag === "a") element.click = () => saved.push(element.download.replace(/\d{4}-\d\d-\d\d/, "DATE"));
       return element;
     });
-
-    // Open export menu and click JSON Backup
-    wrapper.vm.isExportMenuOpen = true;
-    await wrapper.vm.$nextTick();
-
-    await wrapper.vm.exportToJson();
-
-    expect(clickSpy).toHaveBeenCalled();
+    const wrapper = await openModal({ isOnline: false });
+    for (const [i, name] of ["Recovery_Archive_DATE.zip", "Responses_DATE.csv", "Full_Backup_DATE.json"].entries()) {
+      (await openExport())[i].click();
+      await vi.waitFor(() => expect(saved.at(-1)).toBe(`OmniQuery_${name}`));
+      await vi.waitFor(() => expect(document.body.querySelector("[role='menuitem']")).toBeNull());
+    }
+    (await openExport())[3].click();
+    await vi.waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalled());
+    const backup = JSON.parse(navigator.clipboard.writeText.mock.calls.at(-1)[0]);
+    expect(backup.records).toHaveLength(4);
+    expect(backup.summary).toEqual({ total_records: 4, in_queue_count: 1, drafts_count: 1, synced_count: 1 });
     wrapper.unmount();
   });
 
-  it("formats tabular CSV properly with escaped quotes and values", async () => {
-    const wrapper = mount(FilledFormsModal, {
-      props: {
-        isOpen: true,
-        isOnline: false,
-        templates: [{ name: "TMPL-DAIRY-001", title: "Dairy Production Survey" }],
-      },
-      attachTo: el,
-    });
+  it("puts every record in the CSV and the ZIP", async () => {
+    const wrapper = await openModal();
+    const records = wrapper.vm.filteredResponses;
+    const csv = recordsCsv(records);
+    for (const text of ["Response UID", "RESP-SYNCED-001", "RESP-DRAFT-002"]) expect(csv).toContain(text);
+    expect(csv.split("\n")).toHaveLength(5);
+    expect(JSON.parse(await backupJson(records)).raw_responses_db.length).toBeGreaterThan(0);
 
-    // wait for loadResponses() to read the four seeded records, not a fixed sleep that loses under load
-    await vi.waitFor(() => expect(document.body.textContent).toContain("All (4)"));
-    await wrapper.vm.$nextTick();
-
-    const csvContent = wrapper.vm.generateCsvString();
-    expect(csvContent).toContain("Response UID");
-    expect(csvContent).toContain("Template");
-    expect(csvContent).toContain("Status");
-    expect(csvContent).toContain("RESP-SYNCED-001");
-    expect(csvContent).toContain("RESP-DRAFT-002");
-
+    const file = vi.spyOn(JSZip.prototype, "file");
+    await downloadZip(records);
+    const names = file.mock.calls.map(([name]) => name);
+    expect(names).toEqual(expect.arrayContaining(["manifest.json", "all_records.json", "records_summary.csv", "README.txt"]));
+    for (const record of records) expect(names).toContain(`${record.response_uid}.json`);
     wrapper.unmount();
   });
 
-  it("generates an offline forensic JSZip archive containing manifest, records, and readme", async () => {
-    const wrapper = mount(FilledFormsModal, {
-      props: {
-        isOpen: true,
-        isOnline: false,
-        templates: [{ name: "TMPL-DAIRY-001", title: "Dairy Production Survey" }],
-      },
-      attachTo: el,
-    });
+  it("says a form needs review once, and offers its retry", async () => {
+    const wrapper = await openModal();
+    const card = [...document.body.querySelectorAll(".card")].find((c) => c.textContent.includes("Needs Review"));
+    expect(card.textContent.split("Needs Review")).toHaveLength(2);
+    expect([...card.querySelectorAll("button")].map((b) => b.textContent.trim())).toEqual(["Retry Sync", "View Answers"]);
+    wrapper.unmount();
+  });
 
-    // wait for loadResponses() to read the four seeded records, not a fixed sleep that loses under load
-    await vi.waitFor(() => expect(document.body.textContent).toContain("All (4)"));
-    await wrapper.vm.$nextTick();
-
-    const zipFileSpy = vi.spyOn(JSZip.prototype, "file");
-    const zipFolderSpy = vi.spyOn(JSZip.prototype, "folder");
-
-    await wrapper.vm.exportToZip();
-
-    // Invariants: Zip bundle must contain manifest, consolidated records, and CSV
-    expect(zipFileSpy).toHaveBeenCalledWith("manifest.json", expect.any(String));
-    expect(zipFileSpy).toHaveBeenCalledWith("all_records.json", expect.any(String));
-    expect(zipFileSpy).toHaveBeenCalledWith("records_summary.csv", expect.any(String));
-    expect(zipFileSpy).toHaveBeenCalledWith("README.txt", expect.any(String));
-    expect(zipFolderSpy).toHaveBeenCalledWith("individual_surveys");
-
+  it("counts each form in one state, so the filters add up to All", async () => {
+    const wrapper = await openModal();
+    const radios = [...document.body.querySelectorAll("[role='radio']")];
+    const counts = Object.fromEntries(radios.map((r) => r.textContent.trim().match(/^(.*) \((\d+)\)$/).slice(1)));
+    const { All, Today, ...states } = counts;
+    expect(Object.values(states).reduce((sum, n) => sum + Number(n), 0)).toBe(Number(All));
+    // the group is the Tab stop until focus enters it, then the chosen filter is
+    const group = document.body.querySelector("[role='radiogroup']");
+    expect([group, ...radios].filter((r) => r.tabIndex === 0), "one Tab stop, arrow keys inside").toHaveLength(1);
     wrapper.unmount();
   });
 
@@ -300,15 +294,15 @@ describe("FilledFormsModal (Disaster Recovery & Forensic Export Specs)", () => {
     const codes = wrapper.vm.filteredResponses.map((r) => r.response_uid);
     expect(codes).toHaveLength(4);
     for (const code of codes) expect(text, "a code means nothing to a surveyor").not.toContain(code);
-    const headings = Array.from(document.body.querySelectorAll("h4")).map((h) => h.textContent.trim());
+    const headings = Array.from(document.body.querySelectorAll("h3")).map((h) => h.textContent.trim());
     expect(headings).toContain("Rajesh Kumar - Rampur");
     // with no name yet the survey is the heading, and is not written a second time
     const draft = Array.from(document.body.querySelectorAll(".card")).find((c) => c.textContent.includes("Resume Draft"));
-    expect(draft.textContent.split(draft.querySelector("h4").textContent.trim())).toHaveLength(2);
+    expect(draft.textContent.split(draft.querySelector("h3").textContent.trim())).toHaveLength(2);
 
     wrapper.vm.inspectResponse(wrapper.vm.filteredResponses.find((r) => r.response_uid === "RESP-SYNCED-001"));
     await vi.waitFor(() => expect(document.body.querySelector("code")?.textContent).toBe("RESP-SYNCED-001"));
-    expect(document.body.querySelector("h2").textContent.trim()).toBe("Rajesh Kumar - Rampur");
+    expect([...document.body.querySelectorAll("[role='dialog'] h2")].at(-1).textContent.trim()).toBe("Rajesh Kumar - Rampur");
 
     wrapper.unmount();
   });
@@ -338,7 +332,7 @@ describe("FilledFormsModal (Disaster Recovery & Forensic Export Specs)", () => {
     wrapper.unmount();
   });
 
-  it("emits close when back or close button is clicked", async () => {
+  it("has one way to close it, the X", async () => {
     const wrapper = mount(FilledFormsModal, {
       props: {
         isOpen: true,
@@ -346,13 +340,13 @@ describe("FilledFormsModal (Disaster Recovery & Forensic Export Specs)", () => {
       attachTo: el,
     });
 
-    let backBtn;
+    let closers;
     await vi.waitFor(() => {
-      backBtn = Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent?.includes("Back"));
-      expect(backBtn).toBeDefined();
+      closers = [...document.body.querySelectorAll("button")].filter((b) => /Back|Close/.test(b.textContent + b.getAttribute("aria-label")));
+      expect(closers).toHaveLength(1);
     });
 
-    backBtn.click();
+    closers[0].click();
     expect(wrapper.emitted("close")).toBeTruthy();
 
     wrapper.unmount();

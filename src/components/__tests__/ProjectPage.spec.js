@@ -252,9 +252,9 @@ describe("ProjectPage header (#16)", () => {
     const count = (wrapper, text) => wrapper.text().split(text).length - 1;
     const RGAVP = "Rajasthan Grameen Aajeevika Vikas Parishad (RGAVP)";
 
-    it("starts a survey with Start Survey, the verb the catalog uses", async () => {
+    it("starts a survey with Start survey, the verb the catalog uses", async () => {
       const wrapper = await mountPage([template()]);
-      expect(wrapper.text()).toContain("Start Survey");
+      expect(wrapper.text()).toContain("Start survey");
       expect(wrapper.text()).not.toContain("Fill Survey");
     });
 

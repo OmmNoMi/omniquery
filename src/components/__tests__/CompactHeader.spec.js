@@ -25,6 +25,7 @@ describe("CompactHeader", () => {
   const bootFrappe = window.frappe;
 
   beforeEach(() => {
+    useTranslation().setLanguage("en");
     vi.restoreAllMocks();
   });
   afterEach(() => {
@@ -271,17 +272,12 @@ describe("CompactHeader", () => {
       wrapper.unmount();
     });
 
-    it("opens the queue with focus on the avatar, so the queue gives focus back there", async () => {
-      let focusedWhenQueueOpened = null;
-      const { wrapper, avatar } = await openSettings({
-        pendingWALCount: 2,
-        attrs: { onOpenWal: () => (focusedWhenQueueOpened = document.activeElement) },
-      });
-      const sync = [...document.body.querySelectorAll("[role='dialog'] button")].find((b) => b.textContent.includes("Sync Now"));
-      sync.click();
-      await vi.waitFor(() => expect(wrapper.emitted("open-wal")).toHaveLength(1));
-      expect(focusedWhenQueueOpened).toBe(avatar);
-      await vi.waitFor(() => expect(settingsOpen()).toBe(false));
+    it("has one way to close it, and none of what the page behind it already offers", async () => {
+      const { wrapper } = await openSettings({ roles: ["OmniQuery Manager"], pendingWALCount: 3 });
+      const dialog = document.body.querySelector("[role='dialog']");
+      const names = [...dialog.querySelectorAll("button:not([role='radio'])")].map((b) => b.getAttribute("aria-label") || b.textContent.trim());
+      expect(names).toEqual(["Close settings"]);
+      expect(dialog.querySelector("a[href^='/desk']")).toBeNull();
       wrapper.unmount();
     });
 
@@ -289,8 +285,7 @@ describe("CompactHeader", () => {
       const { wrapper } = await openSettings({ pendingWALCount: 3 });
       const text = document.body.querySelector("[role='dialog']").textContent;
       for (const jargon of ["WAL", "ERPNext", "Credentials"]) expect(text, jargon).not.toContain(jargon);
-      expect(text).toContain("Waiting to upload");
-      expect(text).toContain("Your account");
+      expect(text.match(/account/gi), "said once").toHaveLength(1);
       wrapper.unmount();
     });
   });
@@ -302,8 +297,15 @@ describe("CompactHeader", () => {
 
     it("shows offline and the queued count from the injected context", () => {
       const wrapper = mountHeader({ roles: ["OmniQuery User"], isOnline: false, pendingWALCount: 3 });
-      expect(wrapper.find("[title='Offline']").exists(), "offline dot").toBe(true);
+      expect(wrapper.find("[role='status']").text()).toBe("Offline");
       expect(wrapper.find("[title^='3 Pending Offline Responses']").exists(), "queue badge").toBe(true);
+      wrapper.unmount();
+    });
+
+    it("says nothing about the connection while online, but keeps the status region for later", () => {
+      const wrapper = mountHeader({ roles: ["OmniQuery User"], isOnline: true });
+      expect(wrapper.find("[role='status']").text()).toBe("");
+      expect(wrapper.text()).not.toContain("Online");
       wrapper.unmount();
     });
 

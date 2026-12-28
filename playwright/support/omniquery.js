@@ -46,15 +46,22 @@ export async function removeSurvey(api, projectName, templateTitle) {
 export async function openProject(page, projectName) {
   await page.addInitScript(() => localStorage.setItem("omniquery_lang", "en"));
   await page.goto("/omniquery");
-  const card = page.locator("div").filter({ hasText: projectName }).filter({ has: page.getByRole("button", { name: /Project details/ }) }).last();
-  await card.getByRole("button", { name: /Project details/ }).click();
+  // the page opens on the first project; any other is picked from the menu
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toBeVisible();
+  if (!(await title.innerText()).includes(projectName)) {
+    await page.getByRole("button", { name: "Change project" }).click();
+    await page.getByRole("menuitem", { name: projectName }).click();
+    await expect(title).toContainText(projectName);
+  }
+  await page.getByRole("button", { name: /Project details/ }).click();
   await expect(page.getByRole("heading", { name: projectName })).toBeVisible();
 }
 
 // Opens the project's only survey at its first section
 export async function startSurvey(page, projectName) {
   await openProject(page, projectName);
-  await page.getByRole("button", { name: "Start Survey" }).click();
+  await page.getByRole("button", { name: "Start survey" }).click();
   await expect(page.locator("#section_heading")).toBeVisible();
 }
 

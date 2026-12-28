@@ -49,7 +49,7 @@ test("typing goes on through the server's late answer, and the draft comes back 
 	await openProject(page, PROJECT);
 
 	const answer = await holdSchema(page);
-	await page.getByRole("button", { name: "Start Survey" }).click();
+	await page.getByRole("button", { name: "Start survey" }).click();
 	const note = page.locator("#qc_ui_note").locator("input[type=text], textarea").first();
 	await note.click();
 	await page.keyboard.type("Hand pump ");
