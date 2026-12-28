@@ -11,7 +11,7 @@ from omniquery.services.response_title import resolve_response_title
 from omniquery.services.schema_compiler import compile_template_schema, build_schema_dictionary
 from omniquery.tests.utils import delete_test_docs
 
-VECTORS = os.path.join(frappe.get_app_path("omniquery"), "..", "test", "fixtures", "response_titles.json")
+VECTORS = os.path.join(frappe.get_app_path("omniquery"), "..", "frontend", "test", "fixtures", "response_titles.json")
 TITLE_USER = "test_title_surveyor@example.com"
 
 
@@ -88,7 +88,7 @@ class TestResponseTitleConfig(FrappeTestCase):
 
 class TestResponseTitleResolver(FrappeTestCase):
 	def test_shared_cases_match_the_js_resolver(self):
-		# src/utils/__tests__/responseTitle.spec.js runs the same file
+		# frontend/src/utils/__tests__/responseTitle.spec.js runs the same file
 		with open(VECTORS) as f:
 			cases = json.load(f)["cases"]
 		for case in cases:

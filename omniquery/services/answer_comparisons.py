@@ -2,7 +2,7 @@
 
 A template row's Validation Rules (JSON) names the other question beside its min/max:
 {"compare_to": "q_income", "operator": "lte", "message": "Expenses cannot exceed income",
-"message_hi": "खर्च आय से अधिक नहीं हो सकता"}. src/utils/answerComparison.js checks the answers on
+"message_hi": "खर्च आय से अधिक नहीं हो सकता"}. frontend/src/utils/answerComparison.js checks the answers on
 the device, at Next and Submit; keep the two in step. A Response is not checked here: it carries
 answers to questions the surveyor was never shown, and only the device knows which those were.
 """
@@ -68,7 +68,7 @@ def rule_problem(question, by_code, section_index):
 
 
 def date_rule_problem(question):
-	"""A date question's min, max or default the device would ignore (src/utils/dateRules.js)."""
+	"""A date question's min, max or default the device would ignore (frontend/src/utils/dateRules.js)."""
 	rule = question.get("validation_rules")
 	if not isinstance(rule, dict):
 		return None

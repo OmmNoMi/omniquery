@@ -29,7 +29,9 @@ playwright-report/
 
 # Node / Frontend
 # Built by `bench build` (runs `yarn build`), same as Frappe CRM / Helpdesk.
+omniquery/public/frontend/
 omniquery/public/dist/
+omniquery/www/omniquery.html
 node_modules/
 node_modules
 *.d.ts

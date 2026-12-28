@@ -3,7 +3,7 @@
 scripts/check_no_glyphs.py
 
 Enforces the OmmNoMi Zero-Glyph & No-Emoji Policy across:
-  - src/ (Vue components, composables, scripts)
+  - frontend/src/ and frontend/index.html (Vue components, composables, scripts)
   - omniquery/api/ (backend API responses and copy)
   - omniquery/locale/ (localization files such as hi.po)
   - Desk JS (omniquery/public/js/ and omniquery/omniquery/doctype/**/*.js)
@@ -63,7 +63,8 @@ def is_glyph_or_emoji(ch: str) -> bool:
 
 
 DEFAULT_SCAN_TARGETS = [
-    "src",
+    "frontend/src",
+    "frontend/index.html",
     "omniquery/api",
     "omniquery/locale",
     "omniquery/public/js",

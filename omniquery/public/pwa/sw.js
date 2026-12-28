@@ -1,12 +1,14 @@
-const CACHE_NAME = 'omniquery-cache-v32';
+// get_service_worker fills in both lines from the built files, so a new build is a new worker and cache
+const CACHE_NAME = 'omniquery-cache-dev';
+const BUILT_FILES = [];
 const APP_SHELL = '/omniquery';
 const STATIC_ASSETS = [
-  '/assets/omniquery/dist/omniquery.bundle.js',
-  '/assets/omniquery/dist/omniquery.bundle.css',
   '/assets/omniquery/pwa/manifest.json',
   '/assets/omniquery/pwa/icon-192.png',
   '/assets/omniquery/icons/desktop_icons/solid/omniquery.svg'
 ];
+// Built files carry a hash of their content in their name, so a saved one never goes out of date
+const BUILT_DIR = '/assets/omniquery/frontend/assets/';
 // Whose app pages the cache holds. Never served: it is not an app page or a file.
 const PAGE_USER = '/omniquery-page-user';
 
@@ -29,25 +31,73 @@ async function dropPages(cache) {
   }
 }
 
+// Saves the built files a page names. False when one did not load: the page would open blank.
+async function keepFilesOf(html) {
+  const cache = await caches.open(CACHE_NAME);
+  const named = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(match => match[1]);
+  try {
+    for (const file of named.filter(path => path.startsWith(BUILT_DIR))) {
+      if (!(await cache.match(file))) await cache.add(file);
+    }
+    return true;
+  } catch (e) {
+    console.warn('[SW] Page not saved, its files did not load:', e);
+    return false;
+  }
+}
+
+const userOf = html => html.match(/window\.frappe\.user\s*=\s*("[^"]*")/)?.[1];
+
+async function savedUser(cache) {
+  const kept = await cache.match(PAGE_USER);
+  return kept && kept.text();
+}
+
 // An app page names its user, their roles and a session token, so the cache holds one person's pages
 // at a time. A page that names no user, such as an error page, is not kept.
-async function keepPage(request, response) {
-  if (response.status !== 200 || response.redirected) return;
-  const user = (await response.clone().text()).match(/window\.frappe\.user\s*=\s*("[^"]*")/)?.[1];
-  if (!user) return;
+async function keepPage(request, response, html) {
+  const user = userOf(html);
+  if (response.status !== 200 || response.redirected || !user) return;
   const cache = await caches.open(CACHE_NAME);
-  const kept = await cache.match(PAGE_USER);
-  if (!kept || (await kept.text()) !== user) {
+  if ((await savedUser(cache)) !== user) {
     await dropPages(cache);
     await cache.put(PAGE_USER, new Response(user));
   }
   await cache.put(request, response);
 }
 
+// any survey or project page opens from the app's own page
+const savedPage = async request =>
+  (await caches.match(request, { ignoreSearch: true })) || caches.match(APP_SHELL);
+
+// The page from the server, once its files are here too. When the signal drops between the two after an
+// update, the same person's saved page opens instead, with the files it was saved with.
+async function openPage(event) {
+  const { request } = event;
+  let response;
+  try {
+    response = await fetch(request);
+  } catch (error) {
+    const saved = await savedPage(request);
+    if (saved) return saved;
+    throw error;
+  }
+  const html = await response.clone().text();
+  if (await keepFilesOf(html)) {
+    event.waitUntil(keepPage(request, response.clone(), html));
+    return response;
+  }
+  const same = (await savedUser(await caches.open(CACHE_NAME))) === userOf(html);
+  return (same && (await savedPage(request))) || response;
+}
+
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async cache => {
       console.log('[SW] Pre-caching static offline assets');
+      // without these the app cannot open, so a failure here fails the install: the worker and cache
+      // already on the device stay, and the browser tries again on the next visit
+      await cache.addAll(BUILT_FILES);
       for (const asset of STATIC_ASSETS) {
         try {
           await cache.add(asset);
@@ -55,11 +105,8 @@ self.addEventListener('install', event => {
           console.warn('[SW] Pre-cache warning:', asset, e);
         }
       }
-      try {
-        await keepPage(APP_SHELL, await fetch(APP_SHELL));
-      } catch (e) {
-        console.warn('[SW] Pre-cache warning:', APP_SHELL, e);
-      }
+      const page = await fetch(APP_SHELL);
+      await keepPage(APP_SHELL, page.clone(), await page.text());
     })
   );
   self.skipWaiting();
@@ -99,21 +146,29 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  const page = isAppPage(url.pathname);
-  if (request.method !== 'GET' || !(page || isPublicFile(url.pathname))) return;
+  if (request.method !== 'GET') return;
+  if (isAppPage(url.pathname)) return event.respondWith(openPage(event));
+  if (!isPublicFile(url.pathname)) return;
+
+  if (url.pathname.startsWith(BUILT_DIR)) {
+    event.respondWith(
+      caches.match(request).then(saved => saved || fetch(request).then(response => {
+        const copy = response.clone();
+        if (response.status === 200) event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)));
+        return response;
+      }))
+    );
+    return;
+  }
 
   event.respondWith(
     fetch(request).then(response => {
       const copy = response.clone();
-      if (page) event.waitUntil(keepPage(request, copy));
-      else if (response.status === 200) event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)));
+      if (response.status === 200) event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)));
       return response;
     }).catch(async error => {
       const cached = await caches.match(request, { ignoreSearch: true });
       if (cached) return cached;
-      // any survey or project page opens from the app's own page
-      const shell = page && await caches.match('/omniquery');
-      if (shell) return shell;
       throw error;
     })
   );

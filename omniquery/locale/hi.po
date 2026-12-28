@@ -18,19 +18,19 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: src/components/survey/QuestionField.vue:169
+#: frontend/src/components/survey/QuestionField.vue:169
 msgid "-- Select --"
 msgstr "-- चुनें --"
 
-#: src/components/dashboard/FilledFormsModal.vue:545
+#: frontend/src/components/dashboard/FilledFormsModal.vue:545
 msgid "1 answer"
 msgstr "1 उत्तर"
 
-#: src/components/dashboard/FilledFormsModal.vue:248
+#: frontend/src/components/dashboard/FilledFormsModal.vue:248
 msgid "1 record"
 msgstr "1 रिकॉर्ड"
 
-#: src/components/dashboard/FilledFormsModal.vue:255
+#: frontend/src/components/dashboard/FilledFormsModal.vue:255
 msgid "1 unfinished or unsent record from another account is kept on this device. Sign in with that account to see or send it."
 msgstr "किसी दूसरे खाते का 1 अधूरा या न भेजा गया रिकॉर्ड इस डिवाइस पर सुरक्षित है। उसे देखने या भेजने के लिए उसी खाते से साइन इन करें।"
 
@@ -99,16 +99,16 @@ msgstr "सक्रिय"
 msgid "Active Survey Languages"
 msgstr ""
 
-#: src/utils/matrixLayout.js:13
+#: frontend/src/utils/matrixLayout.js:13
 msgid "Activity"
 msgstr "काम"
 
-#: src/components/common/FCurrencyInput.vue:15
-#: src/components/common/FCurrencyInput.vue:16
+#: frontend/src/components/common/FCurrencyInput.vue:15
+#: frontend/src/components/common/FCurrencyInput.vue:16
 msgid "Add"
 msgstr "जोड़ें"
 
-#: src/components/survey/MatrixQuestionCard.vue:71
+#: frontend/src/components/survey/MatrixQuestionCard.vue:71
 msgid "Add Instance"
 msgstr "एक और जोड़ें"
 
@@ -142,11 +142,11 @@ msgstr ""
 #. Option for the 'Target Beneficiary Category' (Select) field in DocType
 #. 'OmniQuery Template'
 #: omniquery/omniquery/doctype/omniquery_template/omniquery_template.json:75
-#: src/components/dashboard/FilledFormsModal.vue:478
+#: frontend/src/components/dashboard/FilledFormsModal.vue:478
 msgid "All"
 msgstr "सभी"
 
-#: src/components/dashboard/ProjectHeaderCard.vue:32
+#: frontend/src/components/dashboard/ProjectHeaderCard.vue:32
 msgid "All Downloaded Offline"
 msgstr "सभी ऑफ़लाइन डाउनलोड हो गए"
 
@@ -154,16 +154,16 @@ msgstr "सभी ऑफ़लाइन डाउनलोड हो गए"
 msgid "All Responses"
 msgstr ""
 
-#: src/components/survey/GroupedQuestionCard.vue:122
-#: src/components/survey/MatrixQuestionCard.vue:236
+#: frontend/src/components/survey/GroupedQuestionCard.vue:122
+#: frontend/src/components/survey/MatrixQuestionCard.vue:236
 msgid "All items filled"
 msgstr "सभी भर दिए गए"
 
-#: src/views/NoQuestions.vue:18 src/views/Success.vue:89
+#: frontend/src/views/NoQuestions.vue:18 frontend/src/views/Success.vue:89
 msgid "All surveys"
 msgstr "सभी सर्वेक्षण"
 
-#: src/components/dashboard/SurveyorDashboard.vue:277
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:277
 msgid "All synced"
 msgstr "सब सिंक हो गया"
 
@@ -190,11 +190,11 @@ msgstr ""
 msgid "Allow Surveyor UI Toggle (Grid vs Dropdown)"
 msgstr ""
 
-#: src/composables/useSurveyApp.js:929
+#: frontend/src/composables/useSurveyApp.js:929
 msgid "Allow location access for this site in your browser settings, then tap Retry GPS."
 msgstr "ब्राउज़र की सेटिंग में इस साइट को लोकेशन की अनुमति दें, फिर जीपीएस पुनः प्रयास दबाएँ।"
 
-#: src/composables/useSurveyApp.js:917
+#: frontend/src/composables/useSurveyApp.js:917
 msgid "Allow microphone access for this site in your browser settings, then tap the microphone again."
 msgstr "ब्राउज़र की सेटिंग में इस साइट को माइक्रोफ़ोन की अनुमति दें, फिर माइक्रोफ़ोन दोबारा दबाएँ।"
 
@@ -229,11 +229,11 @@ msgstr ""
 msgid "Amended template {0} does not exist"
 msgstr ""
 
-#: src/utils/matrixLayout.js:70
+#: frontend/src/utils/matrixLayout.js:70
 msgid "Amount (₹)"
 msgstr "राशि (₹)"
 
-#: src/components/common/FCurrencyInput.vue:47
+#: frontend/src/components/common/FCurrencyInput.vue:47
 msgid "Amount in Indian Rupees"
 msgstr "राशि भारतीय रुपये में"
 
@@ -247,24 +247,24 @@ msgstr ""
 msgid "Anchor Date Rule (Time-Series Plotting)"
 msgstr ""
 
-#: src/composables/useSurveyApp.js:920
+#: frontend/src/composables/useSurveyApp.js:920
 msgid "Another app may be using it. Close that app, then tap the microphone again."
 msgstr "शायद कोई दूसरा ऐप इसका उपयोग कर रहा है। उस ऐप को बंद करें, फिर माइक्रोफ़ोन दोबारा दबाएँ।"
 
-#: src/utils/cascadingOptions.js:56
+#: frontend/src/utils/cascadingOptions.js:56
 msgid "Answer the question these choices depend on first."
 msgstr "पहले वह प्रश्न भरें जिस पर ये विकल्प निर्भर हैं।"
 
-#: src/utils/cascadingOptions.js:59
+#: frontend/src/utils/cascadingOptions.js:59
 #, python-brace-format
 msgid "Answer {0} first. These choices depend on it."
 msgstr "पहले {0} का उत्तर दें। ये विकल्प उसी पर निर्भर हैं।"
 
-#: src/components/survey/QuestionCard.vue:110
+#: frontend/src/components/survey/QuestionCard.vue:110
 msgid "Answered"
 msgstr "उत्तर दिया गया"
 
-#: src/components/header/CompactHeader.vue:260
+#: frontend/src/components/header/CompactHeader.vue:260
 msgid "App language"
 msgstr "ऐप की भाषा"
 
@@ -279,7 +279,7 @@ msgstr ""
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response_list.js:5
 #: omniquery/omniquery/doctype/omniquery_supervisor_audit/omniquery_supervisor_audit.json:46
 #: omniquery/omniquery/page/omniquery_analytics/omniquery_analytics.js:152
-#: src/components/dashboard/SurveyorDashboard.vue:293
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:293
 msgid "Approved"
 msgstr "स्वीकृत"
 
@@ -298,11 +298,11 @@ msgstr ""
 msgid "Archived"
 msgstr "संग्रहीत"
 
-#: src/views/NoQuestions.vue:14
+#: frontend/src/views/NoQuestions.vue:14
 msgid "Ask the person who sent you this link to check the survey."
 msgstr "जिसने आपको यह लिंक भेजा है, उनसे सर्वेक्षण की जाँच करने को कहें।"
 
-#: src/views/NoQuestions.vue:14
+#: frontend/src/views/NoQuestions.vue:14
 msgid "Ask your project manager to add its questions. You can fill in another survey meanwhile."
 msgstr "अपने परियोजना प्रबंधक से इसमें प्रश्न जोड़ने को कहें। तब तक आप दूसरा सर्वेक्षण भर सकते हैं।"
 
@@ -380,8 +380,8 @@ msgstr ""
 msgid "Auto Advance on Selection (AppSheet Style)"
 msgstr ""
 
-#: src/components/survey/SurveyModeMenu.vue:106
-#: src/components/survey/SurveyModeMenu.vue:157
+#: frontend/src/components/survey/SurveyModeMenu.vue:106
+#: frontend/src/components/survey/SurveyModeMenu.vue:157
 msgid "Auto advance"
 msgstr "अपने-आप अगला"
 
@@ -403,11 +403,11 @@ msgstr ""
 msgid "Automated Outlier Telemetry Thresholds"
 msgstr ""
 
-#: src/views/Catalog.vue:27
+#: frontend/src/views/Catalog.vue:27
 msgid "Available Surveys"
 msgstr "उपलब्ध सर्वेक्षण"
 
-#: src/utils/matrixLayout.js:22
+#: frontend/src/utils/matrixLayout.js:22
 msgid "Average"
 msgstr "औसत"
 
@@ -416,7 +416,7 @@ msgstr "औसत"
 msgid "Awaiting Review"
 msgstr ""
 
-#: src/components/project/ProjectPage.vue:9
+#: frontend/src/components/project/ProjectPage.vue:9
 msgid "Back to Dashboard"
 msgstr "डैशबोर्ड पर वापस जाएँ"
 
@@ -446,16 +446,16 @@ msgstr "ब्लॉक / तहसील"
 msgid "Block / Ward"
 msgstr ""
 
-#: src/utils/questionLayout.js:149
+#: frontend/src/utils/questionLayout.js:149
 msgid "Breakdown table"
 msgstr "विवरण तालिका"
 
-#: src/components/survey/QuestionCard.vue:154
-#: src/components/survey/QuestionCard.vue:466
+#: frontend/src/components/survey/QuestionCard.vue:154
+#: frontend/src/components/survey/QuestionCard.vue:466
 msgid "Button Grid"
 msgstr "बटन"
 
-#: src/components/survey/QuestionCard.vue:176
+#: frontend/src/components/survey/QuestionCard.vue:176
 msgid "Button Pills"
 msgstr "बटन"
 
@@ -479,15 +479,15 @@ msgstr ""
 msgid "Cannot modify published template. Create a new version via Amend."
 msgstr ""
 
-#: src/utils/matrixLayout.js:14
+#: frontend/src/utils/matrixLayout.js:14
 msgid "Capital Source"
 msgstr "पूंजी का स्रोत"
 
-#: src/components/survey/QuestionField.vue:270
+#: frontend/src/components/survey/QuestionField.vue:270
 msgid "Capture GPS"
 msgstr "जीपीएस लें"
 
-#: src/utils/requiredMessage.js:20
+#: frontend/src/utils/requiredMessage.js:20
 msgid "Capture the location"
 msgstr "लोकेशन दर्ज करें"
 
@@ -504,7 +504,7 @@ msgstr "प्राप्त"
 msgid "Captured when the respondent has a recorded location; set from the coordinates."
 msgstr "उत्तरदाता की लोकेशन दर्ज होने पर प्राप्त; निर्देशांकों से तय होता है।"
 
-#: src/components/survey/QuestionField.vue:269
+#: frontend/src/components/survey/QuestionField.vue:269
 msgid "Capturing GPS..."
 msgstr "जीपीएस खोज रहे हैं..."
 
@@ -516,15 +516,15 @@ msgstr "जीपीएस खोज रहे हैं..."
 msgid "Cascaded Admin Hierarchy"
 msgstr ""
 
-#: src/utils/matrixLayout.js:15
+#: frontend/src/utils/matrixLayout.js:15
 msgid "Category / Row"
 msgstr "श्रेणी"
 
-#: src/components/dashboard/ProjectHeaderCard.vue:8
+#: frontend/src/components/dashboard/ProjectHeaderCard.vue:8
 msgid "Change project"
 msgstr "प्रोजेक्ट बदलें"
 
-#: src/views/Catalog.vue:62
+#: frontend/src/views/Catalog.vue:62
 msgid "Check your network connection or permissions."
 msgstr "अपना नेटवर्क कनेक्शन या अनुमतियां जांचें।"
 
@@ -548,41 +548,41 @@ msgstr ""
 msgid "Choice (Single)"
 msgstr ""
 
-#: src/components/header/CompactHeader.vue:307
+#: frontend/src/components/header/CompactHeader.vue:307
 msgid "Choice layout"
 msgstr "विकल्प लेआउट"
 
-#: src/utils/requiredMessage.js:22
+#: frontend/src/utils/requiredMessage.js:22
 msgid "Choose an answer"
 msgstr "एक उत्तर चुनें"
 
-#: src/components/survey/QuestionCard.vue:170
+#: frontend/src/components/survey/QuestionCard.vue:170
 msgid "Choose between discrete button pills or draggable bar"
 msgstr "अलग-अलग बटन या खिसकाने वाली पट्टी चुनें"
 
-#: src/components/survey/QuestionCard.vue:144
+#: frontend/src/components/survey/QuestionCard.vue:144
 msgid "Choose how options appear on your screen"
 msgstr "विकल्प स्क्रीन पर कैसे दिखें, यह चुनें"
 
-#: src/utils/dateRules.js:40
+#: frontend/src/utils/dateRules.js:40
 msgid "Choose today or a later date"
 msgstr "आज या उसके बाद की तारीख चुनें"
 
-#: src/utils/dateRules.js:39
+#: frontend/src/utils/dateRules.js:39
 msgid "Choose today or an earlier date"
 msgstr "आज या उससे पहले की तारीख चुनें"
 
-#: src/utils/requiredMessage.js:22
+#: frontend/src/utils/requiredMessage.js:22
 #, python-brace-format
 msgid "Choose {0}"
 msgstr "{0} चुनें"
 
-#: src/utils/dateRules.js:40
+#: frontend/src/utils/dateRules.js:40
 #, python-brace-format
 msgid "Choose {0} or a later date"
 msgstr "{0} या उसके बाद की तारीख चुनें"
 
-#: src/utils/dateRules.js:39
+#: frontend/src/utils/dateRules.js:39
 #, python-brace-format
 msgid "Choose {0} or an earlier date"
 msgstr "{0} या उससे पहले की तारीख चुनें"
@@ -593,27 +593,27 @@ msgstr "{0} या उससे पहले की तारीख चुने
 msgid "City / Village / Gram Panchayat"
 msgstr ""
 
-#: src/components/dashboard/FilledFormsModal.vue:601
+#: frontend/src/components/dashboard/FilledFormsModal.vue:601
 #, python-brace-format
 msgid "Cleaned up {0} old synced responses to free local storage"
 msgstr "स्थानीय स्टोरेज खाली करने के लिए {0} पुरानी सिंक की गई प्रतिक्रियाएँ हटाई गईं"
 
-#: src/components/common/FCurrencyInput.vue:34
-#: src/components/common/FRating.vue:37
+#: frontend/src/components/common/FCurrencyInput.vue:34
+#: frontend/src/components/common/FRating.vue:37
 msgid "Clear"
 msgstr "हटाएं"
 
-#: src/components/common/FCombobox.vue:70
-#: src/components/survey/ChoiceField.vue:25 src/views/Catalog.vue:46
-#: src/views/Catalog.vue:58
+#: frontend/src/components/common/FCombobox.vue:70
+#: frontend/src/components/survey/ChoiceField.vue:25 frontend/src/views/Catalog.vue:46
+#: frontend/src/views/Catalog.vue:58
 msgid "Clear search"
 msgstr "खोज साफ़ करें"
 
-#: src/components/common/FCombobox.vue:35
+#: frontend/src/components/common/FCombobox.vue:35
 msgid "Clear selection"
 msgstr "चयन साफ़ करें"
 
-#: src/components/header/CompactHeader.vue:64
+#: frontend/src/components/header/CompactHeader.vue:64
 msgid "Click to view & sync"
 msgstr "देखने और सिंक करने के लिए क्लिक करें"
 
@@ -623,13 +623,13 @@ msgid "Client IP / Device"
 msgstr ""
 
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response_list.js:46
-#: src/components/dashboard/FilledFormsModal.vue:19
-#: src/components/dashboard/FilledFormsModal.vue:153
-#: src/components/dashboard/FilledFormsModal.vue:154
+#: frontend/src/components/dashboard/FilledFormsModal.vue:19
+#: frontend/src/components/dashboard/FilledFormsModal.vue:153
+#: frontend/src/components/dashboard/FilledFormsModal.vue:154
 msgid "Close"
 msgstr "बंद करें"
 
-#: src/components/header/CompactHeader.vue:167
+#: frontend/src/components/header/CompactHeader.vue:167
 msgid "Close settings"
 msgstr "सेटिंग्स बंद करें"
 
@@ -677,13 +677,13 @@ msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'OmniQuery Project'
 #: omniquery/omniquery/doctype/omniquery_project/omniquery_project.json:66
-#: src/components/dashboard/SurveyorDashboard.vue:251
-#: src/components/survey/MatrixQuestionCard.vue:58
-#: src/components/survey/SectionCard.vue:11
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:251
+#: frontend/src/components/survey/MatrixQuestionCard.vue:58
+#: frontend/src/components/survey/SectionCard.vue:11
 msgid "Completed"
 msgstr "पूर्ण"
 
-#: src/components/dashboard/FilledFormsModal.vue:64
+#: frontend/src/components/dashboard/FilledFormsModal.vue:64
 msgid "Completed surveys, offline queue submissions, and saved drafts will appear here."
 msgstr "पूरे किए गए सर्वेक्षण, भेजे जाने वाले फ़ॉर्म और सहेजे गए प्रारूप यहाँ दिखेंगे।"
 
@@ -693,7 +693,7 @@ msgstr "पूरे किए गए सर्वेक्षण, भेजे 
 msgid "Conditional Logic (JSON)"
 msgstr ""
 
-#: src/components/survey/QuestionCard.vue:420
+#: frontend/src/components/survey/QuestionCard.vue:420
 msgid "Conditional Rule"
 msgstr "शर्त"
 
@@ -707,7 +707,7 @@ msgstr ""
 msgid "Confirm"
 msgstr ""
 
-#: src/composables/useSurveyApp.js:919
+#: frontend/src/composables/useSurveyApp.js:919
 msgid "Connect a microphone, then tap the microphone again."
 msgstr "माइक्रोफ़ोन जोड़ें, फिर माइक्रोफ़ोन दोबारा दबाएँ।"
 
@@ -724,8 +724,8 @@ msgstr ""
 msgid "Control Variant"
 msgstr ""
 
-#: src/components/dashboard/FilledFormsModal.vue:560
-#: src/components/dashboard/FilledFormsModal.vue:578 src/views/Success.vue:29
+#: frontend/src/components/dashboard/FilledFormsModal.vue:560
+#: frontend/src/components/dashboard/FilledFormsModal.vue:578 frontend/src/views/Success.vue:29
 msgid "Copied"
 msgstr "कॉपी हो गया"
 
@@ -734,34 +734,34 @@ msgstr "कॉपी हो गया"
 msgid "Copied from the template. Analysts and viewers see only responses of their own projects, through the User Permissions project membership keeps."
 msgstr ""
 
-#: src/components/dashboard/FilledFormsModal.vue:578
+#: frontend/src/components/dashboard/FilledFormsModal.vue:578
 msgid "Copy All JSON"
 msgstr "पूरा JSON कॉपी करें"
 
-#: src/views/Success.vue:29
+#: frontend/src/views/Success.vue:29
 msgid "Copy Code"
 msgstr "कोड कॉपी करें"
 
-#: src/components/dashboard/FilledFormsModal.vue:185
+#: frontend/src/components/dashboard/FilledFormsModal.vue:185
 msgid "Copy JSON"
 msgstr "JSON कॉपी करें"
 
-#: src/components/dashboard/FilledFormsModal.vue:183
+#: frontend/src/components/dashboard/FilledFormsModal.vue:183
 msgid "Copy code"
 msgstr "कोड कॉपी करें"
 
-#: src/components/dashboard/FilledFormsModal.vue:555
-#: src/composables/useSurveyApp.js:281
+#: frontend/src/components/dashboard/FilledFormsModal.vue:555
+#: frontend/src/composables/useSurveyApp.js:281
 #, python-brace-format
 msgid "Could not copy: {0}"
 msgstr "कॉपी नहीं हो सका: {0}"
 
-#: src/components/dashboard/FilledFormsModal.vue:447
+#: frontend/src/components/dashboard/FilledFormsModal.vue:447
 #, python-brace-format
 msgid "Could not discard the draft: {0}"
 msgstr "ड्राफ़्ट नहीं हटाया जा सका: {0}"
 
-#: src/composables/useSurveyApp.js:920
+#: frontend/src/composables/useSurveyApp.js:920
 msgid "Could not start the microphone"
 msgstr "माइक्रोफ़ोन चालू नहीं हो सका"
 
@@ -776,7 +776,7 @@ msgstr ""
 #. Template Question Reference'
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:150
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:131
-#: src/utils/questionControl.js:153
+#: frontend/src/utils/questionControl.js:153
 msgid "Currency"
 msgstr "मुद्रा"
 
@@ -814,7 +814,7 @@ msgstr ""
 msgid "Daily Target (Surveys/Day)"
 msgstr ""
 
-#: src/components/header/CompactHeader.vue:302
+#: frontend/src/components/header/CompactHeader.vue:302
 msgid "Dark"
 msgstr "गहरी"
 
@@ -828,7 +828,7 @@ msgstr "गहरी"
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:195
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:88
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:131
-#: src/utils/questionControl.js:157
+#: frontend/src/utils/questionControl.js:157
 msgid "Date"
 msgstr "तारीख"
 
@@ -850,7 +850,7 @@ msgstr ""
 msgid "Decimal"
 msgstr ""
 
-#: src/components/survey/QuestionField.vue:115
+#: frontend/src/components/survey/QuestionField.vue:115
 msgid "Decrease"
 msgstr "घटाएँ"
 
@@ -865,7 +865,7 @@ msgstr ""
 msgid "Default daily target number of completed surveys per surveyor"
 msgstr ""
 
-#: src/components/survey/QuestionCard.vue:148
+#: frontend/src/components/survey/QuestionCard.vue:148
 msgid "Default:"
 msgstr "डिफ़ॉल्ट:"
 
@@ -881,7 +881,7 @@ msgstr ""
 msgid "Denied"
 msgstr "अस्वीकृत"
 
-#: src/components/survey/QuestionCard.vue:216
+#: frontend/src/components/survey/QuestionCard.vue:216
 msgid "Depends On"
 msgstr "इस पर निर्भर"
 
@@ -928,9 +928,9 @@ msgstr ""
 msgid "Digital Signature"
 msgstr ""
 
-#: src/components/survey/MatrixQuestionCard.vue:43
-#: src/components/survey/MatrixQuestionCard.vue:44
-#: src/components/survey/MatrixQuestionCard.vue:46
+#: frontend/src/components/survey/MatrixQuestionCard.vue:43
+#: frontend/src/components/survey/MatrixQuestionCard.vue:44
+#: frontend/src/components/survey/MatrixQuestionCard.vue:46
 msgid "Dimension"
 msgstr "प्रकार"
 
@@ -940,20 +940,20 @@ msgstr "प्रकार"
 msgid "Disaster Recovery & Forensic Retention"
 msgstr ""
 
-#: src/components/dashboard/FilledFormsModal.vue:122
+#: frontend/src/components/dashboard/FilledFormsModal.vue:122
 msgid "Discard"
 msgstr "हटाएँ"
 
-#: src/components/dashboard/FilledFormsModal.vue:123
-#: src/components/dashboard/FilledFormsModal.vue:428
+#: frontend/src/components/dashboard/FilledFormsModal.vue:123
+#: frontend/src/components/dashboard/FilledFormsModal.vue:428
 msgid "Discard draft"
 msgstr "ड्राफ़्ट हटाएँ"
 
-#: src/components/dashboard/FilledFormsModal.vue:424
+#: frontend/src/components/dashboard/FilledFormsModal.vue:424
 msgid "Discard saved draft?"
 msgstr "सहेजा गया ड्राफ़्ट हटाएँ?"
 
-#: src/App.vue:34
+#: frontend/src/App.vue:34
 msgid "Dismiss"
 msgstr "हटाएँ"
 
@@ -962,7 +962,7 @@ msgstr "हटाएँ"
 msgid "Display Order"
 msgstr ""
 
-#: src/components/survey/QuestionCard.vue:141
+#: frontend/src/components/survey/QuestionCard.vue:141
 msgid "Display Style"
 msgstr "दिखाने का तरीका"
 
@@ -983,26 +983,26 @@ msgstr ""
 msgid "Domain Custom Attributes"
 msgstr ""
 
-#: src/components/common/FCombobox.vue:127
-#: src/components/survey/MatrixQuestionCard.vue:169
-#: src/components/survey/QuestionCard.vue:233
+#: frontend/src/components/common/FCombobox.vue:127
+#: frontend/src/components/survey/MatrixQuestionCard.vue:169
+#: frontend/src/components/survey/QuestionCard.vue:233
 msgid "Done"
 msgstr "हो गया"
 
-#: src/components/dashboard/ProjectHeaderCard.vue:43
-#: src/components/project/ProjectSurveyList.vue:17
+#: frontend/src/components/dashboard/ProjectHeaderCard.vue:43
+#: frontend/src/components/project/ProjectSurveyList.vue:17
 msgid "Download all for offline"
 msgstr "ऑफ़लाइन के लिए सभी डाउनलोड करें"
 
-#: src/components/dashboard/ProjectHeaderCard.vue:44
+#: frontend/src/components/dashboard/ProjectHeaderCard.vue:44
 msgid "Download all survey templates for this project so they can be filled offline"
 msgstr "इस प्रोजेक्ट के सभी सर्वे टेम्पलेट डाउनलोड करें ताकि उन्हें ऑफ़लाइन भरा जा सके"
 
-#: src/components/survey/SurveyCard.vue:35
+#: frontend/src/components/survey/SurveyCard.vue:35
 msgid "Download offline"
 msgstr "ऑफ़लाइन डाउनलोड करें"
 
-#: src/components/survey/SurveyCard.vue:35
+#: frontend/src/components/survey/SurveyCard.vue:35
 msgid "Downloading..."
 msgstr "डाउनलोड हो रहा है..."
 
@@ -1018,19 +1018,19 @@ msgstr "डाउनलोड हो रहा है..."
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response_list.js:13
 #: omniquery/omniquery/doctype/omniquery_template/omniquery_template.js:149
 #: omniquery/omniquery/doctype/omniquery_template/omniquery_template.json:66
-#: src/components/dashboard/FilledFormsModal.vue:526
-#: src/components/survey/SurveyCard.vue:14
+#: frontend/src/components/dashboard/FilledFormsModal.vue:526
+#: frontend/src/components/survey/SurveyCard.vue:14
 msgid "Draft"
 msgstr "प्रारूप"
 
-#: src/components/dashboard/FilledFormsModal.vue:480
-#: src/components/dashboard/SurveyorDashboard.vue:281
+#: frontend/src/components/dashboard/FilledFormsModal.vue:480
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:281
 msgid "Drafts"
 msgstr "प्रारूप"
 
-#: src/components/header/CompactHeader.vue:313
-#: src/components/survey/QuestionCard.vue:155
-#: src/components/survey/QuestionCard.vue:466
+#: frontend/src/components/header/CompactHeader.vue:313
+#: frontend/src/components/survey/QuestionCard.vue:155
+#: frontend/src/components/survey/QuestionCard.vue:466
 msgid "Dropdown"
 msgstr "ड्रॉपडाउन"
 
@@ -1040,7 +1040,7 @@ msgstr "ड्रॉपडाउन"
 msgid "Duration"
 msgstr ""
 
-#: src/utils/matrixLayout.js:48
+#: frontend/src/utils/matrixLayout.js:48
 msgid "Duration in months (count)"
 msgstr "अवधि (कितने महीने)"
 
@@ -1098,29 +1098,29 @@ msgstr ""
 msgid "English ('en') is the immutable source language of survey questions and options. Base English definitions can only be altered by Survey Administrators via template versioning, as altering base units (e.g. Monthly vs Yearly) would invalidate historical response data."
 msgstr ""
 
-#: src/components/survey/QuestionField.vue:185
+#: frontend/src/components/survey/QuestionField.vue:185
 msgid "Enter 10-digit mobile number"
 msgstr "10 अंकों का मोबाइल नंबर दर्ज करें"
 
-#: src/utils/phone.js:9
+#: frontend/src/utils/phone.js:9
 msgid "Enter a 10-digit mobile number"
 msgstr "10 अंकों का मोबाइल नंबर दर्ज करें"
 
-#: src/components/common/FCurrencyInput.vue:56
+#: frontend/src/components/common/FCurrencyInput.vue:56
 msgid "Enter amount..."
 msgstr "राशि लिखें..."
 
-#: src/utils/requiredMessage.js:23
+#: frontend/src/utils/requiredMessage.js:23
 msgid "Enter an answer"
 msgstr "उत्तर दर्ज करें"
 
-#: src/components/survey/QuestionField.vue:143
-#: src/components/survey/QuestionField.vue:155
-#: src/components/survey/QuestionField.vue:185
+#: frontend/src/components/survey/QuestionField.vue:143
+#: frontend/src/components/survey/QuestionField.vue:155
+#: frontend/src/components/survey/QuestionField.vue:185
 msgid "Enter value"
 msgstr "मान दर्ज करें"
 
-#: src/utils/requiredMessage.js:23
+#: frontend/src/utils/requiredMessage.js:23
 #, python-brace-format
 msgid "Enter {0}"
 msgstr "{0} दर्ज करें"
@@ -1149,29 +1149,29 @@ msgstr ""
 msgid "Error Message"
 msgstr ""
 
-#: src/composables/useWAL.js:386
+#: frontend/src/composables/useWAL.js:386
 #, python-brace-format
 msgid "Everything is sent. Interviews: {0}, drafts: {1}."
 msgstr "सब कुछ भेज दिया गया। साक्षात्कार: {0}, ड्राफ्ट: {1}।"
 
-#: src/components/common/FRating.vue:91
+#: frontend/src/components/common/FRating.vue:91
 msgid "Excellent"
 msgstr "बहुत बढ़िया"
 
-#: src/App.vue:132
+#: frontend/src/App.vue:132
 msgid "Exit"
 msgstr "बाहर निकलें"
 
-#: src/App.vue:125
+#: frontend/src/App.vue:125
 msgid "Exit Survey?"
 msgstr "सर्वेक्षण से बाहर निकलें?"
 
-#: src/components/survey/FocusModeModal.vue:41
-#: src/components/survey/FocusModeModal.vue:42
+#: frontend/src/components/survey/FocusModeModal.vue:41
+#: frontend/src/components/survey/FocusModeModal.vue:42
 msgid "Exit focus mode"
 msgstr "फ़ोकस मोड से बाहर निकलें"
 
-#: src/components/dashboard/FilledFormsModal.vue:52
+#: frontend/src/components/dashboard/FilledFormsModal.vue:52
 msgid "Export"
 msgstr "निर्यात"
 
@@ -1179,7 +1179,7 @@ msgstr "निर्यात"
 msgid "Export Responses (CSV)"
 msgstr ""
 
-#: src/components/dashboard/FilledFormsModal.vue:567
+#: frontend/src/components/dashboard/FilledFormsModal.vue:567
 #, python-brace-format
 msgid "Export failed: {0}"
 msgstr "निर्यात विफल: {0}"
@@ -1195,11 +1195,11 @@ msgstr ""
 msgid "Faces"
 msgstr ""
 
-#: src/components/common/FRating.vue:88
+#: frontend/src/components/common/FRating.vue:88
 msgid "Fair"
 msgstr "ठीक-ठाक"
 
-#: src/utils/matrixLayout.js:61
+#: frontend/src/utils/matrixLayout.js:61
 msgid "Family members involved #"
 msgstr "परिवार के कितने सदस्य शामिल हैं"
 
@@ -1252,11 +1252,11 @@ msgstr ""
 msgid "Field SOPs"
 msgstr ""
 
-#: src/components/project/ProjectPage.vue:234
+#: frontend/src/components/project/ProjectPage.vue:234
 msgid "Field SOPs & Protocols"
 msgstr "फ़ील्ड SOP और प्रोटोकॉल"
 
-#: src/components/header/CompactHeader.vue:233
+#: frontend/src/components/header/CompactHeader.vue:233
 msgid "Field Surveyor"
 msgstr "फ़ील्ड सर्वेक्षक"
 
@@ -1267,23 +1267,23 @@ msgstr ""
 #. Label of the field_type (Select) field in DocType 'OmniQuery Template
 #. Question Reference'
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:87
-#: src/components/survey/QuestionCard.vue:189
+#: frontend/src/components/survey/QuestionCard.vue:189
 msgid "Field Type"
 msgstr "उत्तर का प्रकार"
 
-#: src/App.vue:62
+#: frontend/src/App.vue:62
 msgid "Field intelligence platform"
 msgstr "क्षेत्र सर्वेक्षण मंच"
 
-#: src/views/Success.vue:82
+#: frontend/src/views/Success.vue:82
 msgid "Fill again"
 msgstr "फिर से भरें"
 
-#: src/components/dashboard/SurveyorDashboard.vue:78
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:78
 msgid "Filled Forms"
 msgstr "भरे हुए फ़ॉर्म"
 
-#: src/components/survey/FocusModeModal.vue:94
+#: frontend/src/components/survey/FocusModeModal.vue:94
 msgid "Finish"
 msgstr "समाप्त करें"
 
@@ -1314,12 +1314,12 @@ msgstr ""
 msgid "Flexible"
 msgstr ""
 
-#: src/components/survey/SurveyModeMenu.vue:122
-#: src/components/survey/SurveyModeMenu.vue:158
+#: frontend/src/components/survey/SurveyModeMenu.vue:122
+#: frontend/src/components/survey/SurveyModeMenu.vue:158
 msgid "Focus form"
 msgstr "फ़ोकस प्रपत्र"
 
-#: src/components/survey/FocusModeModal.vue:20
+#: frontend/src/components/survey/FocusModeModal.vue:20
 msgid "Focus mode"
 msgstr "फ़ोकस मोड"
 
@@ -1334,16 +1334,16 @@ msgstr ""
 msgid "Free"
 msgstr ""
 
-#: src/components/survey/SurveyModeMenu.vue:155
+#: frontend/src/components/survey/SurveyModeMenu.vue:155
 msgid "Full (auto)"
 msgstr "पूरा (अपने-आप)"
 
-#: src/components/survey/SurveyModeMenu.vue:114
-#: src/components/survey/SurveyModeMenu.vue:156
+#: frontend/src/components/survey/SurveyModeMenu.vue:114
+#: frontend/src/components/survey/SurveyModeMenu.vue:156
 msgid "Full form"
 msgstr "पूरा प्रपत्र"
 
-#: src/utils/questionControl.js:155
+#: frontend/src/utils/questionControl.js:155
 msgid "GPS"
 msgstr "जीपीएस"
 
@@ -1408,7 +1408,7 @@ msgstr ""
 msgid "General Settings"
 msgstr ""
 
-#: src/views/Success.vue:36
+#: frontend/src/views/Success.vue:36
 msgid "Generating..."
 msgstr "तैयार हो रहा है..."
 
@@ -1434,15 +1434,15 @@ msgstr ""
 msgid "Give every option a Parent Option, or none of them."
 msgstr "हर विकल्प को मूल विकल्प दें, या किसी को नहीं।"
 
-#: src/App.vue:125
+#: frontend/src/App.vue:125
 msgid "Go to Login?"
 msgstr "लॉगिन पर जाएं?"
 
-#: src/components/dashboard/SurveyorDashboard.vue:72
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:72
 msgid "Go to Review Queue"
 msgstr "समीक्षा कतार खोलें"
 
-#: src/components/common/FRating.vue:89
+#: frontend/src/components/common/FRating.vue:89
 msgid "Good"
 msgstr "अच्छा"
 
@@ -1457,7 +1457,7 @@ msgstr ""
 #. Template Question Reference'
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:150
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:131
-#: src/components/header/CompactHeader.vue:312
+#: frontend/src/components/header/CompactHeader.vue:312
 msgid "Grid"
 msgstr "ग्रिड"
 
@@ -1478,7 +1478,7 @@ msgid "Group Title"
 msgstr ""
 
 #: omniquery/api/survey.py:95 omniquery/api/survey.py:608
-#: src/composables/useSession.js:36
+#: frontend/src/composables/useSession.js:36
 msgid "Guest Surveyor"
 msgstr "अतिथि सर्वेक्षक"
 
@@ -1516,7 +1516,7 @@ msgstr ""
 msgid "Hierarchy Target Fields Mapping (JSON)"
 msgstr ""
 
-#: src/utils/matrixLayout.js:62
+#: frontend/src/utils/matrixLayout.js:62
 msgid "Hired help #"
 msgstr "मज़दूरी पर रखे लोगों की संख्या"
 
@@ -1552,15 +1552,15 @@ msgstr ""
 msgid "If checked, survey can be filled publicly at /survey/{slug} without logging into PWA dashboard."
 msgstr ""
 
-#: src/components/dashboard/FilledFormsModal.vue:481
+#: frontend/src/components/dashboard/FilledFormsModal.vue:481
 msgid "In Queue"
 msgstr "कतार में"
 
-#: src/components/dashboard/SurveyorDashboard.vue:285
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:285
 msgid "In progress"
 msgstr "जारी है"
 
-#: src/components/dashboard/SurveyorDashboard.vue:18
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:18
 msgid "In-Progress Draft"
 msgstr "अधूरा प्रारूप"
 
@@ -1573,7 +1573,7 @@ msgstr "अधूरा प्रारूप"
 msgid "Inactive"
 msgstr ""
 
-#: src/components/survey/QuestionField.vue:128
+#: frontend/src/components/survey/QuestionField.vue:128
 msgid "Increase"
 msgstr "बढ़ाएँ"
 
@@ -1609,15 +1609,15 @@ msgstr ""
 msgid "Interview Audio Recording"
 msgstr ""
 
-#: src/views/Success.vue:11
+#: frontend/src/views/Success.vue:11
 msgid "Interview not accepted"
 msgstr "साक्षात्कार स्वीकार नहीं हुआ"
 
-#: src/App.vue:49
+#: frontend/src/App.vue:49
 msgid "Interview not saved"
 msgstr "साक्षात्कार सहेजा नहीं गया"
 
-#: src/composables/useWAL.js:384
+#: frontend/src/composables/useWAL.js:384
 #, python-brace-format
 msgid "Interviews sent: {0}, drafts sent: {1}. Not sent because of errors: {2}."
 msgstr "साक्षात्कार भेजे गए: {0}, ड्राफ्ट भेजे गए: {1}। त्रुटि के कारण नहीं भेजे गए: {2}।"
@@ -1631,7 +1631,7 @@ msgstr ""
 msgid "Invalid file format. Only audio recordings (.webm, .mp4, .ogg, .opus, .wav, .aac, .m4a) are allowed."
 msgstr ""
 
-#: src/utils/matrixLayout.js:57
+#: frontend/src/utils/matrixLayout.js:57
 msgid "Involvement"
 msgstr "भागीदारी"
 
@@ -1651,23 +1651,23 @@ msgstr ""
 msgid "Is Public (Accessible to All)"
 msgstr ""
 
-#: src/utils/matrixLayout.js:39
+#: frontend/src/utils/matrixLayout.js:39
 msgid "Item 1"
 msgstr "आइटम 1"
 
-#: src/utils/matrixLayout.js:40
+#: frontend/src/utils/matrixLayout.js:40
 msgid "Item 2"
 msgstr "आइटम 2"
 
-#: src/utils/matrixLayout.js:41
+#: frontend/src/utils/matrixLayout.js:41
 msgid "Item 3"
 msgstr "आइटम 3"
 
-#: src/components/dashboard/FilledFormsModal.vue:577
+#: frontend/src/components/dashboard/FilledFormsModal.vue:577
 msgid "JSON Backup"
 msgstr "JSON बैकअप"
 
-#: src/components/dashboard/FilledFormsModal.vue:429
+#: frontend/src/components/dashboard/FilledFormsModal.vue:429
 msgid "Keep draft"
 msgstr "ड्राफ़्ट रखें"
 
@@ -1717,7 +1717,7 @@ msgstr ""
 msgid "Last Day"
 msgstr ""
 
-#: src/components/dashboard/SurveyorDashboard.vue:20
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:20
 msgid "Last saved"
 msgstr "पिछली बार सहेजा:"
 
@@ -1728,11 +1728,11 @@ msgstr "पिछली बार सहेजा:"
 msgid "Latitude"
 msgstr ""
 
-#: src/utils/matrixLayout.js:23
+#: frontend/src/utils/matrixLayout.js:23
 msgid "Lean"
 msgstr "मंदी का समय"
 
-#: src/components/header/CompactHeader.vue:301
+#: frontend/src/components/header/CompactHeader.vue:301
 msgid "Light"
 msgstr "हल्की"
 
@@ -1752,11 +1752,11 @@ msgstr ""
 msgid "Linked Response"
 msgstr ""
 
-#: src/composables/useSurveyApp.js:383
+#: frontend/src/composables/useSurveyApp.js:383
 msgid "Loaded survey"
 msgstr "सर्वेक्षण लोड हुआ"
 
-#: omniquery/www/omniquery.html:40
+#: frontend/index.html:40
 msgid "Loading OmniQuery..."
 msgstr "ओमनीक्वेरी खुल रहा है..."
 
@@ -1764,12 +1764,12 @@ msgstr "ओमनीक्वेरी खुल रहा है..."
 msgid "Loading analytics data..."
 msgstr ""
 
-#: src/App.vue:65
+#: frontend/src/App.vue:65
 msgid "Loading surveys & workspace..."
 msgstr "सर्वे और कार्यक्षेत्र लोड हो रहे हैं..."
 
 #: omniquery/omniquery/doctype/omniquery_template/omniquery_template.js:81
-#: src/components/survey/SurveyCard.vue:59
+#: frontend/src/components/survey/SurveyCard.vue:59
 msgid "Loading..."
 msgstr "लोड हो रहा है..."
 
@@ -1785,23 +1785,23 @@ msgstr ""
 msgid "Location & Geography"
 msgstr ""
 
-#: src/composables/useSurveyApp.js:929
+#: frontend/src/composables/useSurveyApp.js:929
 msgid "Location access is blocked"
 msgstr "लोकेशन की अनुमति बंद है"
 
-#: src/components/survey/QuestionField.vue:71
+#: frontend/src/components/survey/QuestionField.vue:71
 msgid "Location captured"
 msgstr "स्थान दर्ज हुआ"
 
-#: src/composables/useSurveyApp.js:932
+#: frontend/src/composables/useSurveyApp.js:932
 msgid "Location is not supported"
 msgstr "लोकेशन समर्थित नहीं है"
 
-#: src/composables/useSurveyApp.js:931
+#: frontend/src/composables/useSurveyApp.js:931
 msgid "Location timed out"
 msgstr "लोकेशन मिलने में समय समाप्त हो गया"
 
-#: src/composables/useSurveyApp.js:930
+#: frontend/src/composables/useSurveyApp.js:930
 msgid "Location unavailable"
 msgstr "लोकेशन उपलब्ध नहीं है"
 
@@ -1811,7 +1811,7 @@ msgstr "लोकेशन उपलब्ध नहीं है"
 msgid "Logged At"
 msgstr ""
 
-#: src/App.vue:132 src/components/header/CompactHeader.vue:132
+#: frontend/src/App.vue:132 frontend/src/components/header/CompactHeader.vue:132
 msgid "Login"
 msgstr "लॉगिन"
 
@@ -1828,7 +1828,7 @@ msgstr ""
 msgid "Longitude"
 msgstr ""
 
-#: src/components/survey/ParentGridCard.vue:6
+#: frontend/src/components/survey/ParentGridCard.vue:6
 msgid "Main table question"
 msgstr "मुख्य तालिका प्रश्न"
 
@@ -1844,7 +1844,7 @@ msgstr ""
 #. Label of the is_mandatory (Check) field in DocType 'OmniQuery Template
 #. Question Reference'
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:58
-#: src/components/survey/QuestionCard.vue:119
+#: frontend/src/components/survey/QuestionCard.vue:119
 msgid "Mandatory"
 msgstr "अनिवार्य"
 
@@ -1863,11 +1863,11 @@ msgstr ""
 msgid "Matrix"
 msgstr ""
 
-#: src/components/survey/MatrixQuestionCard.vue:225
+#: frontend/src/components/survey/MatrixQuestionCard.vue:225
 msgid "Matrix (3D)"
 msgstr "तालिका"
 
-#: src/components/survey/MatrixQuestionCard.vue:204
+#: frontend/src/components/survey/MatrixQuestionCard.vue:204
 msgid "Matrix Summary Totals"
 msgstr "तालिका का कुल योग"
 
@@ -1895,7 +1895,7 @@ msgstr ""
 msgid "Micro Enterprise"
 msgstr ""
 
-#: src/composables/useSurveyApp.js:917
+#: frontend/src/composables/useSurveyApp.js:917
 msgid "Microphone access is blocked"
 msgstr "माइक्रोफ़ोन की अनुमति बंद है"
 
@@ -1919,23 +1919,23 @@ msgstr ""
 msgid "Month-Year"
 msgstr ""
 
-#: src/utils/matrixLayout.js:50
+#: frontend/src/utils/matrixLayout.js:50
 msgid "Monthly income profit (Net profit)"
 msgstr "महीने का शुद्ध लाभ"
 
-#: src/utils/matrixLayout.js:49
+#: frontend/src/utils/matrixLayout.js:49
 msgid "Monthly sales"
 msgstr "महीने की बिक्री"
 
-#: src/utils/questionControl.js:114
+#: frontend/src/utils/questionControl.js:114
 msgid "Months"
 msgstr "महीने"
 
-#: src/composables/useSurveyApp.js:931
+#: frontend/src/composables/useSurveyApp.js:931
 msgid "Move to an open spot or near a window, then tap Retry GPS."
 msgstr "खुली जगह या खिड़की के पास जाएँ, फिर जीपीएस पुनः प्रयास दबाएँ।"
 
-#: src/utils/questionControl.js:149
+#: frontend/src/utils/questionControl.js:149
 msgid "Multi-select"
 msgstr "एक से अधिक चुनें"
 
@@ -1945,24 +1945,24 @@ msgstr "एक से अधिक चुनें"
 msgid "Multiple Choice (Checkbox)"
 msgstr ""
 
-#: src/components/dashboard/FilledFormsModal.vue:97
+#: frontend/src/components/dashboard/FilledFormsModal.vue:97
 msgid "Multiple sync failures. Please check survey values before retrying."
 msgstr "सिंक कई बार विफल हुआ। दोबारा भेजने से पहले उत्तर जाँच लें।"
 
-#: src/components/header/CompactHeader.vue:78
-#: src/components/header/CompactHeader.vue:79
+#: frontend/src/components/header/CompactHeader.vue:78
+#: frontend/src/components/header/CompactHeader.vue:79
 msgid "Mute microphone"
 msgstr "माइक्रोफ़ोन म्यूट करें"
 
-#: src/components/header/CompactHeader.vue:120
+#: frontend/src/components/header/CompactHeader.vue:120
 msgid "Muted"
 msgstr "म्यूट है"
 
-#: src/components/header/CompactHeader.vue:184
+#: frontend/src/components/header/CompactHeader.vue:184
 msgid "My Account"
 msgstr "मेरा खाता"
 
-#: src/components/header/CompactHeader.vue:187
+#: frontend/src/components/header/CompactHeader.vue:187
 msgid "My Account needs internet"
 msgstr "मेरा खाता खोलने के लिए इंटरनेट चाहिए"
 
@@ -1972,32 +1972,32 @@ msgstr "मेरा खाता खोलने के लिए इंटर�
 msgid "National ID / Registration No (Encrypted)"
 msgstr ""
 
-#: src/components/dashboard/FilledFormsModal.vue:482
+#: frontend/src/components/dashboard/FilledFormsModal.vue:482
 msgid "Needs Review"
 msgstr "जाँच चाहिए"
 
-#: src/components/survey/SurveyCard.vue:41
+#: frontend/src/components/survey/SurveyCard.vue:41
 msgid "Needs internet to download"
 msgstr "डाउनलोड के लिए इंटरनेट चाहिए"
 
-#: src/components/survey/MatrixQuestionCard.vue:225
+#: frontend/src/components/survey/MatrixQuestionCard.vue:225
 msgid "Nested Matrix (4D)"
 msgstr "दोहराई जाने वाली तालिका"
 
-#: src/views/Success.vue:82
+#: frontend/src/views/Success.vue:82
 msgid "New response"
 msgstr "नया प्रपत्र भरें"
 
-#: src/components/survey/FocusModeModal.vue:94
-#: src/components/survey/SectionCard.vue:49
+#: frontend/src/components/survey/FocusModeModal.vue:94
+#: frontend/src/components/survey/SectionCard.vue:49
 msgid "Next"
 msgstr "अगला"
 
-#: src/components/survey/SurveyModeMenu.vue:107
+#: frontend/src/components/survey/SurveyModeMenu.vue:107
 msgid "Next question on answer"
 msgstr "उत्तर देते ही अगला प्रश्न"
 
-#: src/utils/answerRows.js:38 src/utils/questionControl.js:129
+#: frontend/src/utils/answerRows.js:38 frontend/src/utils/questionControl.js:129
 msgid "No"
 msgstr "नहीं"
 
@@ -2009,7 +2009,7 @@ msgstr ""
 msgid "No Data"
 msgstr ""
 
-#: src/views/Catalog.vue:61
+#: frontend/src/views/Catalog.vue:61
 msgid "No active surveys available."
 msgstr "कोई सक्रिय सर्वेक्षण उपलब्ध नहीं है।"
 
@@ -2017,27 +2017,27 @@ msgstr "कोई सक्रिय सर्वेक्षण उपलब्
 msgid "No audio file content received"
 msgstr ""
 
-#: src/components/survey/ChoiceField.vue:92
+#: frontend/src/components/survey/ChoiceField.vue:92
 msgid "No matching options found"
 msgstr "कोई मिलता-जुलता विकल्प नहीं मिला"
 
-#: src/composables/useSurveyApp.js:919
+#: frontend/src/composables/useSurveyApp.js:919
 msgid "No microphone found"
 msgstr "कोई माइक्रोफ़ोन नहीं मिला"
 
-#: src/components/common/FCombobox.vue:121
+#: frontend/src/components/common/FCombobox.vue:121
 msgid "No options found"
 msgstr "कोई विकल्प नहीं मिला"
 
-#: src/components/project/ProjectSurveyList.vue:24
+#: frontend/src/components/project/ProjectSurveyList.vue:24
 msgid "No published surveys found for this project"
 msgstr "इस परियोजना के लिए कोई प्रकाशित सर्वेक्षण नहीं मिला"
 
-#: src/components/dashboard/FilledFormsModal.vue:61
+#: frontend/src/components/dashboard/FilledFormsModal.vue:61
 msgid "No records found in device memory."
 msgstr "इस डिवाइस पर कोई फ़ॉर्म नहीं है।"
 
-#: src/components/dashboard/FilledFormsModal.vue:61
+#: frontend/src/components/dashboard/FilledFormsModal.vue:61
 msgid "No records match the selected filter."
 msgstr "इस फ़िल्टर में कोई फ़ॉर्म नहीं है।"
 
@@ -2045,7 +2045,7 @@ msgstr "इस फ़िल्टर में कोई फ़ॉर्म न�
 msgid "No surveyor submissions recorded yet"
 msgstr ""
 
-#: src/views/Catalog.vue:57
+#: frontend/src/views/Catalog.vue:57
 #, python-brace-format
 msgid "No surveys match \"{0}\""
 msgstr "\"{0}\" से कोई सर्वेक्षण नहीं मिला"
@@ -2055,7 +2055,7 @@ msgstr "\"{0}\" से कोई सर्वेक्षण नहीं मि
 msgid "Non-Binary"
 msgstr ""
 
-#: src/components/dashboard/SurveyorDashboard.vue:285
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:285
 msgid "None pending"
 msgstr "कोई बाकी नहीं"
 
@@ -2066,14 +2066,14 @@ msgstr ""
 
 #. Option for the 'Gender' (Select) field in DocType 'OmniQuery Respondent'
 #: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:86
-#: src/components/survey/GroupedQuestionCard.vue:118
-#: src/components/survey/MatrixQuestionCard.vue:232
-#: src/components/survey/QuestionCard.vue:104
+#: frontend/src/components/survey/GroupedQuestionCard.vue:118
+#: frontend/src/components/survey/MatrixQuestionCard.vue:232
+#: frontend/src/components/survey/QuestionCard.vue:104
 msgid "Not Applicable"
 msgstr "लागू नहीं"
 
-#: src/components/common/FRangeSlider.vue:22
-#: src/components/common/FRangeSlider.vue:48
+#: frontend/src/components/common/FRangeSlider.vue:22
+#: frontend/src/components/common/FRangeSlider.vue:48
 msgid "Not answered"
 msgstr "उत्तर नहीं दिया गया"
 
@@ -2100,11 +2100,11 @@ msgstr ""
 msgid "Not permitted to view analytics for this project"
 msgstr ""
 
-#: src/utils/matrixLayout.js:9
+#: frontend/src/utils/matrixLayout.js:9
 msgid "Not relevant"
 msgstr "लागू नहीं"
 
-#: src/composables/useSurveyApp.js:264
+#: frontend/src/composables/useSurveyApp.js:264
 msgid "Not uploaded yet. The interview is kept on this device and will be sent later."
 msgstr "अभी अपलोड नहीं हुआ। साक्षात्कार इस डिवाइस पर सुरक्षित है और बाद में भेजा जाएगा।"
 
@@ -2122,7 +2122,7 @@ msgstr ""
 #. Template Question Reference'
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:150
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:131
-#: src/utils/questionControl.js:159
+#: frontend/src/utils/questionControl.js:159
 msgid "Number"
 msgstr "संख्या"
 
@@ -2138,7 +2138,7 @@ msgstr ""
 msgid "Numerical"
 msgstr ""
 
-#: src/utils/matrixLayout.js:9
+#: frontend/src/utils/matrixLayout.js:9
 msgid "Occasional"
 msgstr "कभी-कभी"
 
@@ -2148,19 +2148,19 @@ msgstr "कभी-कभी"
 msgid "Off: scrolling over a number box scrolls the page and the number stays as it is. On: the box shows the browser's small up and down arrows, and scrolling over it while it is selected can change the number."
 msgstr ""
 
-#: src/components/header/CompactHeader.vue:54
+#: frontend/src/components/header/CompactHeader.vue:54
 msgid "Offline"
 msgstr "ऑफ़लाइन"
 
-#: src/components/project/ProjectPage.vue:16
+#: frontend/src/components/project/ProjectPage.vue:16
 msgid "Offline Mode"
 msgstr "ऑफ़लाइन मोड"
 
-#: src/components/survey/SurveyCard.vue:27
+#: frontend/src/components/survey/SurveyCard.vue:27
 msgid "Offline ready"
 msgstr "ऑफ़लाइन तैयार"
 
-#: src/App.vue:86
+#: frontend/src/App.vue:86
 msgid "Offline sync queue"
 msgstr "ऑफ़लाइन सिंक कतार"
 
@@ -2186,7 +2186,7 @@ msgstr "ओमनीक्वेरी"
 #: omniquery/omniquery/doctype/omniquery_sync_audit_log/omniquery_sync_audit_log.json:117
 #: omniquery/omniquery/doctype/omniquery_template/omniquery_template.json:236
 #: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:104
-#: src/components/header/CompactHeader.vue:231
+#: frontend/src/components/header/CompactHeader.vue:231
 msgid "OmniQuery Admin"
 msgstr "OmniQuery एडमिन"
 
@@ -2219,7 +2219,7 @@ msgstr ""
 #: omniquery/omniquery/doctype/omniquery_surveyor/omniquery_surveyor.json:95
 #: omniquery/omniquery/doctype/omniquery_template/omniquery_template.json:247
 #: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:110
-#: src/components/header/CompactHeader.vue:232
+#: frontend/src/components/header/CompactHeader.vue:232
 msgid "OmniQuery Manager"
 msgstr "OmniQuery प्रबंधक"
 
@@ -2339,11 +2339,11 @@ msgstr ""
 msgid "OmniQuery Workspace Member"
 msgstr ""
 
-#: omniquery/www/omniquery.html:42
+#: frontend/index.html:42
 msgid "OmniQuery needs JavaScript to run."
 msgstr "ओमनीक्वेरी चलाने के लिए JavaScript चालू करें।"
 
-#: src/components/dashboard/FilledFormsModal.vue:13
+#: frontend/src/components/dashboard/FilledFormsModal.vue:13
 msgid "On this device"
 msgstr "इस डिवाइस पर"
 
@@ -2353,11 +2353,11 @@ msgstr "इस डिवाइस पर"
 msgid "One-by-One Focus Popup"
 msgstr ""
 
-#: src/components/survey/SurveyModeMenu.vue:123
+#: frontend/src/components/survey/SurveyModeMenu.vue:123
 msgid "One-by-one popup card"
 msgstr "एक-एक करके प्रश्न कार्ड"
 
-#: src/components/project/ProjectPage.vue:16
+#: frontend/src/components/project/ProjectPage.vue:16
 msgid "Online"
 msgstr "ऑनलाइन"
 
@@ -2369,7 +2369,7 @@ msgstr ""
 msgid "Only in this survey"
 msgstr ""
 
-#: src/utils/matrixLayout.js:9
+#: frontend/src/utils/matrixLayout.js:9
 msgid "Only respondent"
 msgstr "केवल उत्तरदाता"
 
@@ -2395,7 +2395,7 @@ msgstr ""
 msgid "Option Sets"
 msgstr ""
 
-#: src/components/survey/QuestionCard.vue:119
+#: frontend/src/components/survey/QuestionCard.vue:119
 msgid "Optional"
 msgstr "वैकल्पिक"
 
@@ -2415,7 +2415,7 @@ msgstr ""
 msgid "Options & Audio"
 msgstr ""
 
-#: src/components/survey/QuestionCard.vue:198
+#: frontend/src/components/survey/QuestionCard.vue:198
 msgid "Options Count"
 msgstr "विकल्पों की संख्या"
 
@@ -2474,7 +2474,7 @@ msgstr ""
 msgid "Outlier Reasons"
 msgstr ""
 
-#: src/components/header/CompactHeader.vue:44
+#: frontend/src/components/header/CompactHeader.vue:44
 msgid "Overall Form Progress"
 msgstr "फ़ॉर्म की कुल प्रगति"
 
@@ -2512,23 +2512,23 @@ msgstr ""
 msgid "Payload replayed successfully! Response linked: {0}"
 msgstr ""
 
-#: src/utils/matrixLayout.js:21
+#: frontend/src/utils/matrixLayout.js:21
 msgid "Peak season"
 msgstr "तेज़ी का समय"
 
-#: src/components/header/CompactHeader.vue:64
-#: src/components/header/CompactHeader.vue:65
+#: frontend/src/components/header/CompactHeader.vue:64
+#: frontend/src/components/header/CompactHeader.vue:65
 msgid "Pending Offline Responses"
 msgstr "लंबित ऑफ़लाइन उत्तर"
 
-#: src/components/dashboard/SurveyorDashboard.vue:277
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:277
 msgid "Pending sync"
 msgstr "सिंक होना बाकी"
 
 #. Option for the 'Field Type' (Select) field in DocType 'OmniQuery Template
 #. Question Reference'
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:88
-#: src/utils/questionControl.js:156
+#: frontend/src/utils/questionControl.js:156
 msgid "Phone"
 msgstr "फ़ोन नंबर"
 
@@ -2573,7 +2573,7 @@ msgstr ""
 msgid "Playback Speed"
 msgstr ""
 
-#: src/components/project/ProjectSurveyList.vue:25
+#: frontend/src/components/project/ProjectSurveyList.vue:25
 msgid "Please check with your field supervisor or reload your template list."
 msgstr "कृपया अपने फ़ील्ड पर्यवेक्षक से पूछें या अपनी सर्वेक्षण सूची फिर से लोड करें।"
 
@@ -2591,7 +2591,7 @@ msgstr ""
 msgid "Polygon Boundary"
 msgstr ""
 
-#: src/components/common/FRating.vue:87
+#: frontend/src/components/common/FRating.vue:87
 msgid "Poor"
 msgstr "खराब"
 
@@ -2601,7 +2601,7 @@ msgstr "खराब"
 msgid "Postal Code / PIN"
 msgstr ""
 
-#: src/components/survey/SurveyCard.vue:36
+#: frontend/src/components/survey/SurveyCard.vue:36
 msgid "Pre-cache survey questions so you can fill it without internet"
 msgstr "सर्वेक्षण के प्रश्न पहले से सहेजें ताकि आप इसे बिना इंटरनेट के भर सकें"
 
@@ -2621,8 +2621,8 @@ msgstr ""
 msgid "Preview in Field App (PWA)"
 msgstr ""
 
-#: src/components/survey/FocusModeModal.vue:101
-#: src/components/survey/SectionCard.vue:90
+#: frontend/src/components/survey/FocusModeModal.vue:101
+#: frontend/src/components/survey/SectionCard.vue:90
 msgid "Previous"
 msgstr "पिछला"
 
@@ -2643,7 +2643,7 @@ msgstr ""
 msgid "Processed At"
 msgstr ""
 
-#: src/utils/matrixLayout.js:29
+#: frontend/src/utils/matrixLayout.js:29
 msgid "Production / Processing"
 msgstr "उत्पादन / प्रसंस्करण"
 
@@ -2677,7 +2677,7 @@ msgstr ""
 msgid "Project Description / Objectives"
 msgstr ""
 
-#: src/composables/useSurveyApp.js:993
+#: frontend/src/composables/useSurveyApp.js:993
 msgid "Project Details"
 msgstr "परियोजना विवरण"
 
@@ -2720,11 +2720,11 @@ msgstr ""
 msgid "Project Viewer"
 msgstr ""
 
-#: src/components/dashboard/ProjectHeaderCard.vue:56
+#: frontend/src/components/dashboard/ProjectHeaderCard.vue:56
 msgid "Project details"
 msgstr "प्रोजेक्ट विवरण"
 
-#: src/components/dashboard/ProjectHeaderCard.vue:57
+#: frontend/src/components/dashboard/ProjectHeaderCard.vue:57
 msgid "Project details and training materials"
 msgstr "प्रोजेक्ट विवरण और प्रशिक्षण सामग्री"
 
@@ -2733,7 +2733,7 @@ msgstr "प्रोजेक्ट विवरण और प्रशिक्
 msgid "Project is required when Scope is Project"
 msgstr ""
 
-#: src/components/dashboard/ProjectHeaderCard.vue:5
+#: frontend/src/components/dashboard/ProjectHeaderCard.vue:5
 #, python-brace-format
 msgid "Project {0} of {1}"
 msgstr "प्रोजेक्ट {0} / {1}"
@@ -2746,11 +2746,11 @@ msgstr "प्रोजेक्ट {0} / {1}"
 msgid "Projects"
 msgstr "परियोजनाएं"
 
-#: src/components/dashboard/FilledFormsModal.vue:581
+#: frontend/src/components/dashboard/FilledFormsModal.vue:581
 msgid "Prune Old Synced Data"
 msgstr "पुराने सिंक हुए फ़ॉर्म हटाएँ"
 
-#: src/components/header/CompactHeader.vue:234
+#: frontend/src/components/header/CompactHeader.vue:234
 msgid "Public Respondent"
 msgstr "सार्वजनिक उत्तरदाता"
 
@@ -2764,7 +2764,7 @@ msgstr "प्रकाशित"
 msgid "Published Timestamp"
 msgstr ""
 
-#: src/components/survey/SurveyCard.vue:27
+#: frontend/src/components/survey/SurveyCard.vue:27
 msgid "Q"
 msgstr "प्र"
 
@@ -2781,7 +2781,7 @@ msgstr ""
 msgid "Quality signals are recorded by sync and cannot be edited: {0}"
 msgstr ""
 
-#: src/utils/matrixLayout.js:69
+#: frontend/src/utils/matrixLayout.js:69
 msgid "Quantity / Count"
 msgstr "मात्रा / संख्या"
 
@@ -2807,7 +2807,7 @@ msgstr ""
 msgid "Question Label"
 msgstr ""
 
-#: src/components/survey/QuestionCard.vue:116
+#: frontend/src/components/survey/QuestionCard.vue:116
 msgid "Question Settings"
 msgstr "प्रश्न की सेटिंग"
 
@@ -2886,7 +2886,7 @@ msgstr "प्रश्न {0} की तुलना {1} से होती �
 msgid "Question {0} is compared with {1}, which is not another question in this template."
 msgstr "प्रश्न {0} की तुलना {1} से होती है, जो इस टेम्पलेट का कोई दूसरा प्रश्न नहीं है।"
 
-#: src/components/survey/FocusModeModal.vue:22
+#: frontend/src/components/survey/FocusModeModal.vue:22
 #, python-brace-format
 msgid "Question {0} of {1}"
 msgstr "प्रश्न {0} / {1}"
@@ -2913,15 +2913,15 @@ msgstr ""
 msgid "Questions and choices"
 msgstr ""
 
-#: src/components/dashboard/SurveyorDashboard.vue:273
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:273
 msgid "Queue"
 msgstr "कतार"
 
-#: src/views/Success.vue:110
+#: frontend/src/views/Success.vue:110
 msgid "Queued"
 msgstr "भेजने की कतार में"
 
-#: src/components/common/FCurrencyInput.vue:7
+#: frontend/src/components/common/FCurrencyInput.vue:7
 msgid "Quick Amount Increments"
 msgstr "राशि जल्दी बढ़ाने के बटन"
 
@@ -2945,12 +2945,12 @@ msgstr ""
 msgid "Range (Slider)"
 msgstr ""
 
-#: src/components/survey/QuestionCard.vue:167
+#: frontend/src/components/survey/QuestionCard.vue:167
 msgid "Range Presentation"
 msgstr "सीमा दिखाने का तरीका"
 
-#: src/components/common/FRangeSlider.vue:44
-#: src/components/common/FRangeSlider.vue:75
+#: frontend/src/components/common/FRangeSlider.vue:44
+#: frontend/src/components/common/FRangeSlider.vue:75
 msgid "Range value"
 msgstr "चुना हुआ मान"
 
@@ -2963,7 +2963,7 @@ msgstr ""
 #. Template Question Reference'
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:150
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:131
-#: src/components/common/FRating.vue:5 src/utils/questionControl.js:152
+#: frontend/src/components/common/FRating.vue:5 frontend/src/utils/questionControl.js:152
 msgid "Rating"
 msgstr "रेटिंग"
 
@@ -3010,24 +3010,24 @@ msgstr ""
 msgid "Raw JSON Payload Dump"
 msgstr ""
 
-#: src/utils/matrixLayout.js:28
+#: frontend/src/utils/matrixLayout.js:28
 msgid "Raw Material Procurement"
 msgstr "कच्चे माल की खरीद"
 
-#: src/components/dashboard/ProjectHeaderCard.vue:35
-#: src/components/project/ProjectSurveyList.vue:8
+#: frontend/src/components/dashboard/ProjectHeaderCard.vue:35
+#: frontend/src/components/project/ProjectSurveyList.vue:8
 msgid "Ready Offline"
 msgstr "ऑफ़लाइन तैयार"
 
-#: src/utils/matrixLayout.js:31
+#: frontend/src/utils/matrixLayout.js:31
 msgid "Record Keeping / Accounting"
 msgstr "हिसाब-किताब"
 
-#: src/components/header/CompactHeader.vue:115
+#: frontend/src/components/header/CompactHeader.vue:115
 msgid "Recording Live"
 msgstr "रिकॉर्डिंग चालू है"
 
-#: src/composables/useSurveyApp.js:918
+#: frontend/src/composables/useSurveyApp.js:918
 msgid "Recording is not available"
 msgstr "रिकॉर्डिंग उपलब्ध नहीं है"
 
@@ -3035,7 +3035,7 @@ msgstr "रिकॉर्डिंग उपलब्ध नहीं है"
 msgid "Refresh Analytics"
 msgstr ""
 
-#: src/views/Success.vue:109
+#: frontend/src/views/Success.vue:109
 msgid "Refused"
 msgstr "अस्वीकृत"
 
@@ -3044,7 +3044,7 @@ msgstr "अस्वीकृत"
 msgid "Registered Device UUID"
 msgstr ""
 
-#: src/utils/matrixLayout.js:9
+#: frontend/src/utils/matrixLayout.js:9
 msgid "Regular"
 msgstr "नियमित"
 
@@ -3060,7 +3060,7 @@ msgstr ""
 msgid "Rejection Reason"
 msgstr ""
 
-#: src/components/dashboard/FilledFormsModal.vue:582
+#: frontend/src/components/dashboard/FilledFormsModal.vue:582
 msgid "Removes synced forms older than 30 days"
 msgstr "30 दिन से पुराने सिंक हुए फ़ॉर्म हटाता है"
 
@@ -3080,7 +3080,7 @@ msgstr ""
 msgid "Replaying submission payload..."
 msgstr ""
 
-#: src/components/survey/ChoiceField.vue:36
+#: frontend/src/components/survey/ChoiceField.vue:36
 msgid "Required"
 msgstr "आवश्यक"
 
@@ -3132,12 +3132,12 @@ msgstr ""
 msgid "Response Title Format Pattern"
 msgstr ""
 
-#: src/components/dashboard/FilledFormsModal.vue:559
-#: src/composables/useSurveyApp.js:279
+#: frontend/src/components/dashboard/FilledFormsModal.vue:559
+#: frontend/src/composables/useSurveyApp.js:279
 msgid "Response code copied"
 msgstr "प्रतिक्रिया कोड कॉपी हो गया"
 
-#: src/views/Success.vue:14
+#: frontend/src/views/Success.vue:14
 msgid "Response recorded successfully in offline queue."
 msgstr "प्रतिक्रिया ऑफ़लाइन कतार में सफलतापूर्वक दर्ज कर ली गई है।"
 
@@ -3149,28 +3149,28 @@ msgstr "प्रतिक्रिया ऑफ़लाइन कतार म
 msgid "Responses"
 msgstr ""
 
-#: src/components/dashboard/FilledFormsModal.vue:113
+#: frontend/src/components/dashboard/FilledFormsModal.vue:113
 msgid "Resume Draft"
 msgstr "प्रारूप जारी रखें"
 
-#: src/components/dashboard/SurveyorDashboard.vue:45
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:45
 msgid "Resume editing this saved draft"
 msgstr "इस सहेजे हुए प्रारूप को आगे भरें"
 
-#: src/components/dashboard/SurveyorDashboard.vue:43 src/views/Catalog.vue:114
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:43 frontend/src/views/Catalog.vue:114
 msgid "Resume survey"
 msgstr "सर्वेक्षण जारी रखें"
 
-#: src/components/survey/QuestionField.vue:270
+#: frontend/src/components/survey/QuestionField.vue:270
 msgid "Retry GPS"
 msgstr "जीपीएस पुनः प्रयास"
 
-#: src/components/dashboard/FilledFormsModal.vue:101
+#: frontend/src/components/dashboard/FilledFormsModal.vue:101
 msgid "Retry Sync"
 msgstr "फिर से सिंक करें"
 
-#: src/components/header/CompactHeader.vue:13
-#: src/components/header/CompactHeader.vue:14
+#: frontend/src/components/header/CompactHeader.vue:13
+#: frontend/src/components/header/CompactHeader.vue:14
 msgid "Return to Home"
 msgstr "होम पर लौटें"
 
@@ -3179,7 +3179,7 @@ msgstr "होम पर लौटें"
 msgid "Reusable Option Set"
 msgstr ""
 
-#: src/components/dashboard/SurveyorDashboard.vue:64
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:64
 msgid "Review the forms your team has submitted."
 msgstr "आपकी टीम के जमा किए फ़ॉर्म की समीक्षा करें।"
 
@@ -3198,7 +3198,7 @@ msgstr ""
 msgid "Rows are shown and asked in this order. A row left at 1 below a row already at 1 stays after the row above it."
 msgstr ""
 
-#: src/components/survey/QuestionCard.vue:207
+#: frontend/src/components/survey/QuestionCard.vue:207
 msgid "Rules"
 msgstr "नियम"
 
@@ -3236,7 +3236,7 @@ msgstr ""
 msgid "Save Translations"
 msgstr ""
 
-#: src/components/survey/QuestionCard.vue:231
+#: frontend/src/components/survey/QuestionCard.vue:231
 msgid "Saved on your device"
 msgstr "आपके डिवाइस पर सहेजा गया"
 
@@ -3267,28 +3267,28 @@ msgstr ""
 msgid "Scrolling Changes Numbers"
 msgstr ""
 
-#: src/components/survey/ChoiceField.vue:14
+#: frontend/src/components/survey/ChoiceField.vue:14
 msgid "Search options"
 msgstr "विकल्प खोजें"
 
-#: src/components/common/FCombobox.vue:55
-#: src/components/survey/ChoiceField.vue:13
+#: frontend/src/components/common/FCombobox.vue:55
+#: frontend/src/components/survey/ChoiceField.vue:13
 msgid "Search options..."
 msgstr "विकल्प खोजें..."
 
-#: src/views/Catalog.vue:39
+#: frontend/src/views/Catalog.vue:39
 msgid "Search surveys"
 msgstr "सर्वेक्षण खोजें"
 
-#: src/views/Catalog.vue:38
+#: frontend/src/views/Catalog.vue:38
 msgid "Search surveys..."
 msgstr "सर्वेक्षण खोजें..."
 
-#: src/utils/matrixLayout.js:12
+#: frontend/src/utils/matrixLayout.js:12
 msgid "Season"
 msgstr "मौसम"
 
-#: src/components/survey/SectionCard.vue:7 src/composables/useSurveyApp.js:391
+#: frontend/src/components/survey/SectionCard.vue:7 frontend/src/composables/useSurveyApp.js:391
 msgid "Section"
 msgstr "अनुभाग"
 
@@ -3317,36 +3317,36 @@ msgstr "अनुभाग"
 msgid "Security & Identification"
 msgstr ""
 
-#: src/utils/questionControl.js:149
+#: frontend/src/utils/questionControl.js:149
 msgid "Select"
 msgstr "चुनें"
 
-#: src/components/project/ProjectSurveyList.vue:5
+#: frontend/src/components/project/ProjectSurveyList.vue:5
 msgid "Select a survey to start collecting field data"
 msgstr "फ़ील्ड डेटा एकत्र करना शुरू करने के लिए एक सर्वेक्षण चुनें"
 
-#: src/components/common/FCombobox.vue:23
+#: frontend/src/components/common/FCombobox.vue:23
 msgid "Select an option..."
 msgstr "एक विकल्प चुनें..."
 
-#: src/components/common/FCombobox.vue:12
-#: src/components/common/FCombobox.vue:88
+#: frontend/src/components/common/FCombobox.vue:12
+#: frontend/src/components/common/FCombobox.vue:88
 msgid "Select options"
 msgstr "विकल्प चुनें"
 
-#: src/components/common/FCombobox.vue:23
+#: frontend/src/components/common/FCombobox.vue:23
 msgid "Select options..."
 msgstr "विकल्प चुनें..."
 
-#: src/components/common/FRangeSlider.vue:15
+#: frontend/src/components/common/FRangeSlider.vue:15
 msgid "Selected Value"
 msgstr "चुना हुआ मान"
 
-#: src/utils/matrixLayout.js:30
+#: frontend/src/utils/matrixLayout.js:30
 msgid "Selling / Marketing"
 msgstr "बिक्री / विपणन"
 
-#: src/views/Success.vue:47
+#: frontend/src/views/Success.vue:47
 msgid "Send again"
 msgstr "फिर से भेजें"
 
@@ -3355,7 +3355,7 @@ msgstr "फिर से भेजें"
 msgid "Server Sync Time"
 msgstr ""
 
-#: src/composables/useSurveyApp.js:966
+#: frontend/src/composables/useSurveyApp.js:966
 msgid "Session expired"
 msgstr "सत्र समाप्त हो गया"
 
@@ -3367,19 +3367,19 @@ msgstr "सत्र समाप्त हो गया"
 msgid "Settings"
 msgstr ""
 
-#: src/components/header/CompactHeader.vue:140
+#: frontend/src/components/header/CompactHeader.vue:140
 msgid "Settings & Configuration"
 msgstr "सेटिंग्स"
 
-#: src/components/dashboard/FilledFormsModal.vue:32
+#: frontend/src/components/dashboard/FilledFormsModal.vue:32
 msgid "Show"
 msgstr "दिखाएँ"
 
-#: src/components/survey/SurveyModeMenu.vue:115
+#: frontend/src/components/survey/SurveyModeMenu.vue:115
 msgid "Show all fields (incl. N/A)"
 msgstr "सभी प्रश्न दिखाएँ (लागू नहीं वाले भी)"
 
-#: src/components/survey/ChoiceField.vue:31
+#: frontend/src/components/survey/ChoiceField.vue:31
 msgid "Showing"
 msgstr "दिख रहे हैं"
 
@@ -3401,24 +3401,24 @@ msgstr ""
 msgid "Shown to surveyors on the project's helpline tab. Leave empty to hide the phone card."
 msgstr ""
 
-#: src/App.vue:41
+#: frontend/src/App.vue:41
 msgid "Sign in"
 msgstr "साइन इन करें"
 
-#: src/composables/useSurveyApp.js:967
+#: frontend/src/composables/useSurveyApp.js:967
 msgid "Sign in again to upload 1 interview"
 msgstr "1 साक्षात्कार अपलोड करने के लिए फिर से साइन इन करें"
 
-#: src/composables/useSurveyApp.js:967
+#: frontend/src/composables/useSurveyApp.js:967
 #, python-brace-format
 msgid "Sign in again to upload {0} interviews"
 msgstr "{0} साक्षात्कार अपलोड करने के लिए फिर से साइन इन करें"
 
-#: src/App.vue:126
+#: frontend/src/App.vue:126
 msgid "Sign in with your OmniQuery account for full surveyor and management access."
 msgstr "सर्वेक्षक और प्रबंधन की पूरी सुविधाओं के लिए अपने OmniQuery खाते से साइन इन करें।"
 
-#: src/components/header/CompactHeader.vue:133
+#: frontend/src/components/header/CompactHeader.vue:133
 msgid "Sign in with your OmniQuery surveyor or admin account"
 msgstr "अपने OmniQuery सर्वेक्षक या एडमिन खाते से साइन इन करें"
 
@@ -3434,7 +3434,7 @@ msgstr ""
 msgid "Single Choice (Radio)"
 msgstr ""
 
-#: src/components/survey/QuestionCard.vue:100
+#: frontend/src/components/survey/QuestionCard.vue:100
 msgid "Skipped due to condition on another question"
 msgstr "दूसरे प्रश्न की शर्त के कारण छोड़ा गया"
 
@@ -3443,11 +3443,11 @@ msgstr "दूसरे प्रश्न की शर्त के कार�
 #. Template Question Reference'
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:150
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:131
-#: src/utils/questionControl.js:151
+#: frontend/src/utils/questionControl.js:151
 msgid "Slider"
 msgstr "स्लाइडर"
 
-#: src/components/survey/QuestionCard.vue:177
+#: frontend/src/components/survey/QuestionCard.vue:177
 msgid "Slider Bar"
 msgstr "खिसकाने वाली पट्टी"
 
@@ -3467,7 +3467,7 @@ msgstr ""
 msgid "Speedrun Threshold (Seconds per Question)"
 msgstr ""
 
-#: src/components/dashboard/FilledFormsModal.vue:576
+#: frontend/src/components/dashboard/FilledFormsModal.vue:576
 msgid "Spreadsheet (CSV)"
 msgstr "स्प्रेडशीट (CSV)"
 
@@ -3476,11 +3476,11 @@ msgstr "स्प्रेडशीट (CSV)"
 msgid "Stack Trace"
 msgstr ""
 
-#: src/components/survey/SurveyModeMenu.vue:158
+#: frontend/src/components/survey/SurveyModeMenu.vue:158
 msgid "Standard"
 msgstr "सामान्य"
 
-#: src/components/project/ProjectPage.vue:113
+#: frontend/src/components/project/ProjectPage.vue:113
 msgid "Standard Operating Procedures"
 msgstr "मानक संचालन प्रक्रियाएँ"
 
@@ -3500,15 +3500,15 @@ msgstr ""
 msgid "Start Date"
 msgstr ""
 
-#: src/components/survey/SurveyCard.vue:51
+#: frontend/src/components/survey/SurveyCard.vue:51
 msgid "Start a fresh blank survey without discarding saved drafts"
 msgstr "सहेजे गए प्रारूप हटाए बिना नया सर्वेक्षण शुरू करें"
 
-#: src/components/survey/SurveyCard.vue:50 src/views/Catalog.vue:113
+#: frontend/src/components/survey/SurveyCard.vue:50 frontend/src/views/Catalog.vue:113
 msgid "Start new"
 msgstr "नया शुरू करें"
 
-#: src/components/survey/SurveyCard.vue:59 src/views/Catalog.vue:114
+#: frontend/src/components/survey/SurveyCard.vue:59 frontend/src/views/Catalog.vue:114
 msgid "Start survey"
 msgstr "सर्वेक्षण शुरू करें"
 
@@ -3535,19 +3535,19 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: src/App.vue:131
+#: frontend/src/App.vue:131
 msgid "Stay"
 msgstr "यहीं रहें"
 
-#: src/App.vue:131
+#: frontend/src/App.vue:131
 msgid "Stay Here"
 msgstr "यहीं रहें"
 
-#: src/components/dashboard/FilledFormsModal.vue:602
+#: frontend/src/components/dashboard/FilledFormsModal.vue:602
 msgid "Storage already compact. Zero old records required cleanup."
 msgstr "हटाने के लिए कोई पुराना फ़ॉर्म नहीं है।"
 
-#: src/views/Success.vue:54
+#: frontend/src/views/Success.vue:54
 msgid "Stored locally. Will auto-sync when online"
 msgstr "डिवाइस पर सहेजा गया। इंटरनेट आने पर अपने आप भेजा जाएगा"
 
@@ -3572,7 +3572,7 @@ msgstr ""
 msgid "Submissions"
 msgstr ""
 
-#: src/components/survey/SectionCard.vue:58
+#: frontend/src/components/survey/SectionCard.vue:58
 msgid "Submit Survey"
 msgstr "सबमिट करें"
 
@@ -3582,11 +3582,11 @@ msgstr "सबमिट करें"
 msgid "Submitted"
 msgstr ""
 
-#: src/components/dashboard/SurveyorDashboard.vue:293
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:293
 msgid "Submitted records"
 msgstr "जमा किए फ़ॉर्म"
 
-#: src/components/survey/SectionCard.vue:60
+#: frontend/src/components/survey/SectionCard.vue:60
 msgid "Submitting..."
 msgstr "सबमिट हो रहा है..."
 
@@ -3597,7 +3597,7 @@ msgstr "सबमिट हो रहा है..."
 msgid "Supervisor Audits"
 msgstr ""
 
-#: src/components/project/ProjectPage.vue:78
+#: frontend/src/components/project/ProjectPage.vue:78
 msgid "Supervisor Helpline"
 msgstr "पर्यवेक्षक हेल्पलाइन"
 
@@ -3671,31 +3671,31 @@ msgstr ""
 msgid "Survey Title"
 msgstr ""
 
-#: src/components/header/CompactHeader.vue:272
+#: frontend/src/components/header/CompactHeader.vue:272
 msgid "Survey language"
 msgstr "सर्वे की भाषा"
 
-#: src/components/survey/SurveyModeMenu.vue:17
+#: frontend/src/components/survey/SurveyModeMenu.vue:17
 msgid "Survey mode"
 msgstr "सर्वेक्षण मोड"
 
-#: src/components/survey/SurveyModeMenu.vue:43
+#: frontend/src/components/survey/SurveyModeMenu.vue:43
 msgid "Survey options"
 msgstr "सर्वेक्षण विकल्प"
 
-#: src/components/survey/SurveyCard.vue:24
+#: frontend/src/components/survey/SurveyCard.vue:24
 msgid "Survey questions and schema downloaded in device memory"
 msgstr "सर्वेक्षण के प्रश्न और ढाँचा डिवाइस में सहेजे गए"
 
-#: src/components/dashboard/FilledFormsModal.vue:180 src/views/Success.vue:22
+#: frontend/src/components/dashboard/FilledFormsModal.vue:180 frontend/src/views/Success.vue:22
 msgid "Survey response code"
 msgstr "सर्वेक्षण प्रतिक्रिया कोड"
 
-#: src/views/Success.vue:11
+#: frontend/src/views/Success.vue:11
 msgid "Survey submitted"
 msgstr "सर्वेक्षण सबमिट हुआ"
 
-#: src/composables/useSurveyApp.js:260 src/composables/useSurveyApp.js:720
+#: frontend/src/composables/useSurveyApp.js:260 frontend/src/composables/useSurveyApp.js:720
 msgid "Survey synced to server successfully!"
 msgstr "सर्वेक्षण सर्वर पर सिंक हो गया!"
 
@@ -3728,11 +3728,11 @@ msgstr ""
 msgid "Surveys & Forms"
 msgstr ""
 
-#: src/components/project/ProjectPage.vue:64
+#: frontend/src/components/project/ProjectPage.vue:64
 msgid "Surveys Assigned"
 msgstr "सौंपे गए सर्वेक्षण"
 
-#: src/components/project/ProjectPage.vue:233
+#: frontend/src/components/project/ProjectPage.vue:233
 msgid "Surveys in this Project"
 msgstr "इस परियोजना के सर्वेक्षण"
 
@@ -3756,11 +3756,11 @@ msgstr ""
 msgid "Sync Audit Logs"
 msgstr ""
 
-#: src/views/Success.vue:62
+#: frontend/src/views/Success.vue:62
 msgid "Sync Now"
 msgstr "अभी सिंक करें"
 
-#: src/components/dashboard/FilledFormsModal.vue:47
+#: frontend/src/components/dashboard/FilledFormsModal.vue:47
 msgid "Sync Queue"
 msgstr "कतार सिंक करें"
 
@@ -3770,34 +3770,34 @@ msgstr "कतार सिंक करें"
 msgid "Sync Status"
 msgstr ""
 
-#: src/App.vue:101
+#: frontend/src/App.vue:101
 msgid "Sync all records now"
 msgstr "सभी रिकॉर्ड अभी सिंक करें"
 
-#: src/composables/useWAL.js:361
+#: frontend/src/composables/useWAL.js:361
 msgid "Sync already in progress"
 msgstr "सिंक पहले से चल रहा है"
 
-#: src/components/dashboard/FilledFormsModal.vue:394
+#: frontend/src/components/dashboard/FilledFormsModal.vue:394
 msgid "Sync completed!"
 msgstr "सिंक पूरा हुआ!"
 
-#: src/components/dashboard/FilledFormsModal.vue:397
-#: src/components/dashboard/FilledFormsModal.vue:411
-#: src/composables/useSurveyApp.js:267 src/composables/useWAL.js:392
+#: frontend/src/components/dashboard/FilledFormsModal.vue:397
+#: frontend/src/components/dashboard/FilledFormsModal.vue:411
+#: frontend/src/composables/useSurveyApp.js:267 frontend/src/composables/useWAL.js:392
 #, python-brace-format
 msgid "Sync failed: {0}"
 msgstr "सिंक विफल: {0}"
 
-#: src/components/dashboard/FilledFormsModal.vue:483 src/views/Success.vue:110
+#: frontend/src/components/dashboard/FilledFormsModal.vue:483 frontend/src/views/Success.vue:110
 msgid "Synced"
 msgstr "सिंक हो गया"
 
-#: src/components/dashboard/FilledFormsModal.vue:47 src/views/Success.vue:62
+#: frontend/src/components/dashboard/FilledFormsModal.vue:47 frontend/src/views/Success.vue:62
 msgid "Syncing..."
 msgstr "सिंक हो रहा है..."
 
-#: src/components/header/CompactHeader.vue:300
+#: frontend/src/components/header/CompactHeader.vue:300
 msgid "System"
 msgstr "सिस्टम"
 
@@ -3817,7 +3817,7 @@ msgstr "सिस्टम"
 msgid "System Manager"
 msgstr ""
 
-#: src/components/survey/GroupedQuestionCard.vue:110
+#: frontend/src/components/survey/GroupedQuestionCard.vue:110
 msgid "Table"
 msgstr "तालिका"
 
@@ -3849,7 +3849,7 @@ msgstr ""
 msgid "Target Workspace"
 msgstr ""
 
-#: src/components/dashboard/SurveyorDashboard.vue:255
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:255
 msgid "Target reached!"
 msgstr "लक्ष्य पूरा हुआ!"
 
@@ -3901,7 +3901,7 @@ msgstr ""
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:150
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:88
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:131
-#: src/utils/questionControl.js:161
+#: frontend/src/utils/questionControl.js:161
 msgid "Text"
 msgstr "टेक्स्ट"
 
@@ -3917,15 +3917,15 @@ msgstr ""
 msgid "Text Input"
 msgstr ""
 
-#: src/components/header/CompactHeader.vue:282
+#: frontend/src/components/header/CompactHeader.vue:282
 msgid "Text size"
 msgstr "अक्षर का आकार"
 
-#: src/views/Success.vue:11
+#: frontend/src/views/Success.vue:11
 msgid "Thank you"
 msgstr "धन्यवाद"
 
-#: src/views/Success.vue:14
+#: frontend/src/views/Success.vue:14
 msgid "Thank you for taking the time to complete this survey. Your response has been submitted successfully."
 msgstr "यह सर्वे पूरा करने के लिए समय देने का धन्यवाद। आपका उत्तर सफलतापूर्वक जमा हो गया है।"
 
@@ -3937,7 +3937,7 @@ msgstr ""
 msgid "The idempotency key must be a UUIDv4"
 msgstr "आइडेम्पोटेंसी कुंजी UUIDv4 होनी चाहिए"
 
-#: src/composables/useSurveyApp.js:883
+#: frontend/src/composables/useSurveyApp.js:883
 msgid "The interview could not be saved on this device. Storage may be full. Please try again."
 msgstr "साक्षात्कार इस डिवाइस पर सहेजा नहीं जा सका। स्टोरेज भर गया हो सकता है। कृपया फिर से प्रयास करें।"
 
@@ -3945,31 +3945,31 @@ msgstr "साक्षात्कार इस डिवाइस पर स�
 msgid "The raw payload is not a single submission, so it cannot be replayed"
 msgstr ""
 
-#: src/components/dashboard/SurveyorDashboard.vue:64
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:64
 msgid "The review queue needs internet."
 msgstr "समीक्षा कतार के लिए इंटरनेट चाहिए।"
 
-#: src/views/Success.vue:45
+#: frontend/src/views/Success.vue:45
 msgid "The server gave no reason."
 msgstr "सर्वर ने कोई कारण नहीं बताया।"
 
-#: src/composables/useSurveyApp.js:554
+#: frontend/src/composables/useSurveyApp.js:554
 msgid "The server is not accepting this interview"
 msgstr "सर्वर यह साक्षात्कार स्वीकार नहीं कर रहा है"
 
-#: src/composables/useSurveyApp.js:262
+#: frontend/src/composables/useSurveyApp.js:262
 msgid "The server refused this interview again."
 msgstr "सर्वर ने यह साक्षात्कार फिर से अस्वीकार किया।"
 
-#: src/views/Success.vue:14
+#: frontend/src/views/Success.vue:14
 msgid "The server refused this interview. All the answers are still on this device."
 msgstr "सर्वर ने यह साक्षात्कार अस्वीकार किया। सभी उत्तर अभी भी इस डिवाइस पर हैं।"
 
-#: src/components/header/CompactHeader.vue:294
+#: frontend/src/components/header/CompactHeader.vue:294
 msgid "Theme"
 msgstr "थीम"
 
-#: src/utils/cascadingOptions.js:54
+#: frontend/src/utils/cascadingOptions.js:54
 #, python-brace-format
 msgid "There are no choices for {0}."
 msgstr "{0} के लिए कोई विकल्प नहीं है।"
@@ -3984,23 +3984,23 @@ msgstr "ये उत्तर 10 अंकों के मोबाइल न�
 msgid "These answers are not among the choices for the answer they depend on: {0}"
 msgstr "ये उत्तर उन विकल्पों में नहीं हैं जो उनके मूल उत्तर के लिए हैं: {0}"
 
-#: src/App.vue:93
+#: frontend/src/App.vue:93
 msgid "These records are saved safely on this device. When you are online, tap Sync all records now to upload them."
 msgstr "ये रिकॉर्ड इस डिवाइस पर सुरक्षित हैं। ऑनलाइन होने पर इन्हें अपलोड करने के लिए सभी रिकॉर्ड अभी सिंक करें दबाएँ।"
 
-#: src/utils/answerComparison.js:17
+#: frontend/src/utils/answerComparison.js:17
 msgid "This answer does not fit with an earlier answer"
 msgstr "यह उत्तर पहले दिए गए उत्तर से मेल नहीं खाता"
 
-#: src/composables/useSurveyApp.js:918
+#: frontend/src/composables/useSurveyApp.js:918
 msgid "This browser cannot record audio. The survey still saves without a recording."
 msgstr "यह ब्राउज़र ऑडियो रिकॉर्ड नहीं कर सकता। सर्वेक्षण बिना रिकॉर्डिंग के भी सहेजा जाएगा।"
 
-#: src/composables/useSurveyApp.js:932
+#: frontend/src/composables/useSurveyApp.js:932
 msgid "This browser cannot share a location. The interview still saves without one."
 msgstr "यह ब्राउज़र लोकेशन साझा नहीं कर सकता। साक्षात्कार बिना लोकेशन के भी सहेजा जाएगा।"
 
-#: src/components/dashboard/FilledFormsModal.vue:425
+#: frontend/src/components/dashboard/FilledFormsModal.vue:425
 msgid "This draft will be removed from this device. This cannot be undone."
 msgstr "यह ड्राफ़्ट इस डिवाइस से हटा दिया जाएगा। इसे वापस नहीं लाया जा सकता।"
 
@@ -4008,7 +4008,7 @@ msgstr "यह ड्राफ़्ट इस डिवाइस से हट�
 msgid "This interview was started under another sign-in, so the server cannot accept it from yours. Your answers are kept on this device. Ask your manager for help."
 msgstr "यह साक्षात्कार किसी दूसरे साइन-इन से शुरू हुआ था, इसलिए सर्वर इसे आपके साइन-इन से स्वीकार नहीं कर सकता। आपके उत्तर इस डिवाइस पर सुरक्षित हैं। अपने प्रबंधक से मदद लें।"
 
-#: src/views/NoQuestions.vue:11
+#: frontend/src/views/NoQuestions.vue:11
 msgid "This survey has no questions yet"
 msgstr "इस सर्वेक्षण में अभी कोई प्रश्न नहीं है"
 
@@ -4016,7 +4016,7 @@ msgstr "इस सर्वेक्षण में अभी कोई प्�
 msgid "This survey has no sections or questions to translate yet."
 msgstr ""
 
-#: src/composables/useSurveyApp.js:652
+#: frontend/src/composables/useSurveyApp.js:652
 msgid "This survey is not yet downloaded on your device. Please connect to the internet once to download it."
 msgstr "यह सर्वेक्षण अभी आपके डिवाइस पर डाउनलोड नहीं हुआ है। इसे डाउनलोड करने के लिए एक बार इंटरनेट से जुड़ें।"
 
@@ -4035,7 +4035,7 @@ msgstr ""
 #. Question Reference'
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:195
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:88
-#: src/utils/questionControl.js:158
+#: frontend/src/utils/questionControl.js:158
 msgid "Time"
 msgstr "समय"
 
@@ -4071,14 +4071,14 @@ msgstr ""
 msgid "To check this number against an earlier one, add for example {\"compare_to\": \"q_income\", \"operator\": \"lte\", \"message\": \"Expenses cannot exceed income\"} beside min, max, step and unit. The operator is lte, gte or eq, and the other question must be a number in this section or an earlier one. The check waits until both are answered. Add message_hi to show the surveyor the message in Hindi. For a Date question, {\"default\": \"today\", \"max\": \"today\"} fills in today's date and refuses a later one; min and max also take a date such as 2026-04-01."
 msgstr ""
 
-#: src/components/dashboard/FilledFormsModal.vue:479
-#: src/components/dashboard/FilledFormsModal.vue:510
-#: src/components/dashboard/SurveyorDashboard.vue:270
+#: frontend/src/components/dashboard/FilledFormsModal.vue:479
+#: frontend/src/components/dashboard/FilledFormsModal.vue:510
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:270
 msgid "Today"
 msgstr "आज"
 
-#: src/components/dashboard/SurveyorDashboard.vue:289
-#: src/components/survey/MatrixQuestionCard.vue:137
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:289
+#: frontend/src/components/survey/MatrixQuestionCard.vue:137
 msgid "Total"
 msgstr "कुल"
 
@@ -4096,11 +4096,11 @@ msgstr ""
 msgid "Translations saved"
 msgstr ""
 
-#: src/App.vue:51
+#: frontend/src/App.vue:51
 msgid "Try again"
 msgstr "फिर से प्रयास करें"
 
-#: src/composables/useSurveyApp.js:930
+#: frontend/src/composables/useSurveyApp.js:930
 msgid "Turn on location on this device, then tap Retry GPS."
 msgstr "इस डिवाइस पर लोकेशन चालू करें, फिर जीपीएस पुनः प्रयास दबाएँ।"
 
@@ -4119,8 +4119,8 @@ msgstr "अनुपलब्ध"
 msgid "Unknown error during replay"
 msgstr ""
 
-#: src/components/header/CompactHeader.vue:78
-#: src/components/header/CompactHeader.vue:79
+#: frontend/src/components/header/CompactHeader.vue:78
+#: frontend/src/components/header/CompactHeader.vue:79
 msgid "Unmute / record microphone"
 msgstr "माइक्रोफ़ोन चालू करें / रिकॉर्ड करें"
 
@@ -4131,7 +4131,7 @@ msgstr "माइक्रोफ़ोन चालू करें / रिक�
 msgid "Unsupported"
 msgstr "असमर्थित"
 
-#: src/components/dashboard/FilledFormsModal.vue:546
+#: frontend/src/components/dashboard/FilledFormsModal.vue:546
 #, python-brace-format
 msgid "Upload attempts: {0}"
 msgstr "अपलोड के प्रयास: {0}"
@@ -4176,11 +4176,11 @@ msgstr ""
 msgid "Version / Changelog Notes"
 msgstr ""
 
-#: src/components/common/FRating.vue:90
+#: frontend/src/components/common/FRating.vue:90
 msgid "Very good"
 msgstr "बहुत अच्छा"
 
-#: src/components/dashboard/FilledFormsModal.vue:116
+#: frontend/src/components/dashboard/FilledFormsModal.vue:116
 msgid "View Answers"
 msgstr "उत्तर देखें"
 
@@ -4188,7 +4188,7 @@ msgstr "उत्तर देखें"
 msgid "View Supervisor Audits"
 msgstr ""
 
-#: src/App.vue:110
+#: frontend/src/App.vue:110
 msgid "View saved responses"
 msgstr "सहेजे गए उत्तर देखें"
 
@@ -4197,11 +4197,11 @@ msgstr "सहेजे गए उत्तर देखें"
 msgid "Village / Town / City"
 msgstr ""
 
-#: src/views/Success.vue:54
+#: frontend/src/views/Success.vue:54
 msgid "Waiting to upload to server"
 msgstr "सर्वर पर भेजे जाने की प्रतीक्षा में"
 
-#: src/components/dashboard/SurveyorDashboard.vue:6
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:6
 msgid "Welcome,"
 msgstr "स्वागत है,"
 
@@ -4211,7 +4211,7 @@ msgstr "स्वागत है,"
 msgid "Whether the device gave a location. When it did not, the coordinates are empty and this says why."
 msgstr "डिवाइस ने लोकेशन दी या नहीं। न देने पर निर्देशांक खाली रहते हैं और यहाँ कारण दिखता है।"
 
-#: src/views/Success.vue:45
+#: frontend/src/views/Success.vue:45
 msgid "Why it was refused"
 msgstr "अस्वीकार होने का कारण"
 
@@ -4285,7 +4285,7 @@ msgstr ""
 msgid "Workspaces"
 msgstr "कार्यक्षेत्र"
 
-#: src/utils/questionControl.js:154
+#: frontend/src/utils/questionControl.js:154
 msgid "Year"
 msgstr "वर्ष"
 
@@ -4295,23 +4295,23 @@ msgstr "वर्ष"
 msgid "Year Only"
 msgstr ""
 
-#: src/utils/questionControl.js:114
+#: frontend/src/utils/questionControl.js:114
 msgid "Years"
 msgstr "वर्ष"
 
-#: src/utils/answerRows.js:38 src/utils/questionControl.js:128
+#: frontend/src/utils/answerRows.js:38 frontend/src/utils/questionControl.js:128
 msgid "Yes"
 msgstr "हाँ"
 
-#: src/utils/questionControl.js:148
+#: frontend/src/utils/questionControl.js:148
 msgid "Yes / No"
 msgstr "हाँ / नहीं"
 
-#: src/components/dashboard/FilledFormsModal.vue:512
+#: frontend/src/components/dashboard/FilledFormsModal.vue:512
 msgid "Yesterday"
 msgstr "कल"
 
-#: src/components/dashboard/SurveyorDashboard.vue:59
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:59
 msgid "You are not assigned to a project yet. Ask your supervisor."
 msgstr "आपको अभी किसी परियोजना में नहीं जोड़ा गया है। अपने पर्यवेक्षक से पूछें।"
 
@@ -4336,16 +4336,16 @@ msgstr ""
 msgid "Your browser does not support the audio element."
 msgstr ""
 
-#: src/App.vue:126
+#: frontend/src/App.vue:126
 msgid "Your responses are saved in offline drafts. Return to the survey list?"
 msgstr "आपकी प्रविष्टियां ड्राफ्ट में सुरक्षित हैं। क्या आप सर्वेक्षण सूची में जाना चाहते हैं?"
 
-#: src/components/dashboard/FilledFormsModal.vue:575
+#: frontend/src/components/dashboard/FilledFormsModal.vue:575
 msgid "ZIP Archive"
 msgstr "ZIP फ़ाइल"
 
-#: src/components/common/FCombobox.vue:80
-#: src/components/survey/QuestionCard.vue:201
+#: frontend/src/components/common/FCombobox.vue:80
+#: frontend/src/components/survey/QuestionCard.vue:201
 msgid "choices"
 msgstr "विकल्प"
 
@@ -4355,12 +4355,12 @@ msgstr "विकल्प"
 msgid "e.g. Mandi, Shimla, Solan, Kangra"
 msgstr ""
 
-#: src/components/survey/GroupedQuestionCard.vue:37
-#: src/components/survey/MatrixQuestionCard.vue:38
+#: frontend/src/components/survey/GroupedQuestionCard.vue:37
+#: frontend/src/components/survey/MatrixQuestionCard.vue:38
 msgid "filled"
 msgstr "भरे गए"
 
-#: src/components/dashboard/SurveyorDashboard.vue:319
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:319
 msgid "just now"
 msgstr "अभी"
 
@@ -4369,30 +4369,30 @@ msgstr "अभी"
 msgid "message"
 msgstr ""
 
-#: src/components/common/FCombobox.vue:25
+#: frontend/src/components/common/FCombobox.vue:25
 msgid "more"
 msgstr "और"
 
-#: src/components/survey/ChoiceField.vue:31
-#: src/components/survey/SectionCard.vue:7 src/composables/useSurveyApp.js:391
+#: frontend/src/components/survey/ChoiceField.vue:31
+#: frontend/src/components/survey/SectionCard.vue:7 frontend/src/composables/useSurveyApp.js:391
 msgid "of"
 msgstr "का"
 
-#: src/components/dashboard/SurveyorDashboard.vue:315
-#: src/components/dashboard/SurveyorDashboard.vue:325
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:315
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:325
 msgid "recently"
 msgstr "हाल ही में"
 
-#: src/components/common/FCombobox.vue:82
+#: frontend/src/components/common/FCombobox.vue:82
 msgid "selected"
 msgstr "चुने गए"
 
-#: src/components/dashboard/FilledFormsModal.vue:545
+#: frontend/src/components/dashboard/FilledFormsModal.vue:545
 #, python-brace-format
 msgid "{0} answers"
 msgstr "{0} उत्तर"
 
-#: src/components/dashboard/SurveyorDashboard.vue:322
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:322
 #, python-brace-format
 msgid "{0} h ago"
 msgstr "{0} घंटे पहले"
@@ -4402,22 +4402,22 @@ msgstr "{0} घंटे पहले"
 msgid "{0} has a Role Profile without {1}, so their project access is not active. Add the role to that Role Profile."
 msgstr ""
 
-#: src/components/dashboard/SurveyorDashboard.vue:255
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:255
 #, python-brace-format
 msgid "{0} left for target"
 msgstr "लक्ष्य के लिए {0} शेष"
 
-#: src/components/dashboard/SurveyorDashboard.vue:320
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:320
 #, python-brace-format
 msgid "{0} min ago"
 msgstr "{0} मिनट पहले"
 
-#: src/components/common/FRating.vue:19
+#: frontend/src/components/common/FRating.vue:19
 #, python-brace-format
 msgid "{0} of {1}"
 msgstr "{1} में से {0}"
 
-#: src/App.vue:90
+#: frontend/src/App.vue:90
 #, python-brace-format
 msgid "{0} pending submissions saved on this device"
 msgstr "इस डिवाइस पर {0} प्रविष्टियाँ अपलोड के लिए सहेजी गई हैं"
@@ -4427,12 +4427,12 @@ msgstr "इस डिवाइस पर {0} प्रविष्टिया�
 msgid "{0} question, version {1}"
 msgstr ""
 
-#: src/components/dashboard/FilledFormsModal.vue:248
+#: frontend/src/components/dashboard/FilledFormsModal.vue:248
 #, python-brace-format
 msgid "{0} records"
 msgstr "{0} रिकॉर्ड"
 
-#: src/components/dashboard/FilledFormsModal.vue:256
+#: frontend/src/components/dashboard/FilledFormsModal.vue:256
 #, python-brace-format
 msgid "{0} unfinished or unsent records from another account are kept on this device. Sign in with that account to see or send them."
 msgstr "किसी दूसरे खाते के {0} अधूरे या न भेजे गए रिकॉर्ड इस डिवाइस पर सुरक्षित हैं। उन्हें देखने या भेजने के लिए उसी खाते से साइन इन करें।"

@@ -2,44 +2,19 @@
   "name": "omniquery",
   "version": "1.0.0",
   "private": true,
-  "description": "Frontend PWA bundles for OmniQuery (Vue 3 + Frappe UI).",
+  "description": "Installs and builds the OmniQuery field app in frontend/.",
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "dev": "vite",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "postinstall": "cd frontend && yarn install --check-files",
+    "build": "cd frontend && yarn build",
+    "dev": "cd frontend && yarn dev",
+    "test": "cd frontend && yarn test",
+    "test:watch": "cd frontend && yarn test:watch",
     "test:mutation": "node scripts/run_mutation_tests.cjs",
-    "lint": "eslint src",
+    "lint": "cd frontend && yarn lint",
     "prepare": "husky"
   },
-  "dependencies": {
-    "@vueuse/core": "^14.4.0",
-    "dexie": "^4.0.10",
-    "frappe-ui": "^1.3.0",
-    "jszip": "^3.10.2",
-    "lucide-vue-next": "^0.469.0",
-    "reka-ui": "^2.13.1",
-    "vue": "^3.5.13",
-    "vue-router": "^4.5.0"
-  },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^5.2.1",
-    "@vue/test-utils": "^2.5.1",
-    "autoprefixer": "^10.4.20",
-    "eslint": "^9.39.0",
-    "eslint-plugin-vue": "^10.11.0",
-    "fake-indexeddb": "^6.2.5",
-    "globals": "^17.14.0",
-    "happy-dom": "^17.6.1",
-    "husky": "^9.1.7",
-    "postcss": "^8.4.49",
-    "tailwindcss": "^3.4.17",
-    "vite": "^6.0.5",
-    "vitest": "^3.2.7",
-    "vue-eslint-parser": "^10.3.0"
-  },
-  "resolutions": {
-    "nopt": "^8.1.0"
+    "husky": "^9.1.7"
   }
 }

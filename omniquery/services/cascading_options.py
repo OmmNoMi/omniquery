@@ -1,7 +1,7 @@
 """Choices that depend on an earlier answer, such as Block under District (#24).
 
 A question with depends_on_field names its parent's question_code, and its options are a dict of
-parent option -> that parent's choices. src/utils/cascadingOptions.js holds the same rules for the
+parent option -> that parent's choices. frontend/src/utils/cascadingOptions.js holds the same rules for the
 field app; keep the two in step.
 """
 

@@ -77,7 +77,7 @@ class TestPortalPageBoot(unittest.TestCase):
 	def test_scrolling_changes_numbers_only_when_the_setting_is_on(self):
 		def marked():
 			html, _booted = self.render_as("Guest")
-			return "data-scroll-changes-numbers" in html[: html.index("<head>")]
+			return 'data-scroll-changes-numbers="yes"' in html[: html.index("<head>")]
 
 		saved = frappe.db.get_singles_dict("OmniQuery Settings").get("scroll_changes_numbers")
 		try:

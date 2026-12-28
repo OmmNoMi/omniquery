@@ -1,6 +1,6 @@
 """A Phone question holds a 10-digit mobile number, on every way in (#22).
 
-src/utils/__tests__/phone.spec.js checks the field app's copy of the rule against the same values.
+frontend/src/utils/__tests__/phone.spec.js checks the field app's copy of the rule against the same values.
 """
 
 import frappe

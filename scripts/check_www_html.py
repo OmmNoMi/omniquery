@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Structural guard for the in-DOM Vue templates under omniquery/www.
+"""Structural guard for the app's page, frontend/index.html, which the build copies to omniquery/www.
 
-These templates are parsed by the BROWSER's native HTML5 parser, so they must
+It is parsed by the BROWSER's native HTML5 parser, so it must
 be valid HTML. Two mistakes that an SFC tolerates collapse the whole page here:
   * self-closing a non-void element (<f-combobox ... />)
   * nesting an interactive control in a control (<button> inside <button>)
@@ -39,7 +39,7 @@ def check_html_file(file_path):
 
 
 def main():
-	root_directory = Path(__file__).resolve().parent.parent / "omniquery" / "www"
+	root_directory = Path(__file__).resolve().parent.parent / "frontend"
 	has_failures = False
 	for html_path in sorted(root_directory.glob("*.html")):
 		errors = check_html_file(html_path)
@@ -50,7 +50,7 @@ def main():
 				print(f"  {error}")
 	if has_failures:
 		sys.exit(1)
-	print("✓ Zero structural HTML5 errors found in omniquery/www/*.html")
+	print("✓ Zero structural HTML5 errors found in frontend/*.html")
 
 
 if __name__ == "__main__":

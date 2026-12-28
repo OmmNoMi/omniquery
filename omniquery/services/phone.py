@@ -1,7 +1,7 @@
 """A respondent's mobile number (#22).
 
 A question is a phone number only when its template sets field type Phone; nothing is guessed from
-its code or label, so a question like owns_smartphone stays a Yes/No. src/utils/phone.js holds the
+its code or label, so a question like owns_smartphone stays a Yes/No. frontend/src/utils/phone.js holds the
 same rule for the field app; keep the two in step.
 """
 
