@@ -61,6 +61,13 @@ describe("Enter on the full form", () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(ageField()));
   });
 
+  it("lands on a location question's button, which is what answers it", async () => {
+    const app = await openFullForm();
+    document.querySelector("#qc_q_age").innerHTML = "<button>Help</button><button data-answer-button>Capture GPS</button>";
+    app.goToNextQuestion(app.activeQuestions.value[0]);
+    await vi.waitFor(() => expect(document.activeElement.textContent).toBe("Capture GPS"));
+  });
+
   // A quick surveyor has gone on to another question before the move comes (100 ms): their next key
   // press must land where they are.
   it("leaves a surveyor who has already gone to another question where they are", async () => {

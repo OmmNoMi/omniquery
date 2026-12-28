@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { classTokens, elementClasses, getSourceFiles, namedImports, templateElements } from "./sourceFiles";
+import { elementClassNames, getSourceFiles, namedImports, templateElements } from "./sourceFiles";
 
 // frappe-ui TextInput puts its class prop on the wrapper <div>, not on the <input>. So border,
 // background, padding, height, rounding and text classes there draw a second box around frappe-ui's
@@ -20,7 +20,18 @@ export const TEXT_INPUT_STYLE_ALLOWLIST = {
 // layout classes, under any responsive prefix (sm:, md:), and how a number lines up in its cell
 const LAYOUT = /^(?:(?:sm|md|lg|xl|2xl):)*(?:(?:min-|max-)?w-.+|-?m[trblxyse]?-.+|flex-.+|grow(?:-0)?|shrink(?:-0)?|basis-.+|order-.+|col-.+|row-.+|self-.+|justify-self-.+|block|inline-block|hidden|flex|contents|\[&_input\]:text-(?:center|right))$/;
 
-export const styleClasses = (classText) => classTokens(classText).filter((t) => !LAYOUT.test(t));
+export const styleClasses = (names) => names.filter((t) => !LAYOUT.test(t));
+
+// QuestionField hands its `inputClass` prop to its TextInput, so that is read where a card gives it
+// and in the prop's own default: [{ line, classes }]
+export function styledInputClasses(source) {
+  const defaults = [...source.matchAll(/\binputClass:\s*\{[^}]*\bdefault:\s*(["'`])(.*?)\1/g)]
+    .map((m) => ({ line: source.slice(0, m.index).split("\n").length, classes: styleClasses(m[2].split(/\s+/).filter(Boolean)) }));
+  const given = templateElements(source)
+    .filter((node) => node.props.some((p) => (p.type === 6 ? p.name : p.arg?.content) === "inputClass"))
+    .map((node) => ({ line: node.loc.start.line, classes: styleClasses(elementClassNames(node)) }));
+  return [...given, ...defaults].filter((hit) => hit.classes.length);
+}
 
 // frappe-ui TextInputs in a .vue file whose class carries more than layout: [{ line, classes }]
 export function styledTextInputs(source) {
@@ -28,7 +39,7 @@ export function styledTextInputs(source) {
   if (!tags.length) return [];
   return templateElements(source)
     .filter((node) => tags.includes(node.tag))
-    .map((node) => ({ line: node.loc.start.line, classes: styleClasses(elementClasses(node)) }))
+    .map((node) => ({ line: node.loc.start.line, classes: styleClasses(elementClassNames(node)) }))
     .filter((hit) => hit.classes.length);
 }
 
@@ -73,6 +84,16 @@ describe("TextInput looks come from variant and size", () => {
       .filter(([file, hits]) => hits.length > (TEXT_INPUT_STYLE_ALLOWLIST[file] || 0))
       .map(([file, hits]) => `${file}: ${hits.length} > ${TEXT_INPUT_STYLE_ALLOWLIST[file] || 0}\n${hits.map((h) => `  line ${h.line}: ${h.classes.join(" ")}`).join("\n")}`);
     expect(over, `TextInputs styled through class (use variant and size):\n${over.join("\n")}`).toEqual([]);
+  });
+
+  it("adds only layout classes through a field's inputClass", () => {
+    const hits = files.flatMap((file) => styledInputClasses(fs.readFileSync(file, "utf8")).map((h) => `${rel(file)}:${h.line} ${h.classes.join(" ")}`));
+    expect(hits).toEqual([]);
+    expect(styledInputClasses(`<template><F :inputClass="n ? 'w-14' : 'w-full border'"/></template>`)).toEqual([{ line: 1, classes: ["border"] }]);
+    expect(styledInputClasses(`<template><F inputClass="px-4 w-full"/></template>`)).toEqual([{ line: 1, classes: ["px-4"] }]);
+    const prop = (value) => `<template><p/></template><script setup>defineProps({ inputClass: { type: String, default: "${value}" } });</script>`;
+    expect(styledInputClasses(prop("w-full border"))).toEqual([{ line: 1, classes: ["border"] }]);
+    expect(styledInputClasses(prop("w-full"))).toEqual([]);
   });
 
   it("keeps the allowlist exact, so a fixed file lowers its count", () => {

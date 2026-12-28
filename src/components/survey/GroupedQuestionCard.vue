@@ -46,7 +46,7 @@
         :key="q.question_code"
         :id="'qc_' + q.question_code"
         :data-subquestion-code="q.question_code"
-        @keydown="onRowKeydown($event, q)"
+        @keydown.capture="onRowKeydown($event, q)"
         class="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 transition border-l-4"
         :class="[
           focusedQuestionCode === q.question_code
@@ -81,90 +81,23 @@
           </p>
         </div>
 
-        <!-- Sub-Question Input Control -->
-        <div class="shrink-0 w-full sm:w-auto sm:max-w-full">
-          <!-- Choice Radio/Percent Pills (Clean wrap, ZERO horizontal scroll, Roving Tabindex: 1 tab stop per row) -->
-          <!-- a dependent question (Block under District) says what it waits on -->
-          <p v-if="isChoiceQuestion(q) && choicesWait(q)" data-choices-wait class="py-1 text-xs text-ink-gray-6">
-            {{ choicesWait(q) }}
-          </p>
-          <div
-            v-else-if="isChoiceQuestion(q)"
-            role="radiogroup"
-            :aria-labelledby="'sub_label_' + q.question_code"
-            v-bind="choiceGroupState({ required: q.is_mandatory, errorId: validationErrors[q.question_code] ? 'sub_err_' + q.question_code : undefined })"
-            class="flex flex-wrap items-center gap-1.5 py-1"
-          >
-            <Button
-              v-for="(opt, optIdx) in getQuestionOptions(q)"
-              :key="opt.value"
-              :ref="(el) => setOptionRef(q.question_code, optIdx, el)"
-              v-bind="choiceButtonProps(responses[q.question_code] === opt.value)"
-              size="md"
-              role="radio"
-              :aria-checked="responses[q.question_code] === opt.value"
-              :tabindex="getChoiceTabindex(q, opt.value, optIdx)"
-              @keydown="onChoiceKeydown($event, q, optIdx, getQuestionOptions(q))"
-              @click="onUpdateValue(q.question_code, opt.value)"
-            >
-              {{ getOptionLabel(opt) }}
-            </Button>
-          </div>
-
-          <!-- Numeric Stepper / Input: the box is the row's one Tab stop, as in a matrix cell -->
-          <div
-            v-else-if="isNumericQuestion(q)"
-            class="flex items-center gap-1.5 justify-end"
-          >
-            <Button
-              variant="outline"
-              size="md"
-              :icon="Minus"
-              :label="`${__('Decrease')}: ${getCleanSubLabel(q)}`"
-              tabindex="-1"
-              @click="stepNumber(q.question_code, -1)"
-            />
-            <TextInput
-              type="number"
-              :aria-labelledby="'sub_label_' + q.question_code"
-              :aria-invalid="Boolean(validationErrors[q.question_code])"
-              :aria-errormessage="validationErrors[q.question_code] ? 'sub_err_' + q.question_code : undefined"
-              :modelValue="responses[q.question_code]"
-              @update:modelValue="(val) => setValue(q.question_code, val)"
-              enterkeyhint="next"
-              :placeholder="__('0')"
-              size="md"
-              variant="outline"
-              class="w-20 sm:w-24 [&_input]:text-center"
-            />
-            <Button
-              variant="outline"
-              size="md"
-              :icon="Plus"
-              :label="`${__('Increase')}: ${getCleanSubLabel(q)}`"
-              tabindex="-1"
-              @click="stepNumber(q.question_code, 1)"
-            />
-          </div>
-
-          <!-- Default Text Box; a Phone question brings up the phone keypad (#22) -->
-          <div v-else>
-            <TextInput
-              :type="isPhoneQuestion(q) ? 'tel' : isDateQuestion(q) ? 'date' : 'text'"
-              v-bind="dateLimits(q)"
-              :inputmode="isPhoneQuestion(q) ? 'tel' : undefined"
-              :aria-labelledby="'sub_label_' + q.question_code"
-              :aria-invalid="Boolean(validationErrors[q.question_code])"
-              :aria-errormessage="validationErrors[q.question_code] ? 'sub_err_' + q.question_code : undefined"
-              :modelValue="responses[q.question_code]"
-              @update:modelValue="(val) => setValue(q.question_code, val)"
-              enterkeyhint="next"
-              :placeholder="isPhoneQuestion(q) ? __('Enter 10-digit mobile number') : __('Enter value')"
-              size="md"
-              variant="outline"
-              class="w-full sm:w-44"
-            />
-          </div>
+        <div class="shrink-0 w-full sm:w-auto sm:max-w-full" :class="controls[q.question_code].kind === 'number' && 'flex justify-end'">
+          <QuestionField
+            compact
+            :control="controls[q.question_code]"
+            :question="q"
+            :modelValue="responses[q.question_code]"
+            :label="getCleanSubLabel(q)"
+            :labelledby="'sub_label_' + q.question_code"
+            :errorId="validationErrors[q.question_code] ? 'sub_err_' + q.question_code : undefined"
+            :inputClass="controls[q.question_code].kind === 'number' ? 'w-20 sm:w-24' : 'w-full sm:w-44'"
+            :parentValue="parentAnswer(q, responses)"
+            :dependsOn="dependsOnQuestion(q, questionsByCode)"
+            v-bind="locationProps(q.question_code)"
+            @update:modelValue="$emit('update-response', { code: q.question_code, value: $event })"
+            @answered="$emit('answered', { code: q.question_code, value: $event })"
+            @capture-gps="$emit('capture-gps', q.question_code)"
+          />
         </div>
       </div>
     </div>
@@ -194,20 +127,17 @@
 
 <script setup>
 import { computed, ref, useTemplateRef } from "vue";
-import { unrefElement, useElementSize } from "@vueuse/core";
-import { Badge, Button, TextInput } from "frappe-ui";
-import { Check, Ban, Minus, Plus } from "lucide-vue-next";
-import { choiceButtonProps } from "../../utils/choiceButton";
+import { useElementSize } from "@vueuse/core";
+import { Badge } from "frappe-ui";
+import { Check, Ban } from "lucide-vue-next";
+import QuestionField from "./QuestionField.vue";
 import { pillProps } from "../../utils/pill";
 import { questionCardClass } from "../../utils/questionCard";
 import { useTranslation } from "../../composables/useTranslation";
 import { useRevealInPage } from "../../composables/useRevealInPage";
-import { choiceOptions, choicesWaitMessage, dependsOnQuestion, hasOptions, parentAnswer } from "../../utils/cascadingOptions";
-import { choiceGroupState } from "../../utils/choiceGroup";
+import { dependsOnQuestion, parentAnswer } from "../../utils/cascadingOptions";
 import { isAnswered } from "../../utils/responsePayload";
-import { stepOfKey } from "../../utils/numberStep";
-import { isPhoneQuestion } from "../../utils/phone";
-import { dateLimits, isDateQuestion } from "../../utils/dateRules";
+import { questionControl } from "../../utils/questionControl";
 import { errorText } from "../../utils/requiredMessage";
 import { splitQuestionNumber } from "../../utils/questionLayout";
 
@@ -233,10 +163,15 @@ const props = defineProps({
     type: Map,
     default: () => new Map(),
   },
+  // a location row's { gpsAlert, gpsLocating }, by its code
+  locationProps: {
+    type: Function,
+    default: () => ({}),
+  },
 });
 
-const emit = defineEmits(["update-response", "answered", "next"]);
-const { __, getOptionLabel, getQuestionLabel } = useTranslation();
+const emit = defineEmits(["update-response", "answered", "next", "capture-gps"]);
+const { __, getQuestionLabel } = useTranslation();
 
 const answeredCount = computed(() => props.group.questions.filter((q) => isAnswered(props.responses[q.question_code])).length);
 const isGroupCompleted = computed(() => props.group.questions.every((q) => isAnswered(props.responses[q.question_code])));
@@ -262,8 +197,7 @@ function getSubLetter(q) {
 
 // a sub-question's error; an empty required one says what to do, as a single card does (#23)
 function subError(q) {
-  const action = isPhoneQuestion(q) ? "phone" : isChoiceQuestion(q) ? "choose" : "enter";
-  return errorText(__, props.validationErrors[q.question_code], action, getCleanSubLabel(q));
+  return errorText(__, props.validationErrors[q.question_code], controls.value[q.question_code].action, getCleanSubLabel(q));
 }
 
 // a sub-question's label in the surveyor's language, without its letter, which the badge shows
@@ -271,118 +205,32 @@ function getCleanSubLabel(q) {
   return splitQuestionNumber(getQuestionLabel(q)).text;
 }
 
-function isNumericQuestion(q) {
-  const type = (q.field_type || "").toLowerCase();
-  return type === "integer" || type === "int" || type === "float" || type === "number";
-}
-
-function isChoiceQuestion(q) {
-  const type = (q.field_type || "").toLowerCase();
-  return (type.includes("choice") || type.includes("radio") || type.includes("select")) && hasOptions(q.options);
-}
-
-// a dependent question (Block under District) offers only the parent answer's choices (#24)
-function getQuestionOptions(q) {
-  return choiceOptions(q, parentAnswer(q, props.responses));
-}
-
-// what a dependent question with nothing to offer says in place of its choices, "" when it has some
-function choicesWait(q) {
-  const parent = dependsOnQuestion(q, props.questionsByCode);
-  return choicesWaitMessage({ __, getQuestionLabel, getOptionLabel }, q, parentAnswer(q, props.responses), parent);
-}
-
-// frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
-const optionRefsMap = ref({});
-const optionButton = (qCode, idx) => unrefElement(optionRefsMap.value[qCode]?.[idx]);
-
-function setOptionRef(qCode, optIdx, el) {
-  if (!optionRefsMap.value[qCode]) {
-    optionRefsMap.value[qCode] = [];
-  }
-  if (el) {
-    optionRefsMap.value[qCode][optIdx] = el;
-  }
-}
-
-function getChoiceTabindex(q, optValue, optIdx) {
-  const currentVal = props.responses[q.question_code];
-  const options = getQuestionOptions(q);
-  const selectedIdx = options.findIndex((o) => o.value === currentVal);
-  if (selectedIdx === -1) {
-    return optIdx === 0 ? 0 : -1;
-  }
-  return optIdx === selectedIdx ? 0 : -1;
-}
-
-function onChoiceKeydown(e, q, optIdx, options) {
-  if (e.key === "ArrowRight") {
-    e.preventDefault();
-    e.stopPropagation();
-    const nextIdx = (optIdx + 1) % options.length;
-    const nextOpt = options[nextIdx];
-    optionButton(q.question_code, nextIdx)?.focus({ preventScroll: true });
-    setValue(q.question_code, nextOpt.value);
-  } else if (e.key === "ArrowLeft") {
-    e.preventDefault();
-    e.stopPropagation();
-    const prevIdx = (optIdx - 1 + options.length) % options.length;
-    const prevOpt = options[prevIdx];
-    optionButton(q.question_code, prevIdx)?.focus({ preventScroll: true });
-    setValue(q.question_code, prevOpt.value);
-  } else if (e.key === " ") {
-    e.preventDefault();
-    e.stopPropagation();
-    onUpdateValue(q.question_code, options[optIdx].value);
-  }
-}
+const controls = computed(() => Object.fromEntries(props.group.questions.map((q) => [q.question_code, questionControl(q)])));
 
 // Up and Down move between the rows, whatever each row asks for, and Enter moves on: to the next row,
-// then the next question (goToNextQuestion). A number box would otherwise change its number on Up/Down;
-// Left and Right do that, as its − and + do.
+// then the next question (goToNextQuestion). Taken on the way in (capture), before the row's control
+// acts on the key itself. A long answer needs all three for its own lines, and Enter presses the
+// location button.
 function onRowKeydown(e, q) {
-  if (["ArrowDown", "ArrowUp"].includes(e.key)) {
-    e.preventDefault();
-    e.stopPropagation();
-    moveToRow(props.group.questions.indexOf(q), e.key === "ArrowDown" ? 1 : -1);
-  } else if (e.key === "Enter") {
-    e.preventDefault();
-    e.stopPropagation();
-    emit("next", q);
-  } else if (isNumericQuestion(q) && stepOfKey(e)) {
-    e.preventDefault();
-    e.stopPropagation();
-    stepNumber(q.question_code, stepOfKey(e));
-  }
+  const { kind } = controls.value[q.question_code];
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (kind === "longtext" || (!step && (e.key !== "Enter" || kind === "location"))) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (step) moveToRow(props.group.questions.indexOf(q), step);
+  else emit("next", q);
 }
 
 // to the row's one Tab stop, past a row that has none yet (a Block still waiting on its District)
 function moveToRow(from, step) {
   for (let i = from + step; props.group.questions[i]; i += step) {
     const row = document.getElementById("qc_" + props.group.questions[i].question_code);
-    const control = row?.querySelector("input, [role=radio][tabindex='0']");
+    const control = row?.querySelector("input, textarea, [role=slider], button:not([tabindex='-1'])");
     if (!control) continue;
     control.focus({ preventScroll: true });
     revealInPage(control);
     return;
   }
-}
-
-// Typing, stepping and arrowing through choices only set the answer: "answered" moves the surveyor on,
-// which after the first digit of 12 would put the 2 in the next row
-function setValue(code, val) {
-  emit("update-response", { code, value: val });
-}
-
-function onUpdateValue(code, val) {
-  setValue(code, val);
-  emit("answered", { code, value: val });
-}
-
-function stepNumber(code, delta) {
-  const current = Number(props.responses[code]) || 0;
-  const nextVal = Math.max(0, current + delta);
-  setValue(code, nextVal);
 }
 
 const cardRef = ref(null);

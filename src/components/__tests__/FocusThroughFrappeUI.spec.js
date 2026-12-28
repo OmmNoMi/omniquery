@@ -406,7 +406,9 @@ describe("focus reaches the element frappe-ui exposes", () => {
       expect(wrapper.emitted("update-response")).toBeUndefined();
       control("q_cow").focus();
       press(" ");
-      expect(wrapper.emitted("answered")).toEqual([[{ code: "q_cow", value: "Yes" }]]);
+      // only picks it, as on a card of its own: Enter is what moves on
+      expect(wrapper.emitted("update-response")).toEqual([[{ code: "q_cow", value: "Yes" }]]);
+      expect(wrapper.emitted("answered")).toBeUndefined();
     });
 
     it("stays in the row while a number is typed or stepped", async () => {

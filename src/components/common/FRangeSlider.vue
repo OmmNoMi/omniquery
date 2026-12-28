@@ -3,7 +3,7 @@
     <!-- Selected Value Hero Badge -->
     <!-- unanswered (#21): grey, and no value until the surveyor picks one; 0 is an answer -->
     <div
-      class="flex items-center justify-between border-2 rounded-8 px-5 py-3.5"
+      class="flex items-center justify-between gap-4 border-2 rounded-8 px-5 py-3.5"
       :class="answered
         ? 'tint-green'
         : 'inset-box'"
@@ -67,14 +67,14 @@
       </div>
     </div>
 
-    <!-- 2. Button Values (Tap Pills Only - Zero Slider Bar!) -->
+    <!-- 2. Button Values (Tap Pills Only - Zero Slider Bar!): a second line rather than buttons too narrow to read -->
     <div
       v-else
       role="radiogroup"
       :aria-label="ariaLabel || __('Range value')"
       :aria-describedby="ariaDescribedby"
       :aria-required="ariaRequired"
-      class="grid grid-flow-col auto-cols-fr gap-1.5 sm:gap-2 pt-1"
+      class="grid grid-cols-[repeat(auto-fit,minmax(2.75rem,1fr))] gap-1.5 sm:gap-2 pt-1"
     >
       <Button
         v-for="val in steps"

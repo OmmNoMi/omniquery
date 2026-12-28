@@ -68,8 +68,14 @@ cost real time to learn. Add to it when you learn something new.
   section, not the survey (#155). A rule lives in the row's `validation_rules` beside min/max
   (`compare_to`, `operator`, `message`, `message_hi`); `src/utils/answerComparison.js` is the one
   place the device reads it, and `omniquery/services/answer_comparisons.py` refuses on submit what
-  the device could not check. Keep the two in step on what counts as a number: QuestionCard's
-  `NUMBER_TYPES` and control variants against `NUMBER_FIELD_TYPES` / `NUMBER_CONTROL_VARIANTS` (#159).
+  the device could not check. Keep the two in step on what counts as a number: `NUMBER_TYPES` and
+  the control variants in `src/utils/questionControl.js` against `NUMBER_FIELD_TYPES` / `NUMBER_CONTROL_VARIANTS` (#159).
+- One field draws every answer. `questionControl(question)` in `src/utils/questionControl.js` decides
+  the kind (money, number, choice, date and so on) and its settings, and `QuestionField.vue` draws it:
+  on a card, or `compact` in a group's row and a matrix cell. A new question type is a kind there and
+  its control in QuestionField, never a branch in a card. A card keeps what surrounds the field: the
+  label, the error, and the keys that move between rows. `QuestionField.spec.js` runs every type on a
+  card and in a group, so add a new type to its `TYPES`.
 - A Date question's Validation Rules (JSON) take `{"default": "today", "max": "today"}`; `min` and
   `max` are "today" or a `YYYY-MM-DD` date. `src/utils/dateRules.js` is the one place the device
   reads them, and `date_rule_problem` in `answer_comparisons.py` refuses other values on submit.

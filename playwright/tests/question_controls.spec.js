@@ -30,6 +30,14 @@ test.beforeAll(async ({ playwright, baseURL, storageState }) => {
           { section_code: "SEC_1", question_code: "q9", label_en: "Main activities", field_type: "Multiple Choice (Checkbox)", control_variant: "Combobox", options_json: ACTIVITIES },
           { section_code: "SEC_1", question_code: "q10", label_en: "Market", field_type: "Single Choice (Dropdown)", control_variant: "Combobox", options_json: ACTIVITIES },
           { section_code: "SEC_1", question_code: "q11", label_en: "Notes", field_type: "Text" },
+          ...[
+            ["q12a", "Q12a. Shop rent", "Currency (INR)"],
+            ["q12b", "Q12b. Workers", "Integer"],
+            ["q12c", "Q12c. Sells to", "Multiple Choice (Checkbox)", { options_json: ACTIVITIES }],
+            ["q12d", "Q12d. Shop location", "GPS Location"],
+            ["q12e", "Q12e. Opens at", "Time"],
+            ["q12f", "Q12f. Months open", "Range (Slider)"],
+          ].map(([question_code, label_en, field_type, extra]) => ({ section_code: "SEC_1", question_code, label_en, field_type, group_code: "ui_shop", group_title: "The shop", ...extra })),
         ],
       },
     ),
@@ -155,3 +163,48 @@ test("a dropdown list by keyboard alone: Space ticks, Enter moves to the next qu
   await expect(market).toBeFocused();
   await expect(list).toContainText("+3");
 });
+
+for (const [width, height] of [[375, 740], [1280, 800]]) {
+  test(`a group's rows have the controls the same questions have on their own, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => localStorage.setItem("omniquery_lang", "en"));
+    await startSurvey(page, PROJECT_NAME);
+    const rent = page.locator("#qc_q12a input");
+    await expect(page.locator("#qc_q12a").getByText("₹")).toBeVisible();
+    await rent.click();
+    await page.keyboard.type("2500");
+    // the digits do not run under the sign
+    const sign = await page.locator("#qc_q12a").getByText("₹").boundingBox();
+    const pad = await rent.evaluate((el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft));
+    expect(pad).toBeGreaterThanOrEqual(sign.x + sign.width);
+
+    await page.keyboard.press("Enter");
+    const workers = page.locator("#qc_q12b input");
+    await expect(workers).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(workers).toHaveValue("1");
+    await page.keyboard.press("Enter");
+
+    const buyers = page.locator("#qc_q12c").getByRole("checkbox");
+    await expect(buyers.first()).toBeFocused();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Space");
+    await expect(page.locator("#qc_q12c [role=checkbox][aria-checked=true]")).toHaveText(["Grocery", "Flour mill"]);
+    await page.keyboard.press("Enter");
+
+    const capture = page.locator("#qc_q12d").getByRole("button", { name: "Capture GPS" });
+    await expect(capture).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#qc_q12d").getByRole("status")).toContainText("26.9124, 75.7873");
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator("#qc_q12e input[type=time]")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    const months = page.locator("#qc_q12f").getByRole("radio");
+    await expect(months.first()).toBeFocused();
+    const narrow = await months.evaluateAll((all) => all.filter((el) => el.getBoundingClientRect().width < 44 || [...el.querySelectorAll("*")].some((part) => part.scrollWidth > part.clientWidth + 1 && getComputedStyle(part).display !== "inline")).map((el) => el.textContent.trim()));
+    expect(narrow, "every number can be read and tapped").toEqual([]);
+    await expect(rent).toHaveValue("2500");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), "nothing runs off the side").toBeLessThanOrEqual(0);
+  });
+}

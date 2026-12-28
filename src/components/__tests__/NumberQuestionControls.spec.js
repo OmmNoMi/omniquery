@@ -23,11 +23,10 @@ describe("a number question takes a number (#159)", () => {
     expect(input.attributes("step")).toBe("any");
   });
 
-  it("a Currency (INR) is the currency input, or a number input when its label reads as an age", () => {
+  it("a Currency (INR) is the currency input, whatever its label", () => {
     expect(card("Currency (INR)").findComponent(FCurrencyInput).exists()).toBe(true);
-    const wages = card("Currency (INR)", { label_en: "Monthly wages" });
-    expect(wages.findComponent(FCurrencyInput).exists()).toBe(false);
-    expect(wages.find("input").attributes("type")).toBe("number");
+    // "wages" once read as an age, and the question lost its ₹
+    expect(card("Currency (INR)", { label_en: "Monthly wages" }).findComponent(FCurrencyInput).exists()).toBe(true);
   });
 
   it("a Range (Slider) is the slider and a Rating (1-5) is the stars", () => {

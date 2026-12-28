@@ -115,86 +115,17 @@
               :data-cell-area="`${rIdx}_${cIdx}`"
               class="py-2 px-3 align-middle"
             >
-              <!-- Number input / Stepper -->
-              <div v-if="col.type === 'number'" class="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="md"
-                  :icon="Minus"
-                  :label="`${__('Decrease')}: ${cellLabel(row, col)}`"
-                  tabindex="-1"
-                  @click="stepCellValue(row.id, col.key, -1)"
-                />
-                <TextInput
-                  :data-cell="`${rIdx}_${cIdx}`"
-                  :aria-label="cellLabel(row, col)"
-                  type="number"
-                  :modelValue="getCellValue(row.id, col.key)"
-                  @update:modelValue="(val) => updateCellValue(row.id, col.key, val)"
-                  @keydown="onCellKeydown($event, rIdx, cIdx)"
-                  enterkeyhint="next"
-                  :placeholder="col.placeholder || '0'"
-                  size="md"
-                  variant="outline"
-                  class="w-16 sm:w-20 [&_input]:text-center"
-                />
-                <Button
-                  variant="outline"
-                  size="md"
-                  :icon="Plus"
-                  :label="`${__('Increase')}: ${cellLabel(row, col)}`"
-                  tabindex="-1"
-                  @click="stepCellValue(row.id, col.key, 1)"
-                />
-              </div>
-
-              <!-- Currency input -->
-              <div v-else-if="col.type === 'currency'" class="w-full">
-                <TextInput
-                  :data-cell="`${rIdx}_${cIdx}`"
-                  :aria-label="cellLabel(row, col)"
-                  type="number"
-                  :modelValue="getCellValue(row.id, col.key)"
-                  @update:modelValue="(val) => updateCellValue(row.id, col.key, val)"
-                  @keydown="onCellKeydown($event, rIdx, cIdx)"
-                  enterkeyhint="next"
-                  :placeholder="col.placeholder || '0'"
-                  size="md"
-                  variant="outline"
-                  class="w-full [&_input]:text-right"
-                >
-                  <template #prefix><span class="text-ink-gray-6" aria-hidden="true">₹</span></template>
-                </TextInput>
-              </div>
-
-              <!-- Select Dropdown -->
-              <Select
-                v-else-if="col.type === 'select'"
-                :data-cell="`${rIdx}_${cIdx}`"
-                :aria-label="cellLabel(row, col)"
+              <QuestionField
+                compact
+                :control="columnControl(col)"
                 :options="cellOptions(col)"
                 :modelValue="getCellValue(row.id, col.key)"
-                @update:modelValue="(val) => chooseCellValue(row.id, col.key, val)"
-                @keydown="onCellKeydown($event, rIdx, cIdx)"
-                :placeholder="__('-- Select --')"
-                variant="outline"
-                class="w-full"
-              />
-
-              <!-- Standard Text Input -->
-              <TextInput
-                v-else
+                :label="cellLabel(row, col)"
+                :placeholder="col.placeholder"
+                :inputClass="col.type === 'number' ? 'w-16 sm:w-20' : 'w-full'"
                 :data-cell="`${rIdx}_${cIdx}`"
-                :aria-label="cellLabel(row, col)"
-                type="text"
-                :modelValue="getCellValue(row.id, col.key)"
-                @update:modelValue="(val) => updateCellValue(row.id, col.key, val)"
+                @update:modelValue="setCellValue(row.id, col, $event)"
                 @keydown="onCellKeydown($event, rIdx, cIdx)"
-                enterkeyhint="next"
-                :placeholder="col.placeholder || __('Enter text')"
-                size="md"
-                variant="outline"
-                class="w-full"
               />
             </td>
           </tr>
@@ -250,86 +181,17 @@
               {{ col.label }}
             </label>
 
-            <!-- Number input / Stepper -->
-            <div v-if="col.type === 'number'" class="flex items-center gap-1 shrink-0">
-              <Button
-                variant="outline"
-                size="md"
-                :icon="Minus"
-                :label="`${__('Decrease')}: ${cellLabel(row, col)}`"
-                tabindex="-1"
-                @click="stepCellValue(row.id, col.key, -1)"
-              />
-              <TextInput
-                :data-cell="`${rIdx}_${cIdx}`"
-                :aria-label="cellLabel(row, col)"
-                type="number"
-                :modelValue="getCellValue(row.id, col.key)"
-                @update:modelValue="(val) => updateCellValue(row.id, col.key, val)"
-                @keydown="onCellKeydown($event, rIdx, cIdx)"
-                enterkeyhint="next"
-                :placeholder="col.placeholder || '0'"
-                size="md"
-                variant="outline"
-                class="w-14 [&_input]:text-center"
-              />
-              <Button
-                variant="outline"
-                size="md"
-                :icon="Plus"
-                :label="`${__('Increase')}: ${cellLabel(row, col)}`"
-                tabindex="-1"
-                @click="stepCellValue(row.id, col.key, 1)"
-              />
-            </div>
-
-            <!-- Currency input -->
-            <div v-else-if="col.type === 'currency'" class="w-32 shrink-0">
-              <TextInput
-                :data-cell="`${rIdx}_${cIdx}`"
-                :aria-label="cellLabel(row, col)"
-                type="number"
-                :modelValue="getCellValue(row.id, col.key)"
-                @update:modelValue="(val) => updateCellValue(row.id, col.key, val)"
-                @keydown="onCellKeydown($event, rIdx, cIdx)"
-                enterkeyhint="next"
-                :placeholder="col.placeholder || '0'"
-                size="md"
-                variant="outline"
-                class="w-full [&_input]:text-right"
-              >
-                <template #prefix><span class="text-ink-gray-6" aria-hidden="true">₹</span></template>
-              </TextInput>
-            </div>
-
-            <!-- Select Dropdown -->
-            <Select
-              v-else-if="col.type === 'select'"
-              :data-cell="`${rIdx}_${cIdx}`"
-              :aria-label="cellLabel(row, col)"
+            <QuestionField
+              compact
+              :control="columnControl(col)"
               :options="cellOptions(col)"
               :modelValue="getCellValue(row.id, col.key)"
-              @update:modelValue="(val) => chooseCellValue(row.id, col.key, val)"
-              @keydown="onCellKeydown($event, rIdx, cIdx)"
-              :placeholder="__('-- Select --')"
-              variant="outline"
-              class="w-36 shrink-0"
-            />
-
-            <!-- Standard Text Input -->
-            <TextInput
-              v-else
+              :label="cellLabel(row, col)"
+              :placeholder="col.placeholder"
+              :inputClass="col.type === 'number' ? 'w-14' : 'w-36 shrink-0'"
               :data-cell="`${rIdx}_${cIdx}`"
-              :aria-label="cellLabel(row, col)"
-              type="text"
-              :modelValue="getCellValue(row.id, col.key)"
-              @update:modelValue="(val) => updateCellValue(row.id, col.key, val)"
+              @update:modelValue="setCellValue(row.id, col, $event)"
               @keydown="onCellKeydown($event, rIdx, cIdx)"
-              enterkeyhint="next"
-              :placeholder="col.placeholder || __('Enter text')"
-              size="md"
-              variant="outline"
-              class="w-36 shrink-0"
             />
           </div>
         </div>
@@ -379,8 +241,8 @@
 
 <script setup>
 import { computed, ref, reactive, watch, nextTick, useTemplateRef } from "vue";
-import { Badge, Button, TextInput, Select } from "frappe-ui";
-import { Check, Ban, Minus, Plus } from "lucide-vue-next";
+import { Badge, Button } from "frappe-ui";
+import { Check, Ban, Plus } from "lucide-vue-next";
 import { choiceButtonProps } from "../../utils/choiceButton";
 import { pillProps } from "../../utils/pill";
 import { questionCardClass } from "../../utils/questionCard";
@@ -392,7 +254,8 @@ import { splitQuestionNumber } from "../../utils/questionLayout";
 import { matrixCellKey, matrixLayout } from "../../utils/matrixLayout";
 import { useElementSize } from "@vueuse/core";
 import { isAnswered } from "../../utils/responsePayload";
-import { stepOfKey } from "../../utils/numberStep";
+import { columnControl } from "../../utils/questionControl";
+import QuestionField from "./QuestionField.vue";
 
 const props = defineProps({
   question: {
@@ -557,12 +420,6 @@ function updateCellValue(rowId, colKey, value) {
   emitData();
 }
 
-function stepCellValue(rowId, colKey, delta) {
-  const current = Number(getCellValue(rowId, colKey)) || 0;
-  const next = Math.max(0, current + delta);
-  updateCellValue(rowId, colKey, next);
-}
-
 // Typing never emits "answered": it fired on every keystroke once the grid counted as complete
 // (isCompleted, one filled row) and moved the surveyor on mid-typing (#170). A typed grid moves on
 // from Enter on its last cell (onCellKeydown) or Next.
@@ -572,9 +429,9 @@ function emitData() {
 
 // A choice picked in a cell is a tap that completes an answer when it fills the grid's last empty
 // cell, so a grid of choices moves on as a choice question does. A phone's select has no Enter key.
-function chooseCellValue(rowId, colKey, value) {
-  updateCellValue(rowId, colKey, value);
-  if (everyCellFilled()) emit("answered", { code: props.question.question_code, value: { ...internalData } });
+function setCellValue(rowId, col, value) {
+  updateCellValue(rowId, col.key, value);
+  if (col.type === "select" && everyCellFilled()) emit("answered", { code: props.question.question_code, value: { ...internalData } });
 }
 
 function everyCellFilled() {
@@ -646,9 +503,6 @@ function onCellKeydown(e, rIdx, cIdx) {
       }
       moveTo(nextR, nextC);
     }
-  } else if (matrixColumns.value[cIdx].type === "number" && stepOfKey(e)) {
-    e.preventDefault();
-    stepCellValue(matrixRows.value[rIdx].id, matrixColumns.value[cIdx].key, stepOfKey(e));
   }
 }
 

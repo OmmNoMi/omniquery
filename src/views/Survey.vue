@@ -28,6 +28,8 @@
           :validationErrors="s.validationErrors"
           :questionsByCode="s.questionsByCode"
           :notApplicable="item.questions && item.questions.every(q => !s.isQuestionVisible(q))"
+          :locationProps="s.locationProps"
+          @capture-gps="s.captureLocation($event)"
           @update-response="({ code, value }) => s.setResponse(code, value)"
           @answered="s.onQuestionAnswered($event)"
           @next="s.goToNextQuestion($event)"
