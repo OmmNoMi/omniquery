@@ -37,6 +37,23 @@ test.afterAll(async ({ playwright, baseURL, storageState }) => {
   await withApi({ playwright, baseURL, storageState }, (api) => removeSurvey(api, PROJECT_NAME, TEMPLATE_TITLE));
 });
 
+test("a section with no mandatory question says Completed only once it is answered", async ({ page }) => {
+  await startSurvey(page, PROJECT_NAME);
+  const badge = page.getByText("Completed", { exact: true });
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  await expect(page.locator("#section_heading")).toHaveText("People");
+  await expect(badge).toHaveCount(0);
+  await next.click();
+  await expect(page.locator("#section_heading")).toHaveText("Work");
+  await next.click();
+  await expect(page.locator("#section_heading")).toHaveText("Money");
+  await expect(badge).toHaveCount(0);
+  await page.locator("#qc_c1 input").fill("200");
+  await expect(badge).toBeVisible();
+  await page.locator("#qc_c1 input").fill("");
+  await expect(badge).toHaveCount(0);
+});
+
 for (const [width, height] of [[375, 740], [1280, 800]]) {
   test(`Enter on Next, then Back and Forward, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });

@@ -222,6 +222,40 @@ describe("useSurvey", () => {
     });
   });
 
+  describe("a section is complete", () => {
+    const complete = (questions, answers) => {
+      const survey = useSurvey();
+      const section = { section_code: "s1" };
+      survey.activeTemplate.value = {
+        template_name: "TMPL-COMPLETE",
+        sections: [section, { section_code: "s2" }],
+        questions: [...questions.map((q) => ({ section_code: "s1", ...q })), { section_code: "s2", question_code: "elsewhere", is_mandatory: 1 }],
+      };
+      survey.responses.value = answers;
+      return survey.isSectionComplete(section);
+    };
+    const name = { question_code: "name", is_mandatory: 1 };
+    const optional = [{ question_code: "children" }, { question_code: "remarks" }];
+    const ifLand = { question_code: "land_owner", conditional_logic: { depends_on: "children", equals: "9" } };
+
+    it("once its mandatory questions are answered, whatever is left of the optional ones", () => {
+      expect(complete([name, ...optional], { children: 2 })).toBe(false);
+      expect(complete([name, ...optional], { name: "Asha" })).toBe(true);
+    });
+
+    it("with no mandatory question, only when every question it asks is answered", () => {
+      expect(complete(optional, {}), "nothing answered").toBe(false);
+      expect(complete(optional, { children: 0 }), "one of two").toBe(false);
+      expect(complete(optional, { children: 0, remarks: "none" }), "a 0 is an answer").toBe(true);
+      expect(complete([...optional, ifLand], { children: 0, remarks: "none" }), "a hidden question is not asked").toBe(true);
+    });
+
+    it("never when it asks nothing", () => {
+      expect(complete([], {})).toBe(false);
+      expect(complete([ifLand], {})).toBe(false);
+    });
+  });
+
   // #22: a Phone question holds a 10-digit mobile number, checked when the surveyor moves on
   it("refuses a section whose phone number is not 10 digits, even when the question is optional", () => {
     const survey = useSurvey();

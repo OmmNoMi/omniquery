@@ -364,7 +364,8 @@ OmniQuery adopts a clean **Raven-style in-app membership architecture**: instead
 - [x] **Template form script did not load (27 Dec 2026).** A misplaced bracket was a syntax error, so the form had no Export or Manage Translations button. `test/guards/desk_scripts.test.js` now parses every Desk script.
 - [x] **Next ran off the screen on a phone (28 Dec 2026).** At 375px, Previous, "Auto advance" and Next were wider than the footer. The survey mode menu there is icon only on a phone, and `survey_sections.spec.js` checks that Next fits.
 - [ ] **59 mutation checks no longer find their code (counted 28 Dec 2026).** `scripts/run_mutation_tests.cjs` reports them as missing anchors, so those tests are not being proven. Point each at the code as it is now, or drop it.
-- [ ] **A section with nothing answered says "Completed" (seen 28 Dec 2026).** When no question in a section is mandatory, the badge is green from the start, beside 0% progress. Decide whether it should wait for the section to be visited or answered.
+- [x] **A section with nothing answered said "Completed" (28 Dec 2026).** With no mandatory question in it, the badge was green from the start. Such a section is now complete once every question it asks is answered; one with mandatory questions still goes by those.
+- [ ] **A table with every cell emptied again still counts as answered (seen 28 Dec 2026).** It is stored as an object of blank cells, which `isAnswered` takes for an answer, so a mandatory table can be passed and progress counts it. Check the server's side (`responseItems`, `sync_draft`) before changing it.
 
 ### Platform Maintenance (Frappe upgrades)
 - [x] `after_migrate` created the Desktop Icon before the Workspace Sidebar it links to. On ommnomi.net (2026-10-08) every site migrate failed with `LinkValidationError: Could not find Link To: OmniQuery`. Fixed in efbc6e5 with a regression test.

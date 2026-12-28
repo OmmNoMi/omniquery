@@ -511,14 +511,13 @@ export function useSurvey() {
   // another section, so it can say which question to answer first
   const questionsByCode = computed(() => byQuestionCode(activeTemplate.value && activeTemplate.value.questions));
 
+  // Its mandatory questions decide it. A section with none is complete once every question it asks is
+  // answered, so it doesn't say "Completed" before anyone has answered a thing.
   function isSectionComplete(section) {
-    if (!section || !activeTemplate.value) return false;
-    const questions = (activeTemplate.value.questions || []).filter(
-      (q) => q.section_code === section.section_code && isQuestionVisible(q)
-    );
-    return questions.every((q) => {
-      return !q.is_mandatory || isAnswered(responses.value[q.question_code]);
-    });
+    const asked = sectionQuestions(section).filter(isQuestionVisible);
+    const mandatory = asked.filter((q) => q.is_mandatory);
+    const needed = mandatory.length ? mandatory : asked;
+    return needed.length > 0 && needed.every((q) => isAnswered(responses.value[q.question_code]));
   }
 
   function evaluateFormula(expr, currentResponses) {
