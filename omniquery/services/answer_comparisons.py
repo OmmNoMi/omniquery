@@ -14,7 +14,7 @@ from frappe import _
 from frappe.utils import getdate
 
 COMPARISON_OPERATORS = ("lte", "gte", "eq")
-# what QuestionCard takes a number for: these field types, or a control it draws as a number
+# what questionControl.js takes a number for: these field types, or a control it draws as a number
 NUMBER_FIELD_TYPES = ("Integer", "Decimal", "Currency (INR)", "Range (Slider)", "Rating (1-5)")
 NUMBER_CONTROL_VARIANTS = ("currency", "range", "slider", "rating")
 

@@ -132,7 +132,7 @@ Survey inputs in OmniQuery are classified according to their mathematical dimens
 ```
 
 #### 1. 1D Inputs — Scalar / Single-Value Field
-- **Component**: `QuestionCard.vue`
+- **Component**: `QuestionCard.vue`, with `QuestionField.vue` as its control. The same field, compact, is used in the rows of a 2D card and the cells of a 3D or 4D one; `src/utils/questionControl.js` decides which control a question gets.
 - **Data Shape**: `responses[question_code] = scalar_value`
 - **Semantics**: Captures an atomic fact about the respondent or environment.
 - **Controls**: Standard text inputs, number fields, select dropdowns, search comboboxes, switches, ratings, range sliders, and single geolocation fixes.

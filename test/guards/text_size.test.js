@@ -18,9 +18,9 @@ export const SMALL_TEXT_ALLOWLIST = {
   "src/components/dashboard/ProjectHeaderCard.vue": 3,
   "src/components/dashboard/SurveyorDashboard.vue": 13,
   "src/components/header/CompactHeader.vue": 2,
-  "src/components/survey/GroupedQuestionCard.vue": 5,
-  "src/components/survey/MatrixQuestionCard.vue": 10,
-  "src/components/survey/QuestionCard.vue": 11,
+  "src/components/survey/GroupedQuestionCard.vue": 2,
+  "src/components/survey/MatrixQuestionCard.vue": 5,
+  "src/components/survey/QuestionCard.vue": 3,
   "src/views/Catalog.vue": 2,
   "src/views/Success.vue": 2,
 };

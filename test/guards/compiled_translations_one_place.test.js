@@ -29,7 +29,7 @@ describe("compiled translations are read in one place (#165)", () => {
   });
 
   it("every place that shows choiceOptions labels them with getOptionLabel", () => {
-    const users = sources().filter(({ text }) => namedImports(text, "../../utils/cascadingOptions").has("choiceOptions"));
+    const users = sources().filter(({ text }) => ["../../utils/cascadingOptions", "./cascadingOptions"].some((module) => namedImports(text, module).has("choiceOptions")));
     expect(users.length).toBeGreaterThan(0);
     expect(users.filter(({ text }) => !/\bgetOptionLabel\(/.test(text)).map(({ rel }) => rel)).toEqual([]);
   });
@@ -51,7 +51,7 @@ describe("compiled translations are read in one place (#165)", () => {
       // a sub-question's letter, taken from the authored label
       [path.join("src", "components", "survey", "GroupedQuestionCard.vue")]: 1,
       // the unit, money or a multi-select told from the authored wording
-      [path.join("src", "components", "survey", "QuestionCard.vue")]: 3,
+      [path.join("src", "utils", "questionControl.js")]: 3,
     };
     const over = sources()
       .map(({ rel, text }) => ({ rel, reads: [...text.matchAll(AUTHORED)].map((m) => `${rel}:${lineOf(text, m.index)} ${m[0]}`) }))

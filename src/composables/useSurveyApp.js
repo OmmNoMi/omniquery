@@ -435,11 +435,12 @@ export function useSurveyApp() {
   const reducedMotion = usePreferredReducedMotion();
   const revealInPage = useRevealInPage();
 
-  // the control a question card is answered with, or the one it says to start from (a matrix's years)
+  // the control a question card is answered with, or the one it says to start from (a matrix's
+  // years). A location is answered with a plain button, marked data-answer-button
   const answerControl = (card) =>
     card.querySelector("[data-card-entry]") ||
     card.querySelector("input[data-search-input]") ||
-    card.querySelector("input:not([type=hidden]):not([disabled]), select, textarea, button[role='radio'][aria-checked='true'], button[role='checkbox'][aria-checked='true'], button[role='radio'], button[role='checkbox'], [role='combobox'], [tabindex='0']");
+    card.querySelector("input:not([type=hidden]):not([disabled]), select, textarea, button[role='radio'][aria-checked='true'], button[role='checkbox'][aria-checked='true'], button[role='radio'], button[role='checkbox'], button[data-answer-button], [role='combobox'], [tabindex='0']");
 
   // fromCode: the card just answered, when moving on from one. A surveyor who has gone somewhere else
   // before the move comes stays there, or their next key press lands in another question.
