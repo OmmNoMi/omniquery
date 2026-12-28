@@ -43,8 +43,8 @@ class TestWorkspaceFixtures(FrappeTestCase):
 				self.assertTrue(bool(item.icon), f"Missing icon for sidebar link: {item.label}")
 
 	def test_desktop_icon_links_to_workspace_sidebar(self):
-		self.assertTrue(frappe.db.exists("Desktop Icon", "OmniQuery"))
-		icon = frappe.get_doc("Desktop Icon", "OmniQuery")
+		self.assertTrue(frappe.db.exists("Desktop Icon", "OmniQuery Office"))
+		icon = frappe.get_doc("Desktop Icon", "OmniQuery Office")
 		self.assertEqual(icon.link_type, "Workspace Sidebar")
 		self.assertEqual(icon.link_to, "OmniQuery")
 
@@ -60,11 +60,11 @@ class TestWorkspaceFixtures(FrappeTestCase):
 
 		# in developer mode, deleting and re-inserting a standard icon deletes and rewrites its shipped JSON file
 		with patch.dict(frappe.conf, {"developer_mode": 0}):
-			frappe.delete_doc("Desktop Icon", "OmniQuery", force=True, ignore_permissions=True)
+			frappe.delete_doc("Desktop Icon", "OmniQuery Office", force=True, ignore_permissions=True)
 			with patch.object(frappe.db, "exists", exists_without_archive):
 				install.after_migrate()
 
-		self.assertTrue(frappe.db.exists("Desktop Icon", "OmniQuery"))
+		self.assertTrue(frappe.db.exists("Desktop Icon", "OmniQuery Office"))
 
 	def test_manager_workspace_has_number_cards_and_review_shortcut(self):
 		# Issue #60: Workspace must have Number Cards ("Awaiting review", "Flagged", "Collected today")
