@@ -266,13 +266,62 @@ describe("FilledFormsModal (Disaster Recovery & Forensic Export Specs)", () => {
     wrapper.unmount();
   });
 
+  it("shows the questions and plain answers in View Answers, not their codes", async () => {
+    await db.templates.put({
+      template_name: "TMPL-DAIRY-001",
+      title: "Dairy Production Survey",
+      schema: {
+        sections: [{ section_code: "A" }],
+        questions: [
+          { question_code: "q_farmer_name", label: "Q1. Farmer", section_code: "A" },
+          { question_code: "q_apps", label: "Q2. Apps used", section_code: "A", options: ["Whatsapp", "Instagram"] },
+        ],
+      },
+    });
+    await db.responses.update("RESP-SYNCED-001", { responses: { q_apps: ["Whatsapp"], q_farmer_name: "Rajesh Kumar" } });
+    const wrapper = mount(FilledFormsModal, { props: { isOpen: true, isOnline: true }, attachTo: el });
+    await vi.waitFor(() => expect(document.body.textContent).toContain("All (4)"));
+
+    wrapper.vm.inspectResponse(wrapper.vm.filteredResponses.find((r) => r.response_uid === "RESP-SYNCED-001"));
+    const texts = (tag) => Array.from(document.body.querySelectorAll(tag)).map((n) => n.textContent.trim());
+    await vi.waitFor(() => expect(texts("dt")).toEqual(["Q1. Farmer", "Q2. Apps used"]));
+    expect(texts("dd")).toEqual(["Rajesh Kumar", "Whatsapp"]);
+
+    wrapper.unmount();
+    await db.templates.clear();
+  });
+
+  it("names each record by who was interviewed, and keeps its code in View Answers", async () => {
+    await db.responses.update("RESP-SYNCED-001", { responses: { respondent_name: "Rajesh Kumar", village_gp: "Rampur" } });
+    const wrapper = mount(FilledFormsModal, { props: { isOpen: true, isOnline: true }, attachTo: el });
+    await vi.waitFor(() => expect(document.body.textContent).toContain("All (4)"));
+
+    const text = document.body.textContent;
+    const codes = wrapper.vm.filteredResponses.map((r) => r.response_uid);
+    expect(codes).toHaveLength(4);
+    for (const code of codes) expect(text, "a code means nothing to a surveyor").not.toContain(code);
+    const headings = Array.from(document.body.querySelectorAll("h4")).map((h) => h.textContent.trim());
+    expect(headings).toContain("Rajesh Kumar - Rampur");
+    // with no name yet the survey is the heading, and is not written a second time
+    const draft = Array.from(document.body.querySelectorAll(".card")).find((c) => c.textContent.includes("Resume Draft"));
+    expect(draft.textContent.split(draft.querySelector("h4").textContent.trim())).toHaveLength(2);
+
+    wrapper.vm.inspectResponse(wrapper.vm.filteredResponses.find((r) => r.response_uid === "RESP-SYNCED-001"));
+    await vi.waitFor(() => expect(document.body.querySelector("code")?.textContent).toBe("RESP-SYNCED-001"));
+    expect(document.body.querySelector("h2").textContent.trim()).toBe("Rajesh Kumar - Rampur");
+
+    wrapper.unmount();
+  });
+
   it("copies a response code with a toast, and says so when the browser refuses (#31)", async () => {
     const success = vi.spyOn(toast, "success");
     const error = vi.spyOn(toast, "error");
     const wrapper = mount(FilledFormsModal, { props: { isOpen: true, isOnline: true }, attachTo: el });
+    await vi.waitFor(() => expect(document.body.textContent).toContain("All (4)"));
+    wrapper.vm.inspectResponse(wrapper.vm.filteredResponses.find((r) => r.response_uid === "RESP-SYNCED-001"));
     let codeBtn;
     await vi.waitFor(() => {
-      codeBtn = Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent.trim() === "RESP-SYNCED-001");
+      codeBtn = Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent.trim() === "Copy code");
       expect(codeBtn).toBeDefined();
     });
 
