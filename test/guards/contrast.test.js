@@ -13,11 +13,8 @@ const LIGHT_TEXT = /(?<![\w:-])((?:[\w-]+:)*)text-(?:slate|gray|zinc)-(200|300|4
 export const SHADE_400_ALLOWLIST = {
   "src/components/common/FCombobox.vue": 8,
   "src/components/common/FCurrencyInput.vue": 1,
-  "src/components/dashboard/FilledFormsModal.vue": 3,
-  "src/components/dashboard/ProjectHeaderCard.vue": 1,
   "src/components/survey/MatrixQuestionCard.vue": 2,
   "src/components/survey/QuestionCard.vue": 3,
-  "src/views/Catalog.vue": 2,
   "src/views/Success.vue": 1,
 };
 

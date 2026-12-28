@@ -19,6 +19,8 @@ export default [
       // a catch that means to ignore says why in a comment, which no-empty counts as a body
       "no-empty": ["error", { allowEmptyCatch: false }],
       "no-undef": "error",
+      // a name a template uses and nothing defines draws nothing, with only a console warning
+      "vue/no-undef-properties": "error",
       "no-restricted-imports": ["error", {
         paths: [{
           name: "@vueuse/core",

@@ -46,6 +46,15 @@
           <span class="text-[11px] font-mono font-black text-emerald-700 dark:text-emerald-300">{{ progressPercent }}%</span>
         </div>
 
+        <!-- Online is the normal state, so only offline is said. The status region is always there, or a
+             screen reader would not announce it; on a phone the words would crowd a survey's bar. -->
+        <div role="status">
+          <span v-if="!isOnline" class="app-bar-chip flex items-center gap-1 rounded-full px-2 py-1 text-xs-bold select-none">
+            <WifiOff class="w-3.5 h-3.5" aria-hidden="true" />
+            <span :class="showBack && 'sr-only sm:not-sr-only'">{{ __('Offline') }}</span>
+          </span>
+        </div>
+
         <!-- Pending WAL Queue Offline Badge Pill -->
         <Button
           v-if="!isGuest && pendingWALCount > 0"
@@ -124,33 +133,15 @@
           :title="__('Sign in with your OmniQuery surveyor or admin account')"
         />
 
-        <!-- User Avatar Icon with Live Green Dot (Logged-in surveyor only) -->
+        <!-- The avatar opens settings (logged-in surveyor only) -->
         <Button
           v-else
           variant="solid"
           :label="__('Settings & Configuration')"
-          ref="avatarRef"
-          class="relative !h-9 !w-9 !px-0 rounded-full font-black select-none active:scale-95"
+          class="!h-9 !w-9 !px-0 rounded-full font-black select-none active:scale-95"
           @click="showConfigModal = true"
         >
           <span>{{ userInitial }}</span>
-
-          <!-- Green Dot Indicator Positioned on the User Icon -->
-          <span
-            :class="[
-              'app-bar-dot',
-              isOnline ? 'bg-emerald-500' : 'bg-amber-400'
-            ]"
-            :title="isOnline ? 'Online' : 'Offline'"
-          />
-
-          <!-- Pending WAL Alert Badge -->
-          <span
-            v-if="pendingWALCount > 0"
-            class="absolute -top-1 -right-1 w-4 h-4 bg-amber-400 text-slate-950 text-[10px] font-black rounded-full flex items-center justify-center animate-pulse"
-          >
-            !
-          </span>
         </Button>
       </div>
     </div>
@@ -162,15 +153,14 @@
           <!-- Who is signed in, and the close button -->
           <div class="flex items-center justify-between gap-3 pb-3 border-b border-outline-gray-1">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="relative w-12 h-12 shrink-0 rounded-full bg-surface-gray-10 text-ink-base font-black flex items-center justify-center text-sm" aria-hidden="true">
+              <div class="w-12 h-12 shrink-0 rounded-full bg-surface-gray-10 text-ink-base font-black flex items-center justify-center text-sm" aria-hidden="true">
                 {{ userInitial }}
-                <span :class="['absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-outline-base', isOnline ? 'bg-emerald-500' : 'bg-amber-500']" />
               </div>
               <div class="min-w-0">
                 <DialogTitle as="h3" class="text-sm-bold text-ink-gray-9 leading-tight truncate">{{ userDisplayName }}</DialogTitle>
                 <p v-if="userEmail && userEmail !== userDisplayName" class="text-xs text-ink-gray-6 mt-0.5 truncate">{{ userEmail }}</p>
                 <DialogDescription as="p" class="text-xs-semibold text-ink-gray-6 mt-1">
-                  {{ isOnline ? __('Online') : __('Offline') }} · {{ roleLabel }}
+                  {{ roleLabel }}
                 </DialogDescription>
               </div>
             </div>
@@ -188,52 +178,25 @@
             </div>
           </div>
 
-          <!-- Responses waiting to upload -->
-          <div class="p-3.5 rounded-8 border border-outline-gray-1 bg-surface-gray-1 flex items-center justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-1.5 text-xs-bold text-ink-gray-8">
-                <Package class="w-4 h-4 text-ink-gray-5" aria-hidden="true" />
-                <span>{{ __('Waiting to upload') }}</span>
-              </div>
-              <p class="text-xs text-ink-gray-6 mt-0.5">{{ __('{0} pending responses', [pendingWALCount]) }}</p>
-            </div>
-            <Button variant="solid" :disabled="pendingWALCount === 0" @click="triggerSync">
-              <template #prefix><Zap class="w-3.5 h-3.5" aria-hidden="true" /></template>
-              {{ __('Sync Now') }}
-            </Button>
-          </div>
-
           <!-- Account: /me is a server page the service worker does not cache, so offline it would replace the app with an error -->
-          <div class="flex items-center justify-between gap-3 text-xs px-1">
-            <span class="text-ink-gray-6 font-medium">{{ __('Your account') }}</span>
+          <div class="flex items-center justify-end text-xs px-1">
             <a v-if="isOnline" href="/me" class="font-bold text-ink-gray-8 underline underline-offset-2 flex items-center gap-1 min-h-6 rounded-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3">
               <span>{{ __('My Account') }}</span>
               <span aria-hidden="true">↗</span>
             </a>
             <span v-else class="text-ink-gray-6">{{ __('My Account needs internet') }}</span>
           </div>
-
-          <!-- Manager review workspace -->
-          <div v-if="isManager" class="flex items-center justify-between gap-3 text-xs px-1">
-            <span class="text-ink-gray-6 font-medium">{{ __('OmniQuery Review Workspace') }}</span>
-            <a href="/desk/omniquery" class="font-bold text-ink-gray-8 underline underline-offset-2 flex items-center gap-1 min-h-6 rounded-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3">
-              <span>{{ __('Open Desk') }}</span>
-              <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-
-          <Button variant="subtle" size="lg" class="w-full" @click="showConfigModal = false">{{ __('Done') }}</Button>
         </div>
     </Dialog>
   </header>
 </template>
 
 <script setup>
-import { ref, computed, nextTick } from "vue";
+import { ref, computed } from "vue";
 import { unrefElement } from "@vueuse/core";
 import { Button, Dialog, TabButtons } from "frappe-ui";
 import { DialogDescription, DialogTitle } from "reka-ui";
-import { Zap, KeyRound, Globe, Languages, Palette, Sun, Moon, Monitor, LayoutGrid, ChevronDown, Package, X } from "lucide-vue-next";
+import { Zap, KeyRound, Globe, Languages, Palette, Sun, Moon, Monitor, LayoutGrid, ChevronDown, WifiOff, X } from "lucide-vue-next";
 import { barButtonProps } from "../../utils/brandButton";
 import { useTranslation } from "../../composables/useTranslation";
 import { useUserRoles } from "../../composables/useUserRoles";
@@ -256,7 +219,6 @@ const emit = defineEmits(["exit", "home", "open-wal", "cycle-text-size", "set-te
 const { __, currentLang, supportedLanguages, setLanguage } = useTranslation();
 
 const showConfigModal = ref(false);
-const avatarRef = ref(null);
 const micRef = ref(null);
 const { theme } = useTheme();
 
@@ -274,16 +236,6 @@ const roleLabel = computed(() => {
 
 function setTextScale(size) {
   emit("set-text-size", size);
-}
-
-// Sync Now opens the offline queue dialog in place of this one. Settings closes first, so it stops
-// trapping focus, and the avatar takes focus before the queue opens: the queue then records the
-// avatar, not the vanishing Sync Now button, as the place to return focus to (as SurveyModeMenu does).
-async function triggerSync() {
-  showConfigModal.value = false;
-  await nextTick();
-  unrefElement(avatarRef.value)?.focus();
-  emit("open-wal");
 }
 
 const activeChoiceMode = ref(

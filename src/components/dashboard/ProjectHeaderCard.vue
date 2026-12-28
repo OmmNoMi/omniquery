@@ -1,199 +1,73 @@
 <template>
-  <div v-if="projectList.length > 0" class="space-y-2 w-full max-w-full min-w-0">
-    <!-- Top Row Context: Project Counter & Quick Dots -->
-    <div v-if="projectList.length > 1" class="flex items-center justify-between px-1 text-xs">
-      <div class="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
-        <Landmark class="w-4 h-4 text-slate-500" />
-        <span>{{ __('Active Project') }} ({{ activeIndex + 1 }} {{ __('of') }} {{ projectList.length }})</span>
-      </div>
+  <section v-if="project" class="card p-4 sm:p-5 space-y-3 min-w-0">
+    <div v-if="projectList.length > 1" class="flex items-center justify-between gap-2">
+      <span class="text-xs-medium text-slate-600 dark:text-slate-400">
+        {{ __('Project {0} of {1}', [projectList.indexOf(project) + 1, projectList.length]) }}
+      </span>
+      <Dropdown :options="projectOptions" align="end">
+        <Button variant="outline" :iconRight="ChevronDown" :label="__('Change project')" />
+      </Dropdown>
+    </div>
 
-      <!-- Quick Dots Indicator -->
-      <div class="flex items-center gap-1.5">
-        <span
-          v-for="(_, idx) in projectList"
-          :key="idx"
-          @click="scrollToIndex(idx)"
-          class="h-1.5 rounded-full transition-all duration-200 cursor-pointer"
-          :class="idx === activeIndex ? 'w-5 bg-emerald-600' : 'w-2 bg-slate-300 dark:bg-slate-600 hover:bg-slate-400'"
-          :title="`${__('Switch to Project')} ${idx + 1}`"
+    <!-- polite: a project picked from the menu is read out, as focus goes back to the button -->
+    <div class="space-y-1 min-w-0" aria-live="polite">
+      <h1 class="text-lg-bold sm:text-xl-bold text-slate-900 dark:text-white leading-snug break-words">
+        {{ project.project_name }}
+        <span v-if="project.showId" class="text-xs-medium font-mono text-slate-500 dark:text-slate-400">{{ project.id }}</span>
+      </h1>
+      <p v-if="project.grantor_organization" class="text-sm-medium text-slate-600 dark:text-slate-300">
+        {{ project.grantor_organization }}
+      </p>
+      <p v-if="project.showWorkspace" class="text-xs-medium text-slate-600 dark:text-slate-400">
+        {{ project.workspace_title }}
+      </p>
+      <p v-if="project.showDescription" class="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
+        {{ project.description }}
+      </p>
+    </div>
+
+    <div class="pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap min-w-0">
+      <span v-if="allCached" class="inline-flex items-center gap-1.5 text-xs-bold text-emerald-700 dark:text-emerald-400">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span>{{ __('All Downloaded Offline') }}</span>
+      </span>
+      <span v-else class="text-xs-medium text-slate-600 dark:text-slate-400">
+        {{ cachedCount }}/{{ surveys.length }} {{ __('Ready Offline') }}
+      </span>
+
+      <div class="flex items-center gap-2 flex-wrap min-w-0">
+        <Button
+          v-if="!allCached && isOnline"
+          v-bind="softButtonProps"
+          :iconLeft="Download"
+          :label="__('Download all for offline')"
+          :title="__('Download all survey templates for this project so they can be filled offline')"
+          @click="$emit('download-project-surveys', project.id)"
         />
-      </div>
-    </div>
-
-    <!-- Carousel Container with Prominent On-Card Navigation Chevrons -->
-    <div class="relative w-full max-w-full min-w-0 group">
-      <!-- On-Card Left Carousel Arrow -->
-      <Button
-        v-if="projectList.length > 1"
-        variant="outline"
-        size="lg"
-        :icon="ChevronLeft"
-        :label="__('Previous project')"
-        :title="__('Previous project')"
-        :disabled="activeIndex === 0"
-        class="absolute left-1.5 sm:left-2 top-1/2 -translate-y-1/2 z-20 !rounded-full shadow-md disabled:opacity-0 disabled:pointer-events-none"
-        @click.stop="scrollToIndex(activeIndex - 1)"
-      />
-
-      <!-- On-Card Right Carousel Arrow -->
-      <Button
-        v-if="projectList.length > 1"
-        variant="outline"
-        size="lg"
-        :icon="ChevronRight"
-        :label="__('Next project')"
-        :title="__('Next project')"
-        :disabled="activeIndex === projectList.length - 1"
-        class="absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 z-20 !rounded-full shadow-md disabled:opacity-0 disabled:pointer-events-none"
-        @click.stop="scrollToIndex(activeIndex + 1)"
-      />
-
-      <!-- Scrollable Snap Container -->
-      <div
-        ref="scrollContainerRef"
-        @scroll.passive="handleScroll"
-        class="flex overflow-x-auto snap-x snap-mandatory gap-3 no-scrollbar scroll-smooth w-full max-w-full min-w-0"
-      >
-        <div
-          v-for="(proj, idx) in projectList"
-          :key="proj.id"
-          :data-project-index="idx"
-          class="snap-start shrink-0 w-full min-w-0 card p-4 sm:p-5 relative space-y-3 transition-all duration-200"
-          :class="[
-            projectList.length > 1 ? 'px-8 sm:px-12' : '',
-            selectedProject === proj.id || (selectedProject === 'ALL' && idx === 0)
-              ? 'ring-1 ring-emerald-500/40 border-emerald-300 dark:border-emerald-700/60'
-              : ''
-          ]"
+        <!-- Two whole labels, not one split in half, so each translates as a phrase; the long one
+             waits for sm: so the button fits at 375px (#41) -->
+        <Button
+          variant="subtle"
+          :iconLeft="BookOpen"
+          :iconRight="ArrowRight"
+          class="min-w-0 max-w-full"
+          @click="$emit('open-project-details', project.id)"
         >
-          <!-- Top Row: Active Badge & Workspace Context -->
-          <div class="flex items-center justify-between gap-2 flex-wrap min-w-0">
-            <div class="flex items-center gap-1.5 min-w-0 flex-1">
-              <Badge v-bind="pillProps('green')" class="shrink-0">
-                <template #prefix><Landmark /></template>
-                {{ __('Active Project') }}
-              </Badge>
-              <span v-if="proj.showWorkspace" class="text-xs-medium text-slate-500 dark:text-slate-400 truncate min-w-0">
-                · {{ proj.workspace_title }}
-              </span>
-            </div>
-
-            <Badge v-if="projectList.length > 1" v-bind="pillProps('green')" class="font-mono shrink-0">
-              {{ idx + 1 }} / {{ projectList.length }}
-            </Badge>
-          </div>
-
-          <!-- Project Title & Grantor Organization -->
-          <div class="space-y-1 min-w-0">
-            <h1 class="text-base sm:text-lg sm:font-black font-black text-slate-900 dark:text-white tracking-tight leading-snug break-words">
-              {{ proj.project_name }}
-              <span v-if="proj.showId" class="text-xs-medium font-mono text-slate-500 dark:text-slate-400">{{ proj.id }}</span>
-            </h1>
-            <p v-if="proj.grantor_organization" class="text-xs-medium sm:text-sm-medium text-slate-600 dark:text-slate-300 leading-relaxed">
-              {{ proj.grantor_organization }}
-            </p>
-            <p v-if="proj.showDescription" class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 pt-0.5">
-              {{ proj.description }}
-            </p>
-          </div>
-
-          <!-- Project Surveys Count & Offline Readiness Strip -->
-          <div class="flex items-center justify-between gap-2 pt-1 text-xs flex-wrap min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="inline-flex items-center gap-1 font-bold text-slate-700 dark:text-slate-300">
-                <ClipboardList class="w-3.5 h-3.5 text-slate-500" />
-                <span>{{ getProjectSurveys(proj.id).length }} {{ __('Surveys') }}</span>
-              </span>
-              <span>·</span>
-              <span
-                v-if="isProjectFullyCached(proj.id)"
-                class="inline-flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-400"
-              >
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>{{ __('All Downloaded Offline') }}</span>
-              </span>
-              <span v-else class="text-slate-500 dark:text-slate-400 font-medium">
-                {{ getProjectCachedCount(proj.id) }}/{{ getProjectSurveys(proj.id).length }} {{ __('Ready Offline') }}
-              </span>
-            </div>
-
-            <!-- Download all for offline button -->
-            <Button
-              v-if="!isProjectFullyCached(proj.id) && isOnline && getProjectSurveys(proj.id).length > 0"
-              @click.stop="$emit('download-project-surveys', proj.id)"
-              variant="subtle"
-              :iconLeft="Download"
-              :label="__('Download all for offline')"
-              :title="__('Download all survey templates for this project so they can be filled offline')"
-            />
-          </div>
-
-          <!-- Bottom Action Row: On-Card Interactive Switcher + Training Materials -->
-          <div class="pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap min-w-0">
-            <!-- Carousel Switcher Controls directly on Card -->
-            <div v-if="projectList.length > 1" class="flex items-center gap-1.5">
-              <Button
-                variant="outline"
-                size="md"
-                :iconLeft="ArrowLeft"
-                :label="__('Previous project')"
-                :title="__('Previous project')"
-                :disabled="activeIndex === 0"
-                @click.stop="scrollToIndex(activeIndex - 1)"
-              >
-                {{ __('Prev') }}
-              </Button>
-
-              <div class="flex items-center gap-1 px-1">
-                <span
-                  v-for="(_, dotIdx) in projectList"
-                  :key="dotIdx"
-                  @click.stop="scrollToIndex(dotIdx)"
-                  class="h-2 rounded-full transition-all duration-200 cursor-pointer"
-                  :class="dotIdx === activeIndex ? 'w-5 bg-emerald-600' : 'w-2 bg-slate-300 dark:bg-slate-600 hover:bg-slate-400'"
-                />
-              </div>
-
-              <Button
-                variant="outline"
-                size="md"
-                :iconRight="ArrowRight"
-                :label="__('Next project')"
-                :title="__('Next project')"
-                :disabled="activeIndex === projectList.length - 1"
-                @click.stop="scrollToIndex(activeIndex + 1)"
-              >
-                {{ __('Next') }}
-              </Button>
-            </div>
-            <div v-else class="text-[11px] text-slate-400 font-medium"></div>
-
-            <!-- Two whole labels, not one split in half, so each translates as a phrase; the long one
-                 waits for sm: so the button fits at 375px (#41) -->
-            <Button
-              variant="subtle"
-              :iconLeft="BookOpen"
-              :iconRight="ArrowRight"
-              class="min-w-0 max-w-full"
-              @click.stop="$emit('open-project-details', proj.id)"
-            >
-              <span class="sm:hidden">{{ __('Project details') }}</span>
-              <span class="hidden sm:inline">{{ __('Project details and training materials') }}</span>
-            </Button>
-          </div>
-        </div>
+          <span class="sm:hidden">{{ __('Project details') }}</span>
+          <span class="hidden sm:inline">{{ __('Project details and training materials') }}</span>
+        </Button>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
-import { computed, ref, onMounted, nextTick } from "vue";
-import { Badge, Button } from "frappe-ui";
-import { Landmark, ClipboardList, Download, BookOpen, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-vue-next";
-import { pillProps } from "../../utils/pill";
+import { computed, watch } from "vue";
+import { Button, Dropdown } from "frappe-ui";
+import { ArrowRight, BookOpen, ChevronDown, Download } from "lucide-vue-next";
+import { softButtonProps } from "../../utils/brandButton";
 import { useTranslation } from "../../composables/useTranslation";
-import { templatesOfProject } from "../../utils/projectTemplates";
+import { ALL_PROJECTS, templatesOfProject } from "../../utils/projectTemplates";
 import { addsFact, textKey } from "../../utils/text";
 
 const props = defineProps({
@@ -223,28 +97,11 @@ const emit = defineEmits([
 
 const { __ } = useTranslation();
 
-function getProjectSurveys(projId) {
-  return templatesOfProject(props.templates, projId);
-}
+const SAVED_PROJECT_KEY = "omniquery_selected_project";
 
-function getProjectCachedCount(projId) {
-  const surveys = getProjectSurveys(projId);
-  return surveys.filter((t) => Boolean(props.cachedTemplatesMap && props.cachedTemplatesMap[t.name])).length;
-}
-
-function isProjectFullyCached(projId) {
-  const surveys = getProjectSurveys(projId);
-  if (!surveys.length) return false;
-  return surveys.every((t) => Boolean(props.cachedTemplatesMap && props.cachedTemplatesMap[t.name]));
-}
-
-const scrollContainerRef = ref(null);
-const activeIndex = ref(0);
-
-// One card per project, keyed by the project itself: two projects can share a title, and keying by
-// the title would hide the second one and its surveys (#15). Cards whose titles collide show the
-// project's id, so the surveyor can tell them apart.
-
+// The user's projects, keyed by the project itself: two projects can share a title, and keying by
+// the title would hide the second one and its surveys (#15). Projects whose titles collide show
+// their id, so the surveyor can tell them apart.
 const projectList = computed(() => {
   const map = new Map();
 
@@ -275,62 +132,37 @@ const projectList = computed(() => {
   }));
 });
 
-let scrollTimer = null;
+const project = computed(() => projectList.value.find((p) => p.id === props.selectedProject) || projectList.value[0]);
+const surveys = computed(() => templatesOfProject(props.templates, project.value?.id));
+const cachedCount = computed(() => surveys.value.filter((t) => props.cachedTemplatesMap[t.name]).length);
+const allCached = computed(() => cachedCount.value === surveys.value.length);
 
-function handleScroll() {
-  if (scrollTimer) clearTimeout(scrollTimer);
-  scrollTimer = setTimeout(() => {
-    updateActiveFromScroll();
-  }, 60);
+const projectOptions = computed(() =>
+  projectList.value.map((p) => ({
+    label: p.project_name,
+    description: p.showId ? p.id : undefined,
+    selected: p.id === project.value.id,
+    onClick: () => selectProject(p.id),
+  }))
+);
+
+function selectProject(id) {
+  localStorage.setItem(SAVED_PROJECT_KEY, id);
+  emit("update:selectedProject", id);
 }
 
-function updateActiveFromScroll() {
-  const container = scrollContainerRef.value;
-  if (!container) return;
-
-  const scrollLeft = container.scrollLeft;
-  const width = container.offsetWidth;
-  if (width <= 0) return;
-
-  const newIndex = Math.round(scrollLeft / width);
-  if (newIndex >= 0 && newIndex < projectList.value.length && newIndex !== activeIndex.value) {
-    activeIndex.value = newIndex;
-    const proj = projectList.value[newIndex];
-    if (proj && proj.id !== props.selectedProject) {
-      selectProject(proj.id);
-    }
-  }
-}
-
-function scrollToIndex(idx) {
-  if (idx < 0 || idx >= projectList.value.length) return;
-  activeIndex.value = idx;
-  const container = scrollContainerRef.value;
-  if (container) {
-    const width = container.offsetWidth;
-    container.scrollTo({ left: idx * width, behavior: "smooth" });
-  }
-  const proj = projectList.value[idx];
-  if (proj) {
-    selectProject(proj.id);
-  }
-}
-
-function selectProject(projId) {
-  emit("update:selectedProject", projId);
-  if (typeof localStorage !== "undefined") {
-    localStorage.setItem("omniquery_selected_project", projId);
-  }
-}
-
-onMounted(() => {
-  nextTick(() => {
-    if (props.selectedProject && props.selectedProject !== "ALL") {
-      const idx = projectList.value.findIndex((p) => p.id === props.selectedProject);
-      if (idx > 0) {
-        scrollToIndex(idx);
-      }
-    }
-  });
-});
+// The project on the card is the one the page lists surveys for. The choice starts as ALL_PROJECTS, or
+// as a project saved here that the user may have left since, which would list every survey or none under
+// this card's title. Only a project the user picks is saved: a list that is still loading must not
+// replace it.
+watch(
+  () => projectList.value.map((p) => p.id),
+  (ids) => {
+    if (!ids.length) return;
+    const saved = localStorage.getItem(SAVED_PROJECT_KEY);
+    const choice = [saved, props.selectedProject].find((id) => ids.includes(id)) || (ids.length > 1 ? ids[0] : ALL_PROJECTS);
+    if (choice !== props.selectedProject) emit("update:selectedProject", choice);
+  },
+  { immediate: true }
+);
 </script>

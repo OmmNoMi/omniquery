@@ -51,8 +51,7 @@ async function mountDashboard(props = {}) {
 }
 
 function tileCount(dashboard) {
-  const tile = dashboard.findAll("[role='button']").find((t) => t.text().startsWith("Drafts"));
-  return Number(tile.text().match(/^Drafts\s*(\d+)/)[1]);
+  return Number(dashboard.find("[data-tile='drafts']").attributes("aria-label").match(/^Drafts: (\d+)/)[1]);
 }
 
 function dialogs() {

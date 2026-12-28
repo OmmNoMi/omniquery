@@ -131,10 +131,6 @@ html:not([data-scroll-changes-numbers]) input[type="number"]::-webkit-outer-spin
   .tint-blue {
     @apply rounded-7 border border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-900/30;
   }
-  /* a number on the dashboard that opens its list; add a tint or .inset-box for its colour */
-  .stat-tile {
-    @apply min-w-0 cursor-pointer select-none space-y-1 p-3 text-left transition hover:shadow-md active:scale-[0.98] sm:p-3.5;
-  }
 
   /* A question's card. Its state class comes from questionCardClass (src/utils/questionCard.js). */
   .question-card {
@@ -305,6 +301,16 @@ button.choice-selected:is(:hover, :active) {
 }
 .dark :is(button, a).button-soft:not(:disabled):is(:hover, :active) {
   background-color: theme("colors.emerald.900");
+}
+
+/* A number on the dashboard that opens its list: a ghost Button filling a tinted box, so the box's
+   colour shows through. `button.` and the :hover/:active line outrank frappe-ui's own classes. */
+button.stat-tile,
+button.stat-tile:is(:hover, :active) {
+  @apply block h-full w-full rounded-7 bg-transparent p-3 text-left transition hover:shadow-md active:scale-[0.98] sm:p-3.5;
+}
+button.stat-tile > span {
+  @apply block;
 }
 
 /* Buttons that sit on the sage bar: the bar's chip, and an amber or red one when something needs

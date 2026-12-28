@@ -1755,16 +1755,16 @@ msgid "Start Date"
 msgstr ""
 
 #: src/App.vue:109
-msgid "Start Survey"
+msgid "Start survey"
 msgstr "सर्वेक्षण शुरू करें"
 
 #: src/components/dashboard/SurveyorDashboard.vue:84
 #: src/views/Catalog.vue
-msgid "Resume Survey"
+msgid "Resume survey"
 msgstr "सर्वेक्षण जारी रखें"
 
 #: src/views/Catalog.vue
-msgid "Start New"
+msgid "Start new"
 msgstr "नया शुरू करें"
 
 #: src/components/survey/QuestionCard.vue
@@ -2461,9 +2461,6 @@ msgstr "{1} में से {0}"
 msgid "Download all survey templates for this project so they can be filled offline"
 msgstr "इस प्रोजेक्ट के सभी सर्वे टेम्पलेट डाउनलोड करें ताकि उन्हें ऑफ़लाइन भरा जा सके"
 
-#: src/components/header/CompactHeader.vue
-msgid "Your account"
-msgstr "आपका खाता"
 
 #: src/components/header/CompactHeader.vue
 msgid "Language"
@@ -2690,7 +2687,7 @@ msgid "Offline Mode"
 msgstr "ऑफ़लाइन मोड"
 
 #: src/components/project/ProjectPage.vue
-msgid "Offline Ready"
+msgid "Offline ready"
 msgstr "ऑफ़लाइन तैयार"
 
 #: src/components/project/ProjectPage.vue
@@ -2714,7 +2711,7 @@ msgid "Ready Offline"
 msgstr "ऑफ़लाइन तैयार"
 
 #: src/components/project/ProjectPage.vue
-msgid "Requires Internet to Download"
+msgid "Needs internet to download"
 msgstr "डाउनलोड के लिए इंटरनेट चाहिए"
 
 #: src/components/project/ProjectPage.vue
@@ -2902,3 +2899,315 @@ msgstr "अपने परियोजना प्रबंधक से इ�
 #: src/views/NoQuestions.vue
 msgid "Ask the person who sent you this link to check the survey."
 msgstr "जिसने आपको यह लिंक भेजा है, उनसे सर्वेक्षण की जाँच करने को कहें।"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "On this device"
+msgstr "इस डिवाइस पर"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Show"
+msgstr "दिखाएँ"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Syncing..."
+msgstr "सिंक हो रहा है..."
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Sync Queue"
+msgstr "कतार सिंक करें"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Export"
+msgstr "निर्यात"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "No records found in device memory."
+msgstr "इस डिवाइस पर कोई फ़ॉर्म नहीं है।"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "No records match the selected filter."
+msgstr "इस फ़िल्टर में कोई फ़ॉर्म नहीं है।"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Completed surveys, offline queue submissions, and saved drafts will appear here."
+msgstr "पूरे किए गए सर्वेक्षण, भेजे जाने वाले फ़ॉर्म और सहेजे गए प्रारूप यहाँ दिखेंगे।"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Multiple sync failures. Please check survey values before retrying."
+msgstr "सिंक कई बार विफल हुआ। दोबारा भेजने से पहले उत्तर जाँच लें।"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Retry Sync"
+msgstr "फिर से सिंक करें"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Resume Draft"
+msgstr "प्रारूप जारी रखें"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "View Answers"
+msgstr "उत्तर देखें"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Discard"
+msgstr "हटाएँ"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Survey response code"
+msgstr "सर्वेक्षण प्रतिक्रिया कोड"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Copy code"
+msgstr "कोड कॉपी करें"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Copy JSON"
+msgstr "JSON कॉपी करें"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "1 record"
+msgstr "1 रिकॉर्ड"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "{0} records"
+msgstr "{0} रिकॉर्ड"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "1 unfinished or unsent record from another account is kept on this device. Sign in with that account to see or send it."
+msgstr "किसी दूसरे खाते का 1 अधूरा या न भेजा गया रिकॉर्ड इस डिवाइस पर सुरक्षित है। उसे देखने या भेजने के लिए उसी खाते से साइन इन करें।"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "{0} unfinished or unsent records from another account are kept on this device. Sign in with that account to see or send them."
+msgstr "किसी दूसरे खाते के {0} अधूरे या न भेजे गए रिकॉर्ड इस डिवाइस पर सुरक्षित हैं। उन्हें देखने या भेजने के लिए उसी खाते से साइन इन करें।"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Sync completed!"
+msgstr "सिंक पूरा हुआ!"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Today"
+msgstr "आज"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Drafts"
+msgstr "प्रारूप"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "In Queue"
+msgstr "कतार में"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Needs Review"
+msgstr "जाँच चाहिए"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Synced"
+msgstr "सिंक हो गया"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Yesterday"
+msgstr "कल"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "1 answer"
+msgstr "1 उत्तर"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "{0} answers"
+msgstr "{0} उत्तर"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Upload attempts: {0}"
+msgstr "अपलोड के प्रयास: {0}"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Copied"
+msgstr "कॉपी हो गया"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "ZIP Archive"
+msgstr "ZIP फ़ाइल"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Spreadsheet (CSV)"
+msgstr "स्प्रेडशीट (CSV)"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "JSON Backup"
+msgstr "JSON बैकअप"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Copy All JSON"
+msgstr "पूरा JSON कॉपी करें"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Prune Old Synced Data"
+msgstr "पुराने सिंक हुए फ़ॉर्म हटाएँ"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Removes synced forms older than 30 days"
+msgstr "30 दिन से पुराने सिंक हुए फ़ॉर्म हटाता है"
+
+#: src/components/dashboard/FilledFormsModal.vue
+msgid "Storage already compact. Zero old records required cleanup."
+msgstr "हटाने के लिए कोई पुराना फ़ॉर्म नहीं है।"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "Welcome,"
+msgstr "स्वागत है,"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "In-Progress Draft"
+msgstr "अधूरा प्रारूप"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "Last saved"
+msgstr "पिछली बार सहेजा:"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "Resume editing this saved draft"
+msgstr "इस सहेजे हुए प्रारूप को आगे भरें"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "You are not assigned to a project yet. Ask your supervisor."
+msgstr "आपको अभी किसी परियोजना में नहीं जोड़ा गया है। अपने पर्यवेक्षक से पूछें।"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "Review the forms your team has submitted."
+msgstr "आपकी टीम के जमा किए फ़ॉर्म की समीक्षा करें।"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "The review queue needs internet."
+msgstr "समीक्षा कतार के लिए इंटरनेट चाहिए।"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "Go to Review Queue"
+msgstr "समीक्षा कतार खोलें"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "Filled Forms"
+msgstr "भरे हुए फ़ॉर्म"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "{0} left for target"
+msgstr "लक्ष्य के लिए {0} शेष"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "Target reached!"
+msgstr "लक्ष्य पूरा हुआ!"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "Queue"
+msgstr "कतार"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "Pending sync"
+msgstr "सिंक होना बाकी"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "All synced"
+msgstr "सब सिंक हो गया"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "In progress"
+msgstr "जारी है"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "None pending"
+msgstr "कोई बाकी नहीं"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "Total"
+msgstr "कुल"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "Submitted records"
+msgstr "जमा किए फ़ॉर्म"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "recently"
+msgstr "हाल ही में"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "just now"
+msgstr "अभी"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "{0} min ago"
+msgstr "{0} मिनट पहले"
+
+#: src/components/dashboard/SurveyorDashboard.vue
+msgid "{0} h ago"
+msgstr "{0} घंटे पहले"
+
+#: src/components/dashboard/ProjectHeaderCard.vue
+msgid "Project {0} of {1}"
+msgstr "प्रोजेक्ट {0} / {1}"
+
+#: src/components/dashboard/ProjectHeaderCard.vue
+msgid "Change project"
+msgstr "प्रोजेक्ट बदलें"
+
+#: src/components/dashboard/ProjectHeaderCard.vue
+msgid "All Downloaded Offline"
+msgstr "सभी ऑफ़लाइन डाउनलोड हो गए"
+
+#: src/components/survey/SurveyCard.vue
+msgid "Downloading..."
+msgstr "डाउनलोड हो रहा है..."
+
+#: src/components/survey/SurveyCard.vue
+msgid "Download offline"
+msgstr "ऑफ़लाइन डाउनलोड करें"
+
+#: src/components/survey/SurveyCard.vue
+msgid "Start a fresh blank survey without discarding saved drafts"
+msgstr "सहेजे गए प्रारूप हटाए बिना नया सर्वेक्षण शुरू करें"
+
+#: src/components/header/CompactHeader.vue
+msgid "Overall Form Progress"
+msgstr "फ़ॉर्म की कुल प्रगति"
+
+#: src/components/header/CompactHeader.vue
+msgid "Click to view & sync"
+msgstr "देखने और सिंक करने के लिए क्लिक करें"
+
+#: src/components/header/CompactHeader.vue
+msgid "Recording Live"
+msgstr "रिकॉर्डिंग चालू है"
+
+#: src/components/header/CompactHeader.vue
+msgid "Muted"
+msgstr "म्यूट है"
+
+#: src/components/header/CompactHeader.vue
+msgid "Sign in with your OmniQuery surveyor or admin account"
+msgstr "अपने OmniQuery सर्वेक्षक या एडमिन खाते से साइन इन करें"
+
+#: src/components/header/CompactHeader.vue
+msgid "Settings & Configuration"
+msgstr "सेटिंग्स"
+
+#: src/components/header/CompactHeader.vue
+msgid "My Account"
+msgstr "मेरा खाता"
+
+#: src/components/header/CompactHeader.vue
+msgid "My Account needs internet"
+msgstr "मेरा खाता खोलने के लिए इंटरनेट चाहिए"
+
+#: src/components/header/CompactHeader.vue
+msgid "Field Surveyor"
+msgstr "फ़ील्ड सर्वेक्षक"
+
+#: src/components/header/CompactHeader.vue
+msgid "Public Respondent"
+msgstr "सार्वजनिक उत्तरदाता"
+
+#: src/views/Catalog.vue
+msgid "Available Surveys"
+msgstr "उपलब्ध सर्वेक्षण"
+
+#: src/views/Catalog.vue
+msgid "No surveys match \"{0}\""
+msgstr "\"{0}\" से कोई सर्वेक्षण नहीं मिला"

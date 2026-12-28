@@ -386,6 +386,7 @@ export function createWAL() {
       lastSyncResult.value = summary;
       return summary;
     } catch (err) {
+      summary.failed = true;
       summary.message = `Sync error: ${err.message || err}`;
       lastSyncResult.value = summary;
       return summary;

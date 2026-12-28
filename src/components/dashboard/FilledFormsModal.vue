@@ -7,65 +7,17 @@
     @update:open="(open) => !open && closeModal()"
   >
     <div class="bg-slate-100 dark:bg-slate-950 max-h-[calc(100dvh-6rem)] flex flex-col overflow-hidden select-none">
-      <!-- 1. Full-Page Top App Bar -->
       <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 sm:px-6 flex items-center justify-between gap-3 shrink-0">
-        <div class="flex items-center gap-3 min-w-0">
-          <Button
-            variant="subtle"
-            size="md"
-            :iconLeft="ArrowLeft"
-            :label="__('Back')"
-            :title="__('Return to Dashboard')"
-            class="shrink-0"
-            @click="closeModal"
-          />
-
-          <div class="min-w-0">
-            <DialogTitle as="h1" class="text-sm sm:text-base sm:font-extrabold font-extrabold text-slate-900 dark:text-white truncate">
-              {{ __('On this device') }}
-            </DialogTitle>
-            <DialogDescription as="p" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              {{ recordCountText(responsesList.length) }}
-            </DialogDescription>
-          </div>
+        <div class="min-w-0">
+          <DialogTitle as="h1" class="text-base-bold text-slate-900 dark:text-white truncate">
+            {{ __('On this device') }}
+          </DialogTitle>
+          <DialogDescription as="p" class="text-xs text-slate-600 dark:text-slate-400 truncate">
+            {{ recordCountText(responsesList.length) }}
+          </DialogDescription>
         </div>
-
-        <div class="flex items-center gap-2 shrink-0">
-          <Badge v-bind="pillProps(isOnline ? 'green' : 'amber')">
-            <template #prefix><span class="w-2 h-2 rounded-full" :class="isOnline ? 'bg-emerald-500' : 'bg-amber-500'" /></template>
-            {{ isOnline ? __('Online') : __('Offline') }}
-          </Badge>
-
-          <Button
-            variant="ghost"
-            size="md"
-            :icon="X"
-            :label="__('Close')"
-            :title="__('Close')"
-            @click="closeModal"
-          />
-        </div>
+        <Button variant="ghost" size="md" :icon="X" :label="__('Close')" :title="__('Close')" class="shrink-0" @click="closeModal" />
       </header>
-
-      <!-- 2. Live Sync Feedback Toast Banner -->
-      <div
-        v-if="syncFeedbackMessage"
-        role="status"
-        class="px-4 py-2.5 bg-emerald-600 text-white text-xs-bold flex items-center justify-between gap-2 shrink-0"
-      >
-        <div class="flex items-center gap-2">
-          <Zap class="w-4 h-4" />
-          <span>{{ syncFeedbackMessage }}</span>
-        </div>
-        <Button
-          variant="ghost"
-          size="md"
-          :icon="X"
-          :label="__('Dismiss')"
-          :title="__('Dismiss')"
-          @click="syncFeedbackMessage = ''"
-        />
-      </div>
 
       <p
         v-if="keptForOthers"
@@ -74,61 +26,20 @@
         {{ keptForOthersText }}
       </p>
 
-      <!-- 3. Clean, Single-Row Toolbar (No Duplicate Badges, Compact Export Dropdown) -->
       <div class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 sm:px-6 shrink-0 flex items-center justify-between gap-3 flex-wrap">
-        <!-- Filter chips wrap onto a second line on a phone: a hidden-scrollbar strip gave no sign
-             that more chips sat off to the right -->
-        <div class="flex flex-wrap items-center gap-1.5 text-xs-semibold py-0.5">
-          <Button
-            v-bind="choiceButtonProps(activeFilter === 'all')"
-            size="md"
-            :aria-pressed="activeFilter === 'all'"
-            :label="`${__('All')} (${responsesList.length})`"
-            class="shrink-0"
-            @click="activeFilter = 'all'"
-          />
-          <Button
-            v-if="draftsCount > 0"
-            v-bind="choiceButtonProps(activeFilter === 'drafts')"
-            size="md"
-            :aria-pressed="activeFilter === 'drafts'"
-            :label="`${__('Drafts')} (${draftsCount})`"
-            class="shrink-0"
-            @click="activeFilter = 'drafts'"
-          />
-          <Button
-            v-if="queuedCount > 0"
-            v-bind="choiceButtonProps(activeFilter === 'queue')"
-            size="md"
-            :aria-pressed="activeFilter === 'queue'"
-            :label="`${__('In Queue')} (${queuedCount})`"
-            class="shrink-0"
-            @click="activeFilter = 'queue'"
-          />
-          <Button
-            v-if="quarantinedCount > 0"
-            v-bind="choiceButtonProps(activeFilter === 'quarantined')"
-            size="md"
-            :aria-pressed="activeFilter === 'quarantined'"
-            :label="`${__('Needs Review')} (${quarantinedCount})`"
-            class="shrink-0"
-            @click="activeFilter = 'quarantined'"
-          />
-          <Button
-            v-if="syncedCount > 0"
-            v-bind="choiceButtonProps(activeFilter === 'synced')"
-            size="md"
-            :aria-pressed="activeFilter === 'synced'"
-            :label="`${__('Synced')} (${syncedCount})`"
-            class="shrink-0"
-            @click="activeFilter = 'synced'"
-          />
-        </div>
+        <!-- One Tab stop, arrow keys inside. The choices wrap onto a second line on a phone: a
+             hidden-scrollbar strip gave no sign that more sat off to the right -->
+        <RadioGroupRoot v-model="activeFilter" :aria-label="__('Show')" class="flex flex-wrap items-center gap-1.5">
+          <RadioGroupItem v-for="filter in shownFilters" :key="filter.id" :value="filter.id" as-child>
+            <Button v-bind="choiceButtonProps(activeFilter === filter.id)" size="md" class="shrink-0">
+              {{ filter.label }} ({{ filter.count }})
+            </Button>
+          </RadioGroupItem>
+        </RadioGroupRoot>
 
-        <!-- Clean Action Controls -->
         <div class="flex items-center gap-2 shrink-0">
           <Button
-            v-if="queuedCount > 0"
+            v-if="countOf('queue') > 0"
             v-bind="primaryButtonProps"
             size="md"
             :iconLeft="Zap"
@@ -137,92 +48,29 @@
             :disabled="!isOnline"
             @click="handleForceSync"
           />
-
-          <!-- Consolidated Export Dropdown -->
-          <div class="relative">
-            <Button
-              variant="outline"
-              size="md"
-              :iconRight="ChevronDown"
-              :label="__('Export')"
-              :aria-expanded="isExportMenuOpen"
-              @click.stop="isExportMenuOpen = !isExportMenuOpen"
-            />
-
-            <div
-              v-if="isExportMenuOpen"
-              @click.stop
-              class="absolute right-0 top-full mt-1.5 w-48 card shadow-xl p-1.5 space-y-1 z-50 text-xs-semibold"
-            >
-              <Button
-                variant="ghost"
-                size="lg"
-                :label="isExportingZip ? __('Compressing...') : __('ZIP Archive')"
-                :disabled="isExportingZip || responsesList.length === 0"
-                class="w-full !justify-start"
-                @click="exportToZip(); isExportMenuOpen = false"
-              />
-              <Button
-                variant="ghost"
-                size="lg"
-                :label="__('Spreadsheet (CSV)')"
-                :disabled="responsesList.length === 0"
-                class="w-full !justify-start"
-                @click="exportToCsv(); isExportMenuOpen = false"
-              />
-              <Button
-                variant="ghost"
-                size="lg"
-                :label="__('JSON Backup')"
-                :disabled="responsesList.length === 0"
-                class="w-full !justify-start"
-                @click="exportToJson(); isExportMenuOpen = false"
-              />
-              <Button
-                variant="ghost"
-                size="lg"
-                :label="hasCopiedAll ? __('Copied!') : __('Copy All JSON')"
-                :disabled="responsesList.length === 0"
-                class="w-full !justify-start"
-                @click="copyFullBackupJson(); isExportMenuOpen = false"
-              />
-              <Button
-                variant="ghost"
-                size="lg"
-                :label="__('Prune Old Synced Data')"
-                :iconLeft="Trash2"
-                :title="__('Safely prune synced responses older than 30 days to free device storage')"
-                class="w-full !justify-start"
-                @click="handleCompactStorage(); isExportMenuOpen = false"
-              />
-            </div>
-          </div>
+          <Dropdown :options="exportOptions" align="end">
+            <Button variant="outline" size="md" :iconRight="ChevronDown" :loading="isExporting" :label="__('Export')" />
+          </Dropdown>
         </div>
       </div>
 
-      <!-- 4. Scrollable Full-Page List of Cards -->
       <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 w-full space-y-5">
-        <!-- Empty State -->
         <div v-if="filteredResponses.length === 0" data-no-forms class="card p-12 text-center space-y-2">
           <div class="flex justify-center mb-1"><FileText class="w-10 h-10 text-slate-300 dark:text-slate-600" /></div>
-          <h3 class="text-sm-bold sm:text-base-bold text-slate-800 dark:text-slate-200">
+          <h2 class="text-sm-bold sm:text-base-bold text-slate-800 dark:text-slate-200">
             {{ activeFilter === 'all' ? __('No records found in device memory.') : __('No records match the selected filter.') }}
-          </h3>
-          <p class="text-xs text-slate-500 max-w-md mx-auto">
-            {{ __('Completed surveys, offline queue submissions, and saved drafts will appear here with full cross-verification.') }}
+          </h2>
+          <p class="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+            {{ __('Completed surveys, offline queue submissions, and saved drafts will appear here.') }}
           </p>
         </div>
 
-        <!-- Grouped by Date Sections -->
         <div v-for="group in groupedResponses" :key="group.dateLabel" class="space-y-3">
-          <!-- Date Section Header -->
-          <div class="flex items-center gap-2 text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider px-1">
-            <Calendar class="w-3.5 h-3.5" />
-            <span>{{ group.dateLabel }}</span>
-            <span class="text-[10px] font-normal lowercase">({{ recordCountText(group.items.length) }})</span>
-          </div>
+          <h2 class="flex items-center gap-2 text-sm-bold text-slate-700 dark:text-slate-300 px-1">
+            <Calendar class="w-3.5 h-3.5" aria-hidden="true" />
+            {{ group.dateLabel }}
+          </h2>
 
-          <!-- Response Cards in Date Group -->
           <div class="space-y-2.5">
             <div
               v-for="resp in group.items"
@@ -231,108 +79,57 @@
             >
               <!-- Top Row: who was interviewed, Status Pill & Time. The response code is in View Answers. -->
               <div class="flex items-start justify-between gap-2 flex-wrap">
-                <h4 class="text-sm-bold sm:text-base-bold text-slate-900 dark:text-white leading-snug break-words min-w-0">
+                <h3 class="text-sm-bold sm:text-base-bold text-slate-900 dark:text-white leading-snug break-words min-w-0">
                   {{ titleOf(resp) }}
-                </h4>
+                </h3>
 
                 <div class="flex items-center gap-2 shrink-0">
-                  <!-- Status Badge (Clean, No Loud Icons) -->
-                  <Badge v-bind="pillProps(recordStatus(resp).tone)">{{ recordStatus(resp).label }}</Badge>
-                  <span class="text-xs font-mono text-slate-400">
+                  <Badge v-bind="pillProps(statusOf(resp).tone)">{{ statusOf(resp).label }}</Badge>
+                  <span class="text-xs text-slate-600 dark:text-slate-400">
                     {{ formatTime(resp.updated_at || resp.created_at) }}
                   </span>
                 </div>
               </div>
 
-              <!-- Middle Row: Survey & Answer Count -->
-              <div class="min-w-0">
-                <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 flex-wrap min-w-0">
-                  <!-- a record with no name yet already has the survey as its heading -->
-                  <template v-if="titleOf(resp) !== surveyOf(resp)">
-                    <span class="truncate">{{ surveyOf(resp) }}</span>
-                    <span>·</span>
-                  </template>
-                  <span>{{ resp.answerCount }} {{ __('answers recorded') }}</span>
-                  <span v-if="resp.wal_attempts && resp.wal_attempts > 0" class="text-amber-600 font-medium">
-                    · ({{ resp.wal_attempts }} sync {{ __('attempts') }})
-                  </span>
-                </div>
+              <p class="text-xs text-slate-600 dark:text-slate-400">{{ detailsOf(resp) }}</p>
+
+              <div v-if="recordStatus(resp) === 'quarantined'" class="tint-red p-3 text-xs text-rose-900 dark:text-rose-200 space-y-2">
+                <p>{{ __(resp.quarantine_reason) || __('Multiple sync failures. Please check survey values before retrying.') }}</p>
+                <Button
+                  v-bind="primaryButtonProps"
+                  size="md"
+                  :label="__('Retry Sync')"
+                  :disabled="!isOnline"
+                  @click="handleRetryQuarantined(resp.wal_id)"
+                />
               </div>
 
-              <!-- Quarantined / Needs Review Alert Box -->
-              <div v-if="resp.is_quarantined || resp.wal_status === 'quarantined'" class="tint-red p-3 text-xs text-rose-900 dark:text-rose-200 space-y-2">
-                <div class="flex items-center justify-between">
-                  <div class="font-bold flex items-center gap-1.5">
-                    <span>{{ __('Quarantined (Needs Review)') }}</span>
-                  </div>
-                  <span class="text-[11px] font-mono text-rose-700 dark:text-rose-400 font-bold">
-                    {{ resp.wal_attempts || 5 }} {{ __('attempts') }}
-                  </span>
-                </div>
-                <p class="text-[11px] text-rose-800/90 dark:text-rose-300 font-mono">
-                  {{ __(resp.quarantine_reason) || __('Multiple sync failures. Please check survey values before retrying.') }}
-                </p>
-                <div class="pt-1 flex items-center gap-2">
-                  <Button
-                    v-bind="primaryButtonProps"
-                    size="md"
-                    :label="__('Retry Sync')"
-                    :disabled="!isOnline"
-                    @click="handleRetryQuarantined(resp.wal_id)"
-                  />
-                </div>
-              </div>
-
-              <!-- Unified Single Footer Action Bar (Zero Redundancy) -->
-              <div class="pt-2.5 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap min-w-0">
-                <div class="flex items-center gap-2">
-                  <!-- Draft: Resume button -->
-                  <Button
-                    v-if="resp.status === 'Draft'"
-                    v-bind="primaryButtonProps"
-                    size="md"
-                    :iconRight="ArrowRight"
-                    :label="__('Resume Draft')"
-                    @click="resumeSpecificDraft(resp.template_name, resp.response_uid)"
-                  />
-
-                  <!-- View Answers (Primary for submitted, secondary for drafts) -->
-                  <Button
-                    variant="outline"
-                    size="md"
-                    :label="__('View Answers')"
-                    @click="inspectResponse(resp)"
-                  />
-                </div>
-
-                <div class="flex items-center gap-2">
-                  <!-- Draft: Discard Option -->
-                  <Button
-                    v-if="resp.status === 'Draft'"
-                    variant="ghost"
-                    size="md"
-                    :label="__('Discard')"
-                    :title="__('Discard draft')"
-                    @click="deleteSpecificDraft(resp.response_uid)"
-                  />
-
-                  <!-- Submitted: Subtle Copy JSON -->
-                  <Button
-                    v-else
-                    variant="ghost"
-                    size="md"
-                    :label="copiedJsonId === resp.response_uid ? __('Copied') : __('Copy JSON')"
-                    :title="__('Copy raw JSON to clipboard')"
-                    @click="copyResponseJson(resp)"
-                  />
-                </div>
+              <div class="pt-2.5 border-t border-slate-100 dark:border-slate-700 flex items-center gap-2 flex-wrap">
+                <Button
+                  v-if="resp.status === 'Draft'"
+                  v-bind="primaryButtonProps"
+                  size="md"
+                  :iconRight="ArrowRight"
+                  :label="__('Resume Draft')"
+                  @click="resumeSpecificDraft(resp.template_name, resp.response_uid)"
+                />
+                <Button variant="outline" size="md" :label="__('View Answers')" @click="inspectResponse(resp)" />
+                <Button
+                  v-if="resp.status === 'Draft'"
+                  variant="ghost"
+                  size="md"
+                  class="ml-auto"
+                  :label="__('Discard')"
+                  :title="__('Discard draft')"
+                  @click="deleteSpecificDraft(resp.response_uid)"
+                />
               </div>
             </div>
           </div>
         </div>
       </main>
 
-      <!-- 5. Cross-Verification Inspector: a nested Dialog, so Escape closes only it (#56) -->
+      <!-- View Answers: a nested Dialog, so Escape closes only it (#56) -->
       <Dialog
         :open="Boolean(selectedInspectResponse)"
         size="xl"
@@ -342,7 +139,7 @@
           <div v-if="selectedInspectResponse" class="max-h-[calc(100dvh-6rem)] flex flex-col">
             <div class="px-4 py-3 sm:px-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0">
               <div class="min-w-0">
-                <DialogTitle as="h2" class="text-sm sm:text-base sm:font-extrabold font-extrabold text-slate-900 dark:text-white break-words">
+                <DialogTitle as="h2" class="text-base-bold text-slate-900 dark:text-white break-words">
                   {{ titleOf(selectedInspectResponse) }}
                 </DialogTitle>
                 <DialogDescription as="p" class="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -360,7 +157,7 @@
               />
             </div>
             <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-            <div v-if="selectedInspectResponse" class="p-4 sm:p-5 space-y-3">
+            <div class="p-4 sm:p-5 space-y-3">
               <dl class="space-y-3">
                 <div v-for="row in inspectedAnswers" :key="row.code" class="inset-box p-3 text-left space-y-1">
                   <dt class="text-xs font-semibold text-slate-600 dark:text-slate-300 break-words" :class="{ 'font-mono': !row.known }">
@@ -379,38 +176,14 @@
 
               <!-- What to quote to a supervisor or support: the record's name on the server -->
               <div class="pt-1 flex items-center justify-between gap-2 text-left">
-                <div class="min-w-0 text-[11px] text-slate-500 dark:text-slate-400">
+                <div class="min-w-0 text-xs text-slate-600 dark:text-slate-400">
                   <div>{{ __('Survey response code') }}</div>
                   <code class="font-mono break-all select-all">{{ selectedInspectResponse.response_uid }}</code>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="md"
-                  class="shrink-0"
-                  :iconLeft="copiedCode === selectedInspectResponse.response_uid ? Check : Copy"
-                  :label="copiedCode === selectedInspectResponse.response_uid ? __('Copied') : __('Copy code')"
-                  @click="copyCode(selectedInspectResponse.response_uid)"
-                />
+                <Button variant="ghost" size="md" class="shrink-0" :iconLeft="Copy" :label="__('Copy code')" @click="copyCode(selectedInspectResponse.response_uid)" />
               </div>
+              <Button variant="outline" size="md" :iconLeft="Copy" :label="__('Copy JSON')" @click="copyResponseJson(selectedInspectResponse)" />
             </div>
-            </div>
-            <div class="px-4 py-3 sm:px-5 border-t border-slate-200 dark:border-slate-800 shrink-0">
-              <div v-if="selectedInspectResponse" class="w-full flex justify-between gap-2 items-center">
-                <Button
-                  variant="outline"
-                  size="md"
-                  :iconLeft="copiedJsonId === selectedInspectResponse.response_uid ? Check : Copy"
-                  :label="copiedJsonId === selectedInspectResponse.response_uid ? __('Copied') : __('Copy JSON')"
-                  @click="copyResponseJson(selectedInspectResponse)"
-                />
-                <Button
-                  v-bind="primaryButtonProps"
-                  size="md"
-                  :iconRight="Check"
-                  :label="__('Verified Good')"
-                  @click="selectedInspectResponse = null"
-                />
-              </div>
             </div>
           </div>
       </Dialog>
@@ -427,18 +200,18 @@
 
 <script setup>
 import { computed, ref, watch } from "vue";
-import { Badge, Button, Dialog, toast } from "frappe-ui";
-import { DialogDescription, DialogTitle } from "reka-ui";
-import { ArrowLeft, ArrowRight, X, Zap, ChevronDown, Trash2, FileText, Calendar, Check, Copy } from "lucide-vue-next";
+import { Badge, Button, Dialog, Dropdown, toast } from "frappe-ui";
+import { DialogDescription, DialogTitle, RadioGroupItem, RadioGroupRoot } from "reka-ui";
+import { ArrowRight, Calendar, ChevronDown, Copy, FileText, Trash2, X, Zap } from "lucide-vue-next";
 import { primaryButtonProps } from "../../utils/brandButton";
 import { choiceButtonProps } from "../../utils/choiceButton";
 import { pillProps } from "../../utils/pill";
-import JSZip from "jszip";
 import { useTranslation } from "../../composables/useTranslation";
 import { useWAL } from "../../composables/useWAL";
 import { answerRows } from "../../utils/answerRows";
 import { copyText } from "../../utils/copyText";
-import { csvCell } from "../../utils/csv";
+import { backupJson, downloadCsv, downloadJson, downloadZip } from "../../utils/recordExport";
+import { isFromToday, matchesFilter, recordStatus } from "../../utils/recordStatus";
 import { resolveResponseTitle } from "../../utils/responseTitle";
 import { db, audioRecordingsFor, compactLocalStorage, mine } from "../../services/db";
 
@@ -483,13 +256,8 @@ const keptForOthersText = computed(() =>
     : __("{0} unfinished or unsent records from another account are kept on this device. Sign in with that account to see or send them.", [keptForOthers.value])
 );
 const activeFilter = ref("all");
-const copiedCode = ref("");
-const copiedJsonId = ref("");
-const hasCopiedAll = ref(false);
 const isSyncingLocal = ref(false);
-const isExportingZip = ref(false);
-const isExportMenuOpen = ref(false);
-const syncFeedbackMessage = ref("");
+const isExporting = ref(false);
 const selectedInspectResponse = ref(null);
 const inspectedSchema = ref(null);
 const inspectedAnswers = computed(() =>
@@ -619,17 +387,13 @@ async function loadResponses() {
 async function handleForceSync() {
   if (isSyncingLocal.value) return;
   isSyncingLocal.value = true;
-  syncFeedbackMessage.value = __("Syncing queued submissions and drafts to server...");
   try {
     const summary = await forceSyncAll();
     await loadResponses();
-    syncFeedbackMessage.value = summary.message || __("Sync completed!");
+    const failed = summary.failed || summary.walErrors > 0;
+    toast[failed ? "error" : "success"](summary.message || __("Sync completed!"));
     emit("sync-all");
-    setTimeout(() => {
-      syncFeedbackMessage.value = "";
-    }, 5000);
   } catch (e) {
-    syncFeedbackMessage.value = "";
     toast.error(__("Sync failed: {0}", [e.message || e]));
   } finally {
     isSyncingLocal.value = false;
@@ -648,11 +412,6 @@ async function handleRetryQuarantined(walId) {
   } finally {
     isSyncingLocal.value = false;
   }
-}
-
-function resumeDraft(templateName) {
-  emit("resume-draft", templateName);
-  emit("close");
 }
 
 function resumeSpecificDraft(templateName, draftId) {
@@ -711,56 +470,30 @@ watch(
   }
 );
 
-const todayCount = computed(() => {
-  const todayStr = new Date().toDateString();
-  return responsesList.value.filter((r) => {
-    const d = new Date(r.updated_at || r.created_at || r.captured_at_local || Date.now());
-    return d.toDateString() === todayStr && r.status !== "Draft";
-  }).length;
-});
+const countOf = (filter) => responsesList.value.filter((r) => matchesFilter(r, filter)).length;
 
-const queuedCount = computed(() => {
-  return responsesList.value.filter((r) => r.is_in_queue || (!r.synced && r.status !== "Draft" && !r.is_quarantined && r.wal_status !== "quarantined")).length;
-});
+// Every filter: the choices above the list, and the ids the dashboard's tiles open it with. A state's
+// `label` and `tone` are also its pill.
+const FILTERS = computed(() => [
+  { id: "all", label: __("All") },
+  { id: "today", label: __("Today") },
+  { id: "drafts", label: __("Drafts"), tone: "blue" },
+  { id: "queue", label: __("In Queue"), tone: "amber" },
+  { id: "quarantined", label: __("Needs Review"), tone: "red" },
+  { id: "synced", label: __("Synced"), tone: "green" },
+]);
 
-const quarantinedCount = computed(() => {
-  return responsesList.value.filter((r) => r.is_quarantined || r.wal_status === "quarantined").length;
-});
+// an empty filter is left out, unless it is the one the user is on
+const shownFilters = computed(() =>
+  FILTERS.value
+    .map((filter) => ({ ...filter, count: countOf(filter.id) }))
+    .filter(({ id, count }) => count > 0 || id === "all" || id === activeFilter.value)
+);
 
-const draftsCount = computed(() => {
-  return responsesList.value.filter((r) => r.status === "Draft").length;
-});
-
-const syncedCount = computed(() => {
-  return responsesList.value.filter((r) => r.synced && r.status !== "Draft").length;
-});
-
-const filteredResponses = computed(() => {
-  if (activeFilter.value === "today") {
-    const todayStr = new Date().toDateString();
-    return responsesList.value.filter((r) => {
-      const d = new Date(r.updated_at || r.created_at || r.captured_at_local || Date.now());
-      return d.toDateString() === todayStr && r.status !== "Draft";
-    });
-  }
-  if (activeFilter.value === "queue") {
-    return responsesList.value.filter((r) => r.is_in_queue || (!r.synced && r.status !== "Draft" && !r.is_quarantined && r.wal_status !== "quarantined"));
-  }
-  if (activeFilter.value === "quarantined") {
-    return responsesList.value.filter((r) => r.is_quarantined || r.wal_status === "quarantined");
-  }
-  if (activeFilter.value === "drafts") {
-    return responsesList.value.filter((r) => r.status === "Draft");
-  }
-  if (activeFilter.value === "synced") {
-    return responsesList.value.filter((r) => r.synced && r.status !== "Draft");
-  }
-  return responsesList.value;
-});
+const filteredResponses = computed(() => responsesList.value.filter((r) => matchesFilter(r, activeFilter.value)));
 
 const groupedResponses = computed(() => {
   const groups = new Map();
-  const todayStr = new Date().toDateString();
   const yesterday = new Date(Date.now() - 86400000).toDateString();
 
   for (const r of filteredResponses.value) {
@@ -773,10 +506,10 @@ const groupedResponses = computed(() => {
       month: "short",
       year: "numeric",
     });
-    if (dateKey === todayStr) {
-      dateLabel = `Today · ${dateLabel}`;
+    if (isFromToday(r)) {
+      dateLabel = `${__("Today")} · ${dateLabel}`;
     } else if (dateKey === yesterday) {
-      dateLabel = `Yesterday · ${dateLabel}`;
+      dateLabel = `${__("Yesterday")} · ${dateLabel}`;
     }
 
     if (!groups.has(dateKey)) {
@@ -788,16 +521,9 @@ const groupedResponses = computed(() => {
   return Array.from(groups.values());
 });
 
-// A record's state, once for its words and its pill.
-function recordStatus(resp) {
-  if (resp.status === "Draft") {
-    return { tone: "blue", label: `${__("Draft")} (${resp.progress_percent || 0}%)` };
-  }
-  if (resp.is_quarantined || resp.wal_status === "quarantined") {
-    return { tone: "red", label: __("Needs Review") };
-  }
-  if (resp.is_in_queue || !resp.synced) return { tone: "amber", label: __("In Queue") };
-  return { tone: "green", label: __("Synced") };
+function statusOf(resp) {
+  const { label, tone } = FILTERS.value.find((f) => f.id === recordStatus(resp));
+  return { tone, label: resp.status === "Draft" ? `${__("Draft")} (${resp.progress_percent || 0}%)` : label };
 }
 
 function formatTime(isoStr) {
@@ -814,211 +540,50 @@ const surveyOf = (resp) => resp.template_title || resp.template_name;
 // the name a person knows a record by; its response code is for the server and support
 const titleOf = (resp) => resolveResponseTitle(resp.responses, resp.response_title_format, surveyOf(resp));
 
-// `mark` is the ref that shows "Copied" beside the copied item: it holds `value` for two seconds,
-// then `empty`. Returns whether the copy went through.
-async function copyAndMark(text, mark, value, empty = "") {
+// which survey (unless the heading already is), how many answers, and any failed uploads
+function detailsOf(resp) {
+  const answers = resp.answerCount === 1 ? __("1 answer") : __("{0} answers", [resp.answerCount]);
+  const attempts = resp.wal_attempts > 0 && !resp.synced && __("Upload attempts: {0}", [resp.wal_attempts]);
+  return [titleOf(resp) !== surveyOf(resp) && surveyOf(resp), answers, attempts].filter(Boolean).join(" · ");
+}
+
+async function copy(text, copiedMessage) {
   try {
     await copyText(text);
-    mark.value = value;
-    setTimeout(() => {
-      if (mark.value === value) mark.value = empty;
-    }, 2000);
-    return true;
+    toast.success(copiedMessage);
   } catch (e) {
     toast.error(__("Could not copy: {0}", [e.message || e]));
-    return false;
   }
 }
 
-// the check mark is only seen, so the toast says it to a screen reader too
-async function copyCode(code) {
-  if (await copyAndMark(code, copiedCode, code)) toast.success(__("Response code copied"));
-}
+const copyCode = (code) => copy(code, __("Response code copied"));
+const copyResponseJson = (resp) => copy(JSON.stringify(resp, null, 2), __("Copied"));
 
-function copyResponseJson(resp) {
-  return copyAndMark(JSON.stringify(resp, null, 2), copiedJsonId, resp.response_uid);
-}
-
-async function generateFullBackupPayload() {
-  const allWal = await db.wal.filter(mine).toArray().catch(() => []);
-  const allResp = await db.responses.filter(mine).toArray().catch(() => []);
-  return {
-    backup_version: "2.0",
-    exported_at: new Date().toISOString(),
-    device_user: (window.frappe && window.frappe.user) || "Administrator",
-    summary: {
-      total_records: responsesList.value.length,
-      in_queue_count: queuedCount.value,
-      drafts_count: draftsCount.value,
-      synced_count: syncedCount.value,
-    },
-    records: responsesList.value,
-    raw_wal_queue: allWal,
-    raw_responses_db: allResp,
-  };
-}
-
-function generateCsvString() {
-  if (!responsesList.value.length) return "";
-  const rows = [
-    ["Response UID", "Template", "Status", "Synced", "In Queue", "Date", "Respondent", "Answers Count", "Raw Answers JSON"],
-  ];
-  for (const r of responsesList.value) {
-    rows.push([
-      `"${r.response_uid}"`,
-      csvCell(r.template_title || r.template_name),
-      `"${r.status || 'Submitted'}"`,
-      r.synced ? "Yes" : "No",
-      r.is_in_queue ? "Yes" : "No",
-      `"${r.updated_at || r.created_at || ''}"`,
-      csvCell(r.respondentName),
-      r.answerCount || 0,
-      `"${JSON.stringify(r.responses || {}).replace(/"/g, '""')}"`,
-    ]);
-  }
-  return rows.map((e) => e.join(",")).join("\n");
-}
-
-async function exportToJson() {
+async function exportWith(save) {
+  isExporting.value = true;
   try {
-    const backupData = await generateFullBackupPayload();
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
-    const downloadAnchor = document.createElement("a");
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `OmniQuery_Full_Backup_${new Date().toISOString().slice(0, 10)}.json`);
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
+    await save(responsesList.value);
   } catch (e) {
     toast.error(__("Export failed: {0}", [e.message || e]));
-  }
-}
-
-async function copyFullBackupJson() {
-  try {
-    const backupData = await generateFullBackupPayload();
-    await copyAndMark(JSON.stringify(backupData, null, 2), hasCopiedAll, true, false);
-  } catch (e) {
-    toast.error(__("Could not copy: {0}", [e.message || e]));
-  }
-}
-
-function exportToCsv() {
-  try {
-    const csvContent = generateCsvString();
-    if (!csvContent) return;
-    const encodedUri = encodeURI("data:text/csv;charset=utf-8," + csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `OmniQuery_Responses_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  } catch (e) {
-    toast.error(__("CSV export failed: {0}", [e.message || e]));
-  }
-}
-
-async function exportToZip() {
-  if (!responsesList.value.length) return;
-  isExportingZip.value = true;
-  try {
-    const zip = new JSZip();
-    const backupData = await generateFullBackupPayload();
-    const timestampStr = new Date().toISOString().slice(0, 10);
-
-    // 1. Manifest
-    zip.file(
-      "manifest.json",
-      JSON.stringify(
-        {
-          package_title: "OmniQuery Field Data Recovery & Archive",
-          exported_at: new Date().toISOString(),
-          surveyor: (window.frappe && window.frappe.user) || "Administrator",
-          counts: {
-            total: responsesList.value.length,
-            in_queue: queuedCount.value,
-            drafts: draftsCount.value,
-            synced: syncedCount.value,
-          },
-        },
-        null,
-        2
-      )
-    );
-
-    // 2. Full consolidated JSON
-    zip.file("all_records.json", JSON.stringify(backupData, null, 2));
-
-    // 3. Tabular CSV
-    const csvData = generateCsvString();
-    if (csvData) {
-      zip.file("records_summary.csv", csvData);
-    }
-
-    // 4. Individual responses folder with individual JSON files
-    const surveysFolder = zip.folder("individual_surveys");
-    for (const r of responsesList.value) {
-      const fileName = `${r.response_uid}.json`;
-      surveysFolder.file(fileName, JSON.stringify(r, null, 2));
-    }
-
-    // 4b. Media folder for recorded audio blobs
-    try {
-      const audioRecords = await db.audio_recordings.filter(mine).toArray();
-      if (audioRecords.length > 0) {
-        const mediaFolder = zip.folder("media");
-        for (const rec of audioRecords) {
-          if (rec.blob && rec.response_uid) {
-            const ext = (rec.mime_type || "").includes("mp4") ? "mp4" : "webm";
-            // file_name names a later part of the same interview apart from the first (#37)
-            mediaFolder.file(rec.file_name || `interview_${rec.response_uid}.${ext}`, rec.blob);
-          }
-        }
-      }
-    } catch (mediaErr) {
-      console.warn("Could not bundle audio blobs into ZIP:", mediaErr);
-    }
-
-    // 5. Audit Instructions
-    zip.file(
-      "README.txt",
-      `============================================================
-OMNIQUERY EMERGENCY FIELD RECOVERY ARCHIVE
-============================================================
-Exported: ${new Date().toLocaleString()}
-Surveyor: ${(window.frappe && window.frappe.user) || "Administrator"}
-Total Records: ${responsesList.value.length} (In Queue: ${queuedCount.value}, Drafts: ${draftsCount.value}, Synced: ${syncedCount.value})
-
-ARCHIVE LAYOUT:
-- manifest.json: Metadata and verification totals
-- all_records.json: Complete raw and parsed IndexedDB snapshot
-- records_summary.csv: Tabular data for Excel / Google Sheets
-- individual_surveys/: Standalone JSON files for each survey response
-- media/: Interview audio recordings (.webm / .mp4)
-
-RECOVERY NOTE:
-Transfer this ZIP file to your study supervisor or operations lead. 
-Individual JSON files can be ingested directly into the OmniQuery backend.
-`
-    );
-
-    // Generate zip blob
-    const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
-    const url = URL.createObjectURL(blob);
-    const downloadAnchor = document.createElement("a");
-    downloadAnchor.href = url;
-    downloadAnchor.download = `OmniQuery_Recovery_Archive_${timestampStr}.zip`;
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-  } catch (e) {
-    toast.error(__("ZIP export failed: {0}", [e.message || e]));
   } finally {
-    isExportingZip.value = false;
+    isExporting.value = false;
   }
 }
+
+const exportOptions = computed(() => [
+  ...[
+    { label: __("ZIP Archive"), onClick: () => exportWith(downloadZip) },
+    { label: __("Spreadsheet (CSV)"), onClick: () => exportWith(downloadCsv) },
+    { label: __("JSON Backup"), onClick: () => exportWith(downloadJson) },
+    { label: __("Copy All JSON"), onClick: async () => copy(await backupJson(responsesList.value), __("Copied")) },
+  ].map((option) => ({ ...option, disabled: responsesList.value.length === 0 })),
+  {
+    label: __("Prune Old Synced Data"),
+    description: __("Removes synced forms older than 30 days"),
+    icon: Trash2,
+    onClick: handleCompactStorage,
+  },
+]);
 
 async function inspectResponse(resp) {
   // without the survey on this device the answers still show, under their codes
@@ -1031,13 +596,10 @@ async function handleCompactStorage() {
   const pruned = await compactLocalStorage(30);
   await loadResponses();
   emit("drafts-changed");
-  if (pruned > 0) {
-    syncFeedbackMessage.value = __('Cleaned up {0} old synced responses to free local storage', [pruned]);
-  } else {
-    syncFeedbackMessage.value = __('Storage already compact. Zero old records required cleanup.');
-  }
-  setTimeout(() => {
-    syncFeedbackMessage.value = "";
-  }, 4000);
+  toast.success(
+    pruned > 0
+      ? __("Cleaned up {0} old synced responses to free local storage", [pruned])
+      : __("Storage already compact. Zero old records required cleanup.")
+  );
 }
 </script>

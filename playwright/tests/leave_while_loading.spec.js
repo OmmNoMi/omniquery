@@ -62,7 +62,7 @@ for (const { project, title, leave } of SURVEYS) {
 		await openProject(page, project);
 
 		const answer = await holdSchema(page);
-		await page.getByRole("button", { name: "Start Survey" }).click();
+		await page.getByRole("button", { name: "Start survey" }).click();
 		await expect(page.locator("#section_heading")).toBeVisible();
 		await leave(page);
 		const catalog = page.getByRole("button", { name: /Project details/ }).first();
