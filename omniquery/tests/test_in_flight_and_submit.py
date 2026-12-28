@@ -81,7 +81,7 @@ class TestDraftAndSubmitAttribution(FrappeTestCase):
 		self.assertEqual(frappe.db.count("OmniQuery Surveyor"), before)
 
 	def test_an_unregistered_respondent_is_left_empty(self):
-		self.assertIsNone(resolve_respondent("NonExistentPerson"))
+		self.assertIsNone(resolve_respondent("NonExistentPerson", self.template))
 
 	def _payload(self, **extra):
 		return {

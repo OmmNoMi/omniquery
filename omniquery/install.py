@@ -3,7 +3,7 @@ import frappe
 from frappe.modules.import_file import import_file_by_path
 from frappe.modules.utils import get_app_level_files
 
-from omniquery.permissions import DESK_APP_ROLES
+from omniquery.permissions import DESK_APP_ROLES, WORKSPACE_ROLE
 
 
 def after_migrate():
@@ -42,6 +42,7 @@ def ensure_roles():
 	roles = [
 		{"role_name": "OmniQuery Admin", "desk_access": 1},
 		{"role_name": "OmniQuery Manager", "desk_access": 1},
+		{"role_name": WORKSPACE_ROLE, "desk_access": 1},
 		{"role_name": "OmniQuery Analyst", "desk_access": 1},
 		{"role_name": "OmniQuery Viewer", "desk_access": 1},
 		{"role_name": "OmniQuery User", "desk_access": 0},
@@ -211,7 +212,9 @@ WORKFLOW_STATES = (
 	("Approved", "Success", "1", "OmniQuery Manager"),
 	("Rejected", "Danger", "1", "OmniQuery Manager"),
 )
-# (state, action, next_state); every review transition belongs to OmniQuery Manager
+# (state, action, next_state); every review transition is offered to each of REVIEW_ROLES;
+# the response's own check keeps a workspace manager to their workspace
+REVIEW_ROLES = ("OmniQuery Manager", WORKSPACE_ROLE)
 WORKFLOW_TRANSITIONS = (
 	("Submitted", "Approve", "Approved"),
 	("Submitted", "Flag for Audit", "Audit Flagged"),
@@ -245,7 +248,7 @@ def _ensure_named(doctype, name_field, names, **fields):
 def _response_workflow_payload():
 	states = [{"state": s, "doc_status": d, "allow_edit": r} for s, _style, d, r in WORKFLOW_STATES]
 	submit = {"state": "Draft", "action": "Submit", "next_state": "Submitted", "allowed": "OmniQuery User"}
-	review = [{"state": s, "action": a, "next_state": n, "allowed": "OmniQuery Manager"} for s, a, n in WORKFLOW_TRANSITIONS]
+	review = [{"state": s, "action": a, "next_state": n, "allowed": role} for role in REVIEW_ROLES for s, a, n in WORKFLOW_TRANSITIONS]
 	transitions = [{**t, "allow_self_approval": 1} for t in [submit, *review]]
 	return {
 		"doctype": "Workflow", "workflow_name": RESPONSE_WORKFLOW, "document_type": "OmniQuery Response",

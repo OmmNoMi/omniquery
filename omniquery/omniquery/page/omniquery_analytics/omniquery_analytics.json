@@ -5,7 +5,7 @@
  "doctype": "Page",
  "icon": "activity",
  "idx": 0,
- "modified": "2026-11-13 12:00:00.000000",
+ "modified": "2026-12-28 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "omniquery-analytics",
@@ -20,6 +20,9 @@
   },
   {
    "role": "OmniQuery Manager"
+  },
+  {
+   "role": "OmniQuery Workspace Manager"
   },
   {
    "role": "OmniQuery Analyst"

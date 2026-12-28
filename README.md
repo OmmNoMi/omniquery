@@ -45,9 +45,9 @@ With an embedded Progressive Web App (PWA) running on Dexie.js (IndexedDB Write-
   * **Duration, Geographic (GPS/Polygon), Text Input, SubTables / Grids, and Watermarked Media**.
 * **🌐 Public Citizen Mode (`is_public_citizen_link`)**: Standalone direct survey route (`/survey/{slug}`) allowing one-time unauthenticated public submission without PWA surveyor dashboard clutter.
 * **⏱️ Session & Friction Telemetry**: Tracks active filling time vs idle pauses, and time-spent-per-question to help administrators identify friction and optimize survey pacing.
-* **🔐 Raven-Style In-App SaaS Governance (Only 3 Global Frappe Roles)**:
-  * **3 Global Frappe Roles**: `OmniQuery Admin` (platform super-admin), `OmniQuery Manager` (all Desk stakeholders), `OmniQuery User` (field surveyors filling forms in PWA).
-  * **Contextual In-App Memberships**: Dedicated Workspace and Project membership tables governing **`Project Admin`** (technical architect), **`Project Manager`** (operations lead with read-only survey structure and continuous commenting feedback), **`Project Analyst`** (data & insights), **`Project Viewer`** (client executive observer), and **`Project User`** (field surveyor).
+* **🔐 Raven-Style In-App SaaS Governance (3 Frappe Roles to Assign)**:
+  * **3 Global Frappe Roles**: `OmniQuery Admin` (platform super-admin), `OmniQuery Manager` (site-wide manager and reviewer), `OmniQuery User` (field surveyors filling forms in PWA).
+  * **Contextual In-App Memberships**: Each workspace (a customer or a department) sees only its own projects, surveys, responses and people. **`Workspace Admin`** and **`Workspace Manager`** run it; project membership tables govern **`Project Admin`** (technical architect), **`Project Manager`** (operations lead with read-only survey structure and continuous commenting feedback), **`Project Analyst`** (data & insights), **`Project Viewer`** (client executive observer), and **`Project User`** (field surveyor).
 
 ---
 

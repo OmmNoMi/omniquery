@@ -1,6 +1,8 @@
 import frappe
 from frappe.model.document import Document
 
+from omniquery.permissions import REVIEWER_ROLE, get_managed_workspaces
+
 
 def _extract_workspace_sequence(workspace_name: str | None) -> str:
 	if not workspace_name:
@@ -134,7 +136,8 @@ def get_user_effective_scope(user: str | None = None, workspace: str | None = No
 	if roles & {"System Manager", "OmniQuery Admin"}:
 		return "Platform"
 
-	if "OmniQuery Manager" in roles:
+	workspace = workspace or (project and frappe.db.get_value("OmniQuery Project", project, "workspace"))
+	if REVIEWER_ROLE in roles or (workspace and workspace in get_managed_workspaces(user)):
 		return "Workspace"
 
 	if project:

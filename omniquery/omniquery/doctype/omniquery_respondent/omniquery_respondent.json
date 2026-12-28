@@ -1,7 +1,7 @@
 {
  "actions": [],
  "allow_rename": 1,
- "autoname": "format:RESP-{respondent_uid}",
+ "autoname": "",
  "creation": "2026-09-10 01:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -9,6 +9,7 @@
   "respondent_uid",
   "primary_name",
   "respondent_type",
+  "workspace",
   "phone_number",
   "phone_hash",
   "column_break_basic",
@@ -38,7 +39,7 @@
    "in_list_view": 1,
    "label": "Respondent UID",
    "reqd": 1,
-   "unique": 1
+   "search_index": 1
   },
   {
    "fieldname": "primary_name",
@@ -57,6 +58,15 @@
    "label": "Respondent Type",
    "options": "Individual\nHousehold\nEnterprise / Business\nFarmer / Producer\nStudent / Learner\nPatient / Health Beneficiary\nCommunity / Group\nOther",
    "reqd": 1
+  },
+  {
+   "description": "The workspace whose surveys this respondent takes. Only its managers see the record.",
+   "fieldname": "workspace",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Workspace",
+   "options": "OmniQuery Workspace",
+   "search_index": 1
   },
   {
    "fieldname": "phone_number",
@@ -179,11 +189,11 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-27 10:00:00.000000",
+ "modified": "2026-12-28 12:45:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Respondent",
- "naming_rule": "Expression",
+ "naming_rule": "By script",
  "owner": "Administrator",
  "permissions": [
   {
@@ -219,6 +229,18 @@
    "read": 1,
    "report": 1,
    "role": "OmniQuery Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "OmniQuery Workspace Manager",
    "share": 1,
    "write": 1
   }

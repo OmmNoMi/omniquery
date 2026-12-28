@@ -62,7 +62,7 @@
    "reqd": 1
   },
   {
-   "description": "Copied from the template. Analysts and viewers see only responses of their own projects, through the User Permissions project membership keeps.",
+   "description": "Copied from the template. It decides who can see this response: the project's members and the managers of its workspace.",
    "fetch_from": "survey_template.project",
    "fieldname": "project",
    "fieldtype": "Link",
@@ -239,7 +239,7 @@
  "index_web_pages_for_search": 0,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-15 10:00:00.000000",
+ "modified": "2026-12-28 12:45:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Response",
@@ -306,6 +306,18 @@
    "print": 1,
    "read": 1,
    "role": "OmniQuery Viewer"
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "OmniQuery Workspace Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
   }
  ],
  "search_fields": "title,surveyor,survey_template",

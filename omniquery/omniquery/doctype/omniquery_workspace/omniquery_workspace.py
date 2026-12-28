@@ -2,6 +2,8 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
+from omniquery.permissions import sync_changed_members, sync_members
+
 
 class OmniQueryWorkspace(Document):
 	def autoname(self):
@@ -17,6 +19,13 @@ class OmniQueryWorkspace(Document):
 
 	def validate(self):
 		self._ensure_admin_in_members()
+
+	def on_update(self):
+		sync_changed_members(self, "workspace_role")
+
+	def after_delete(self):
+		# the member rows are gone now, so each user is synced without this workspace
+		sync_members({m.user for m in self.members})
 
 	def _ensure_admin_in_members(self):
 		if not self.workspace_admin:
