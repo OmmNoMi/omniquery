@@ -116,6 +116,61 @@ describe("useWAL sync queue (#33)", () => {
     }
   });
 
+  describe("a fault of the server", () => {
+    const fault = (s) => ({ idempotency_key: s.idempotency_key, status: "SERVER_ERROR" });
+    const sync = () => wal.syncWAL({ asked: true });
+
+    it.each([
+      ["in its answer", async (subs) => ({ results: subs.map(fault) })],
+      ["as a 500", async () => { throw httpError(500); }],
+    ])("%s never counts against the interview, which goes once the server is ready", async (_name, broken) => {
+      await queue(wal, 1);
+      batchPush.mockImplementation(broken);
+      for (let i = 0; i < 7; i++) await sync();
+
+      expect(batchPush).toHaveBeenCalledTimes(7);
+      expect(wal.quarantinedWALCount.value).toBe(0);
+      expect((await wal.getWalQueueItems())[0]).toMatchObject({ status: "pending", attempts: 0, server_fault: true, quarantine_reason: "" });
+
+      batchPush.mockImplementation(async (subs) => success(subs));
+      await sync();
+      expect(await db.wal.count()).toBe(0);
+    });
+
+    it("on one interview holds back none of the others", async () => {
+      await queue(wal, 2);
+      batchPush.mockImplementation(async (subs) => ({ results: subs.map((s) => (s.idempotency_key === "IDEM-1" ? fault(s) : success([s]).results[0])) }));
+      await wal.syncWAL();
+      expect(Object.keys(await walByKey())).toEqual(["IDEM-1"]);
+
+      await queue(wal, 1, "NEXT");
+      await wal.syncWAL();
+      expect(Object.keys(await walByKey()), "no back off").toEqual(["IDEM-1"]);
+    });
+
+    it("on every interview backs off, and the Sync button still tries and tells the truth", async () => {
+      await queue(wal, 1);
+      batchPush.mockImplementation(async (subs) => ({ results: subs.map(fault) }));
+      await wal.syncWAL();
+      await wal.syncWAL();
+      expect(batchPush, "backing off").toHaveBeenCalledTimes(1);
+
+      const summary = await wal.forceSyncAll();
+      expect(batchPush).toHaveBeenCalledTimes(2);
+      expect(summary.walErrors).toBe(1);
+      expect(summary.message).not.toContain("Everything is sent");
+    });
+
+    it("is forgotten when the server then refuses the interview", async () => {
+      await queue(wal, 1);
+      batchPush.mockImplementationOnce(async (subs) => ({ results: subs.map(fault) }));
+      await sync();
+      batchPush.mockImplementation(async (subs) => ({ results: [{ ...fault(subs[0]), status: "REJECTED", error: "Not yours" }] }));
+      await sync();
+      expect((await wal.getWalQueueItems())[0]).toMatchObject({ status: "quarantined", server_fault: false, quarantine_reason: "Not yours" });
+    });
+  });
+
   it("leaves a response's audio for the audio upload when its WAL entry is acknowledged", async () => {
     await queue(wal, 1, "RESP");
     await db.audio_recordings.put({ response_uid: "RESP-1", blob: new Blob(["a"]), status: "pending", created_at: new Date().toISOString() });

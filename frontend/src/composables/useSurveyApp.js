@@ -72,7 +72,7 @@ export function useSurveyApp() {
 
   const { __, dateLocale, surveyText, getQuestionLabel, getSectionTitle, setSupportedLanguages } = useTranslation();
   const { textSize, cycleTextSize, setTextSize } = useTextScale();
-  const { isOnline, pendingWALCount, quarantinedWALCount, needsLogin, queueWAL, syncWAL, forceSyncAll, syncPendingAudio, getWalQueueItems, retryQuarantinedEntry } = useWAL();
+  const { isOnline, isSyncing, pendingWALCount, quarantinedWALCount, needsLogin, queueWAL, syncWAL, forceSyncAll, syncPendingAudio, getWalQueueItems, retryQuarantinedEntry } = useWAL();
   const { gpsStatus, gpsReport, captureGPS, resetGPS } = useGPS();
   const { state: audioState, isRecording, isPaused: isAudioPaused, toggleAudio, stopRecording, discardAudio, onRecordingLimit, saveAudioForResponse } = useAudioRecorder();
 
@@ -231,6 +231,8 @@ export function useSurveyApp() {
   const isSyncingSubmission = ref(false);
   // the submitted interview's queue entry once it is held for review: { wal_id, reason }
   const submissionRefusal = ref(null);
+  // the server broke on the submitted interview: nothing is wrong with it, and the queue keeps trying
+  const isServerFault = ref(false);
 
   // What became of the submitted interview, from its own queue entry and row: a pass also sends other
   // interviews, so its count says nothing about this one
@@ -242,10 +244,12 @@ export function useSurveyApp() {
     const entry = items.find((item) => item.idempotency_key === id);
     isSubmissionSynced.value = !entry && row?.synced === SYNCED;
     submissionRefusal.value = entry?.status === "quarantined" ? { wal_id: entry.wal_id, reason: entry.quarantine_reason } : null;
+    isServerFault.value = Boolean(entry?.status === "pending" && entry.server_fault);
   }
 
   // the queue's own passes, and Retry Sync in Filled Forms, change it while the last page is open
-  watch([pendingWALCount, quarantinedWALCount], () => {
+  // a pass the server broke on leaves both counts as they were, so its end is watched too
+  watch([pendingWALCount, quarantinedWALCount, isSyncing], () => {
     if (isSubmitted.value) readSubmissionState().catch((e) => console.warn("Could not read the submitted interview:", e));
   });
 
@@ -255,7 +259,7 @@ export function useSurveyApp() {
     try {
       // a pass sends only pending entries, so a refused interview has to go back in the queue first
       if (submissionRefusal.value) await retryQuarantinedEntry(submissionRefusal.value.wal_id);
-      else await syncWAL();
+      else await syncWAL({ asked: true });
       await readSubmissionState();
       if (isSubmissionSynced.value) {
         toast.success(__("Survey synced to server successfully!"));
@@ -680,6 +684,7 @@ export function useSurveyApp() {
     submittedResponseId.value = draftKey;
     isSubmissionSynced.value = false;
     submissionRefusal.value = null;
+    isServerFault.value = false;
     submittedTimestamp.value = new Date().toLocaleTimeString(dateLocale.value, { hour: "2-digit", minute: "2-digit" });
 
     const payload = buildResponsePayload({
@@ -1084,6 +1089,7 @@ export function useSurveyApp() {
     isSubmissionSynced,
     isSyncingSubmission,
     submissionRefusal,
+    isServerFault,
     progressPercent,
     displayQuestionItems,
     isFullForm,

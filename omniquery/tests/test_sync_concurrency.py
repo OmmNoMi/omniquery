@@ -254,6 +254,32 @@ class TestSyncConcurrency(FrappeTestCase):
 		self.assertNotIn("<script>", saved_item.value_text)
 		self.assertIn("Harmless Text", saved_item.value_text)
 
+	def test_a_server_fault_is_not_a_refusal_and_keeps_its_text(self):
+		"""The device is told only that the server broke; the exception's text stays in the logs. A refusal
+		of the answers still says why."""
+		def outcome_of(error):
+			key = str(uuid.uuid4())
+			with unittest.mock.patch("omniquery.api.sync.response_items", side_effect=error):
+				result = batch_push([{"idempotency_key": key, "survey_template": self.test_template_name, "items": []}])["results"][0]
+			logged = frappe.db.get_value("OmniQuery Sync Audit Log", {"idempotency_key": key}, ["sync_status", "error_message"])
+			self.assertEqual(logged[0], "FAILED")
+			self.assertIn(str(error), logged[1])
+			self.assertEqual(result.pop("idempotency_key"), key)
+			return result
+
+		for fault in (
+			frappe.db.OperationalError(1054, "Unknown column 'workspace' in 'WHERE'"),
+			TypeError("'NoneType' object is not iterable"),
+			frappe.QueryDeadlockError("Deadlock found"),
+			frappe.InReadOnlyMode("The site is being updated"),
+		):
+			with self.subTest(type(fault).__name__):
+				self.assertEqual(outcome_of(fault), {"status": "SERVER_ERROR"})
+
+		for refusal in (frappe.ValidationError("Age must be a number"), frappe.PermissionError("Not your project")):
+			with self.subTest(type(refusal).__name__):
+				self.assertEqual(outcome_of(refusal), {"status": "FAILED", "error": str(refusal)})
+
 	def test_batch_push_savepoint_partial_failure_isolation(self):
 		sp_keys = [str(uuid.uuid4()) for _ in range(5)]
 		batch = [

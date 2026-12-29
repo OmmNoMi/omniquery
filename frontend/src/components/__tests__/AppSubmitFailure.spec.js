@@ -223,6 +223,35 @@ describe("App alerts for an interview that did not get through", () => {
       await vi.waitFor(() => expect(text()).toContain("Interview not accepted"));
     });
 
+    it("is not what a fault of the server reads as: it is saved, and sent by itself when the server is ready", async () => {
+      const s = await fillSurvey();
+      batchPush.mockImplementation(async (subs) => ({ results: subs.map((sub) => ({ idempotency_key: sub.idempotency_key, status: "SERVER_ERROR" })) }));
+      await s.submitForm();
+      await vi.waitFor(() => expect(text()).toContain("We will send it when the server is ready."));
+      expect(text()).toContain("Saved on this device");
+      for (let i = 0; i < 6; i++) await s.handleSyncSubmittedNow();
+      expect(batchPush).toHaveBeenCalledTimes(7);
+      expect(text()).not.toContain("Interview not accepted");
+      expect(text()).not.toContain("Why it was refused");
+
+      batchPush.mockImplementation(async (subs) => ({ results: subs.map((sub) => ({ idempotency_key: sub.idempotency_key, status: "SUCCESS" })) }));
+      button("Sync Now").click();
+      await vi.waitFor(() => expect(text()).toContain("Synced"));
+      expect(text()).not.toContain("when the server is ready");
+    });
+
+    it("shows a fault that a background pass meets while the last page is open", async () => {
+      const s = await fillSurvey();
+      batchPush.mockRejectedValueOnce(Object.assign(new Error("offline"), { status: 0 }));
+      await s.submitForm();
+      expect(s.isServerFault).toBe(false);
+      batchPush.mockRejectedValue(Object.assign(new Error("batch_push 500"), { status: 500 }));
+      const scope = effectScope();
+      await scope.run(() => useWAL()).syncWAL();
+      scope.stop();
+      await vi.waitFor(() => expect(text()).toContain("Saved on this device"));
+    });
+
     it("is told while the survey is being filled, once, until the server takes the draft", async () => {
       const error = vi.spyOn(toast, "error");
       const s = await fillSurvey();

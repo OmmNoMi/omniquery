@@ -3527,6 +3527,10 @@ msgstr ""
 msgid "Save Translations"
 msgstr ""
 
+#: frontend/src/views/Success.vue:11
+msgid "Saved on this device"
+msgstr ""
+
 #: frontend/src/components/survey/QuestionCard.vue:231
 msgid "Saved on your device"
 msgstr ""
@@ -4606,6 +4610,10 @@ msgstr ""
 
 #: frontend/src/views/Success.vue:54
 msgid "Waiting to upload to server"
+msgstr ""
+
+#: frontend/src/views/Success.vue:14
+msgid "We will send it when the server is ready."
 msgstr ""
 
 #: frontend/src/components/dashboard/SurveyorDashboard.vue:6

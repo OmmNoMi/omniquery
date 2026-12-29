@@ -518,6 +518,12 @@ def batch_push(submissions=None):
 	return push_submissions(submissions, raw_data=raw_data)
 
 
+def is_refusal(error):
+	"""Whether the submission was refused, by Frappe's own mark for it: a 4xx http_status_code, as on
+	ValidationError. Anything else is a fault of the server, and says nothing about the answers."""
+	return 400 <= getattr(error, "http_status_code", 500) < 500
+
+
 def push_submissions(submissions, surveyor=None, raw_data=None):
 	"""File each submission as a Response, credited to `surveyor`.
 
@@ -691,7 +697,9 @@ def push_submissions(submissions, surveyor=None, raw_data=None):
 				"surveyor": current_user, "stack_trace": frappe.get_traceback(),
 			})
 
-			results.append({"idempotency_key": reply_key, "status": "FAILED", "error": str(e)})
+			# a server fault's text is for the logs above, never for the device: the device keeps the interview and tries again
+			outcome = {"status": "FAILED", "error": str(e)} if is_refusal(e) else {"status": "SERVER_ERROR"}
+			results.append({"idempotency_key": reply_key, **outcome})
 
 	frappe.db.commit()
 	return {"results": results}

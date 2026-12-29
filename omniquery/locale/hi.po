@@ -3507,6 +3507,10 @@ msgstr ""
 msgid "Save Translations"
 msgstr ""
 
+#: frontend/src/views/Success.vue:11
+msgid "Saved on this device"
+msgstr "इस डिवाइस पर सहेजा गया"
+
 #: frontend/src/components/survey/QuestionCard.vue:231
 msgid "Saved on your device"
 msgstr "आपके डिवाइस पर सहेजा गया"
@@ -4581,6 +4585,10 @@ msgstr "लोकेशन का इंतज़ार (सेकंड)"
 #: frontend/src/views/Success.vue:54
 msgid "Waiting to upload to server"
 msgstr "सर्वर पर भेजे जाने की प्रतीक्षा में"
+
+#: frontend/src/views/Success.vue:14
+msgid "We will send it when the server is ready."
+msgstr "सर्वर तैयार होते ही हम इसे भेज देंगे।"
 
 #: frontend/src/components/dashboard/SurveyorDashboard.vue:6
 msgid "Welcome,"

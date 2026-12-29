@@ -134,3 +134,28 @@ describe("Pills and header buttons read in light and dark", () => {
     expect(css.match(/html\.dark \.(bg|text|border)-[\w-]+/g) || [], 'write html.dark [class~="bg-white"]').toEqual([]);
   });
 });
+
+// frappe-ui's Button wraps its default slot in one truncated block of text, so an icon put there sits
+// above the words, not beside them: the "waiting to send" count in the header looked like that.
+export function iconsInButtonText(source) {
+  const isIcon = (node) => node.type === 1 && (node.tag === "svg" || /^[A-Z]/.test(node.tag));
+  const hasText = (node) => node.type === 5 || (node.type === 2 && node.content.trim() !== "") || (node.type === 1 && !isIcon(node) && node.children.some(hasText));
+  return templateElements(source)
+    .filter((node) => node.tag === "Button" && node.children.some(isIcon) && node.children.some(hasText))
+    .map((node) => node.loc.start.line);
+}
+
+describe("An icon beside words in a Button", () => {
+  it("goes in #prefix or #suffix, or it stacks above the words", () => {
+    const found = files.flatMap((file) => iconsInButtonText(fs.readFileSync(file, "utf8")).map((line) => `${path.relative(appDir, file)}:${line}`));
+    expect(found).toEqual([]);
+  });
+
+  it("is found in the default slot, and left alone in #prefix or on its own", () => {
+    const button = (inner) => iconsInButtonText(`<template><Button>${inner}</Button></template>`).length;
+    expect(button("<Zap /><span>{{ n }}</span>")).toBe(1);
+    expect(button("<svg /> Save")).toBe(1);
+    expect(button("<template #prefix><Zap /></template><span>{{ n }}</span>")).toBe(0);
+    expect(button("<Zap />")).toBe(0);
+  });
+});
