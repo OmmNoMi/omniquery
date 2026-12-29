@@ -3117,6 +3117,22 @@ const MUTANTS = [
     vitest("src/components/__tests__/PhoneInput.spec.js"),
   ],
   [
+    "sections",
+    "a section with no mandatory question is complete from the start",
+    src("frontend/src/composables/useSurvey.js"),
+    "const needed = mandatory.length ? mandatory : asked;",
+    "const needed = mandatory;",
+    vitest("src/composables/__tests__/useSurvey.spec.js"),
+  ],
+  [
+    "sections",
+    "a section with nothing answered is complete",
+    src("frontend/src/composables/useSurvey.js"),
+    "return needed.length > 0 && needed.every((q) => isAnswered(responses.value[q.question_code]));",
+    "return !mandatory.length || needed.every((q) => isAnswered(responses.value[q.question_code]));",
+    vitest("src/composables/__tests__/useSurvey.spec.js"),
+  ],
+  [
     "phone",
     "the section check ignores a wrong number",
     src("frontend/src/composables/useSurvey.js"),
