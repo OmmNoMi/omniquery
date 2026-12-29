@@ -6,27 +6,26 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "question_code",
-  "question_version",
-  "status",
-  "amended_from",
-  "scope",
+  "label_en",
+  "field_category",
+  "options_set",
+  "options_json",
   "column_break_scope",
+  "scope",
   "workspace",
   "project",
   "survey_template",
-  "version_notes",
+  "status",
   "question_tab",
-  "label_en",
-  "field_category",
   "control_variant",
-  "group_title",
-  "group_code",
   "allow_user_toggle",
-  "column_break_rating",
   "rating_icon",
   "rating_max",
   "rating_step",
+  "column_break_rating",
+  "audio_prompt",
+  "group_title",
+  "group_code",
   "section_break_granularity",
   "temporal_granularity",
   "anchor_date_rule",
@@ -37,31 +36,87 @@
   "allow_manual_override",
   "require_gps_accuracy_meters",
   "geo_hierarchy_target_fields",
-  "options_tab",
-  "options_set",
-  "options_json",
-  "depends_on_field",
-  "audio_prompt",
   "behaviour_tab",
+  "depends_on_field",
   "behaviour_script",
   "conditional_logic_json",
-  "validation_rules_json"
+  "validation_rules_json",
+  "options_tab",
+  "question_code",
+  "question_version",
+  "amended_from",
+  "version_notes"
  ],
  "fields": [
   {
-   "fieldname": "question_code",
-   "fieldtype": "Data",
+   "fieldname": "label_en",
+   "fieldtype": "Small Text",
    "in_list_view": 1,
-   "label": "Question Code (Semantic Identifier)",
-   "reqd": 0
+   "label": "Question",
+   "reqd": 1
   },
   {
-   "default": "1",
-   "fieldname": "question_version",
-   "fieldtype": "Int",
-   "label": "Version",
-   "read_only": 1,
+   "default": "Text Input",
+   "fieldname": "field_category",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Kind of Answer",
+   "options": "Choice (Single)\nChoice (Multi)\nNumerical\nTemporal\nDuration\nGeographic\nText Input\nSubTable\nMedia",
    "reqd": 1
+  },
+  {
+   "fieldname": "options_set",
+   "fieldtype": "Link",
+   "label": "Choice List",
+   "options": "OmniQuery Option Set",
+   "depends_on": "eval:['Choice (Single)','Choice (Multi)'].includes(doc.field_category) || doc.options_set",
+   "description": "A list you use in many questions."
+  },
+  {
+   "fieldname": "options_json",
+   "fieldtype": "Small Text",
+   "label": "Choices",
+   "description": "One choice per line. Not used when a Choice List is chosen.",
+   "depends_on": "eval:(['Choice (Single)','Choice (Multi)'].includes(doc.field_category) && !doc.options_set) || doc.options_json"
+  },
+  {
+   "fieldname": "column_break_scope",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Platform",
+   "fieldname": "scope",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Who Can Use It",
+   "options": "Platform\nWorkspace\nProject\nSurvey",
+   "reqd": 1,
+   "description": "Platform: every workspace."
+  },
+  {
+   "fieldname": "workspace",
+   "fieldtype": "Link",
+   "label": "Workspace",
+   "options": "OmniQuery Workspace",
+   "depends_on": "eval:doc.scope=='Workspace'",
+   "mandatory_depends_on": "eval:doc.scope=='Workspace'"
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "label": "Project",
+   "options": "OmniQuery Project",
+   "depends_on": "eval:doc.scope=='Project'",
+   "mandatory_depends_on": "eval:doc.scope=='Project'"
+  },
+  {
+   "fieldname": "survey_template",
+   "fieldtype": "Link",
+   "label": "Survey",
+   "options": "OmniQuery Template",
+   "depends_on": "eval:doc.scope=='Survey'",
+   "mandatory_depends_on": "eval:doc.scope=='Survey'"
   },
   {
    "default": "Draft",
@@ -74,80 +129,54 @@
    "reqd": 1
   },
   {
-   "fieldname": "amended_from",
-   "fieldtype": "Link",
-   "label": "Amended From",
-   "no_copy": 1,
-   "options": "OmniQuery Question",
-   "print_hide": 1,
-   "read_only": 1,
-   "search_index": 1
-  },
-  {
-   "default": "Platform",
-   "fieldname": "scope",
-   "fieldtype": "Select",
-   "in_list_view": 1,
-   "in_standard_filter": 1,
-   "label": "Scope",
-   "options": "Platform\nWorkspace\nProject\nSurvey",
-   "reqd": 1
-  },
-  {
-   "fieldname": "column_break_scope",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "workspace",
-   "fieldtype": "Link",
-   "label": "Workspace",
-   "options": "OmniQuery Workspace"
-  },
-  {
-   "fieldname": "project",
-   "fieldtype": "Link",
-   "label": "Project",
-   "options": "OmniQuery Project"
-  },
-  {
-   "fieldname": "survey_template",
-   "fieldtype": "Link",
-   "label": "Survey Template",
-   "options": "OmniQuery Template"
-  },
-  {
-   "fieldname": "version_notes",
-   "fieldtype": "Small Text",
-   "label": "Version / Changelog Notes"
-  },
-  {
    "fieldname": "question_tab",
    "fieldtype": "Tab Break",
-   "label": "Definition & Display"
-  },
-  {
-   "fieldname": "label_en",
-   "fieldtype": "Small Text",
-   "in_list_view": 1,
-   "label": "Label (English / Default)",
-   "reqd": 1
-  },
-  {
-   "default": "Text Input",
-   "fieldname": "field_category",
-   "fieldtype": "Select",
-   "in_list_view": 1,
-   "label": "Field Category",
-   "options": "Choice (Single)\nChoice (Multi)\nNumerical\nTemporal\nDuration\nGeographic\nText Input\nSubTable\nMedia",
-   "reqd": 1
+   "label": "How It Is Shown"
   },
   {
    "default": "Auto",
    "fieldname": "control_variant",
    "fieldtype": "Select",
    "in_list_view": 1,
-   "label": "Control Variant",
+   "label": "How It Is Shown",
    "options": "Auto\nRadio\nButtons\nSwitch\nChips\nRating\nCombobox\nSlider\nGrid\nMatrix\nText\nNumber\nCurrency\nDate\nGPS Capture\nPinpoint Map\nPolygon\nCascaded Admin Hierarchy"
+  },
+  {
+   "default": "0",
+   "fieldname": "allow_user_toggle",
+   "fieldtype": "Check",
+   "label": "Interviewer Can Change How It Is Shown"
+  },
+  {
+   "default": "Star",
+   "fieldname": "rating_icon",
+   "fieldtype": "Select",
+   "label": "Rating Icon",
+   "options": "Star\nFaces\nHeart\nThumbs Up",
+   "depends_on": "eval:doc.control_variant=='Rating'"
+  },
+  {
+   "default": "5",
+   "fieldname": "rating_max",
+   "fieldtype": "Int",
+   "label": "Rating Maximum",
+   "depends_on": "eval:doc.control_variant=='Rating'"
+  },
+  {
+   "default": "1.0",
+   "fieldname": "rating_step",
+   "fieldtype": "Float",
+   "label": "Rating Step",
+   "depends_on": "eval:doc.control_variant=='Rating'"
+  },
+  {
+   "fieldname": "column_break_rating",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "audio_prompt",
+   "fieldtype": "Attach",
+   "label": "Audio of the Question"
   },
   {
    "fieldname": "group_title",
@@ -160,33 +189,11 @@
    "label": "Group Code"
   },
   {
-   "fieldname": "column_break_rating",
-   "fieldtype": "Column Break"
-  },
-  {
-   "default": "Star",
-   "fieldname": "rating_icon",
-   "fieldtype": "Select",
-   "label": "Rating Icon",
-   "options": "Star\nFaces\nHeart\nThumbs Up"
-  },
-  {
-   "default": "5",
-   "fieldname": "rating_max",
-   "fieldtype": "Int",
-   "label": "Rating Maximum"
-  },
-  {
-   "default": "1.0",
-   "fieldname": "rating_step",
-   "fieldtype": "Float",
-   "label": "Rating Step"
-  },
-  {
    "fieldname": "section_break_granularity",
    "fieldtype": "Section Break",
-   "label": "Temporal & Geographic Controls",
-   "collapsible": 1
+   "label": "Dates and Places",
+   "collapsible": 1,
+   "depends_on": "eval:['Temporal','Geographic'].includes(doc.field_category)"
   },
   {
    "fieldname": "temporal_granularity",
@@ -250,31 +257,14 @@
    "depends_on": "eval:doc.field_category=='Geographic' && doc.enable_reverse_geocoding"
   },
   {
-   "fieldname": "options_tab",
-   "fieldtype": "Tab Break",
-   "label": "Options & Audio"
-  },
-  {
-   "fieldname": "options_set",
-   "fieldtype": "Link",
-   "label": "Reusable Option Set",
-   "options": "OmniQuery Option Set"
-  },
-  {
-   "fieldname": "options_json",
-   "fieldtype": "Code",
-   "label": "Inline Options JSON (Fallback)",
-   "options": "JSON"
-  },
-  {
-   "fieldname": "audio_prompt",
-   "fieldtype": "Attach",
-   "label": "Audio Prompt (.mp3 / .ogg)"
-  },
-  {
    "fieldname": "behaviour_tab",
    "fieldtype": "Tab Break",
-   "label": "Behaviour & Validation"
+   "label": "Rules"
+  },
+  {
+   "fieldname": "depends_on_field",
+   "fieldtype": "Data",
+   "label": "Choices Depend On (Question Code)"
   },
   {
    "fieldname": "behaviour_script",
@@ -295,21 +285,46 @@
    "options": "JSON"
   },
   {
-   "default": "0",
-   "fieldname": "allow_user_toggle",
-   "fieldtype": "Check",
-   "label": "Allow Surveyor UI Toggle (Grid vs Dropdown)"
+   "fieldname": "options_tab",
+   "fieldtype": "Tab Break",
+   "label": "Advanced"
   },
   {
-   "fieldname": "depends_on_field",
+   "fieldname": "question_code",
    "fieldtype": "Data",
-   "label": "Depends On Field (Parent Question Code)"
+   "in_list_view": 1,
+   "label": "Question Code",
+   "reqd": 0,
+   "description": "Filled in when you save. Answers are stored under it."
+  },
+  {
+   "default": "1",
+   "fieldname": "question_version",
+   "fieldtype": "Int",
+   "label": "Version",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "OmniQuery Question",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "version_notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
   }
  ],
  "index_web_pages_for_search": 0,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-28 12:00:00.000000",
+ "modified": "2026-12-29 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Question",
@@ -386,5 +401,22 @@
  "naming_rule": "By script",
  "title_field": "label_en",
  "show_title_field_in_link": 1,
- "search_fields": "question_code,label_en"
+ "search_fields": "question_code,label_en",
+ "states": [
+  {
+   "color": "Gray",
+   "custom": 0,
+   "title": "Draft"
+  },
+  {
+   "color": "Green",
+   "custom": 0,
+   "title": "Active"
+  },
+  {
+   "color": "Orange",
+   "custom": 0,
+   "title": "Inactive"
+  }
+ ]
 }

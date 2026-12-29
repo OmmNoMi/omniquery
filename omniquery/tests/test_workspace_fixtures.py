@@ -1,6 +1,7 @@
 # Copyright (c) 2026, OmmNoMi Automation LLP and contributors
 # For license information, please see license.txt
 
+import json
 from unittest.mock import patch
 
 import frappe
@@ -20,16 +21,10 @@ class TestWorkspaceFixtures(FrappeTestCase):
 		self.assertEqual(sidebar.standard, 1)
 		labels = [item.label for item in sidebar.items]
 
-		expected_sections = [
-			"Overview",
-			"Surveys & Forms",
-			"Field Operations",
-			"Organization",
-			"Telemetry & Logs",
-			"Settings",
-		]
-		for sec in expected_sections:
-			self.assertIn(sec, labels)
+		sections = [item.label for item in sidebar.items if item.type == "Section Break"]
+		self.assertEqual(sections, ["Question Library", "People", "Administration"])
+		# the daily work comes first, outside any group
+		self.assertEqual(labels[:6], ["Home", "Collect Answers", "Answers", "Results", "Projects", "Surveys"])
 
 		# Verify no repetitive module names in functional items
 		for item in sidebar.items:
@@ -88,3 +83,16 @@ class TestWorkspaceFixtures(FrappeTestCase):
 		self.assertEqual(link_to, "OmniQuery Response")
 		self.assertEqual(doc_view, "List")
 		self.assertIn("Submitted", str(stats_filter))
+
+	def test_home_starts_with_the_first_steps(self):
+		home = frappe.get_doc("Workspace", "OmniQuery")
+		self.assertEqual(json.loads(home.content)[0]["type"], "custom_block")
+		block = frappe.get_doc("Custom HTML Block", home.custom_blocks[0].custom_block_name)
+		self.assertFalse(block.private)
+
+	def test_every_record_has_a_name_people_know(self):
+		"""Titles, buttons and links say "Survey", not "OmniQuery Template". A new doctype needs its own line."""
+		names = frappe.translate.get_all_translations("en")
+		doctypes = frappe.get_all("DocType", {"module": "OmniQuery", "issingle": 0}, pluck="name")
+		missing = [name for name in doctypes if names.get(name, name).startswith("OmniQuery")]
+		self.assertEqual(missing, [])

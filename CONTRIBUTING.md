@@ -107,14 +107,80 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 ---
 
-## 🚀 Submitting a Pull Request
+## 🚀 From an issue to a merge
 
-1. Push your branch to your fork on GitHub.
-2. Open a Pull Request targeting the `develop` branch of `OmmNoMi/omniquery`.
-3. Fill out the provided [Pull Request Template](.github/PULL_REQUEST_TEMPLATE.md).
-4. Ensure all GitHub Actions CI checks pass.
-5. A maintainer will review your code promptly.
-6. Every PR is retested on the local bench as the affected persona before merge. If the retest fails, the PR stays open and is not merged into `develop`. The full fix → PR → retest → merge loop is in [AGENTS.md](AGENTS.md).
+The aim is that a reviewer can decide from the page alone, without running the code to find out what it does.
+
+### 1. File the issue
+
+* Use a form. Both ask who it is for, for pictures, and for "Done when": the list a tester checks.
+* Before filing, read the code involved and look for other places with the same problem. Name them in the issue.
+* Give it one kind label (`bug`, `enhancement`, `accessibility`, `documentation`), one severity label for a bug, and a milestone if a release is planned.
+
+| Label | Meaning |
+| --- | --- |
+| `severity: blocker` | Answers are lost or exposed, or nobody can work |
+| `severity: high` | A main task cannot be finished |
+| `severity: medium` | There is a way around it |
+| `severity: low` | Looks wrong or reads badly |
+
+### 2. Take the "before" pictures first
+
+Reproduce the problem as the person in the issue and photograph it before changing anything. It is hard to go back for this later.
+
+* Use the same window for before and after: 1440 x 900, and 375 wide for a phone.
+* Cover every state you touch: empty, filled in, error, and read-only if there is one.
+* Use made-up data. This repository is public.
+* Open each picture and read it before writing its caption.
+
+### 3. Fix it, test first
+
+Follow the fix loop in [AGENTS.md](AGENTS.md): one issue per branch, a test that fails first, then the change.
+
+### 4. Open the pull request
+
+1. Branch from `develop` and open the pull request against `develop`. Open it as a draft until the pictures and checks are done.
+2. Write the [template](.github/PULL_REQUEST_TEMPLATE.md) in a file and check it. The check names what is missing:
+   ```bash
+   python3 scripts/check_pr.py body.md
+   ```
+3. Create it with the pictures. In the file, point at each one by path, like `![Survey list, empty](./after-empty.png)`:
+   ```bash
+   gh pr create --draft --base develop --body-file body.md --attach ./before-empty.png --attach ./after-empty.png
+   ```
+4. Open the page on GitHub and make sure every picture loads.
+5. Copy the severity label and milestone from the issue. With several issues, use the worst severity.
+
+A change nobody can see still needs proof: write "No screen changed:" and paste the test failing before and passing after.
+
+### 5. Show where it stands
+
+A pull request has one of these labels at a time.
+
+| Label | Whose turn |
+| --- | --- |
+| `stage: ready for review` | The reviewer |
+| `stage: changes requested` | The author |
+| `stage: approved` | Whoever merges |
+
+### 6. Review
+
+A review says, in this order:
+
+* the commit that was looked at;
+* how many comment threads are still open, and for each one who opened it, what it asks, and whether the latest commit answers it;
+* what was tried, as which user, at which widths;
+* what must change, and what is only a suggestion;
+* the issues filed for anything left for later.
+
+Every pull request is retested on a local bench as the person it is for. A new commit after an approval needs a new look.
+Reply on a thread with the commit that answers it. The person who opened the thread closes it.
+
+### 7. Merge
+
+Merge only with an approval, no open threads and a passing retest. If GitHub's own checks did not run, say so on the pull request and list the checks that passed locally. Then tick the item in `ROADMAP.md` and add a line to `CHANGELOG.md`.
+
+---
 
 Thank you for helping build next-generation offline data collection tooling!
 

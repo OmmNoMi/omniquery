@@ -206,6 +206,14 @@ class TestWorkspaceAccess(TwoWorkspaces):
 		template = {"doctype": "OmniQuery Template", "title": "WsAccess refused", "status": "Draft"}
 		self.assertRaises(frappe.PermissionError, frappe.get_doc({**template, "project": self.records["B"]["OmniQuery Project"]}).insert)
 
+	def test_a_choice_list_is_made_only_inside_the_workspace(self):
+		self.as_user(MANAGER)
+		choice_list = {"doctype": "OmniQuery Option Set", "set_name": "WsAccess Extra", "scope": "Workspace", "status": "Active"}
+		own, other = (self.records[key]["OmniQuery Workspace"] for key in ("A", "B"))
+		for refused in ({"workspace": other}, {"workspace": None}, {"scope": "Platform"}):
+			self.assertRaises(frappe.PermissionError, frappe.get_doc({**choice_list, "workspace": own, **refused}).insert)
+		self.assertTrue(frappe.get_doc({**choice_list, "workspace": own}).insert().name)
+
 	def test_only_the_workspace_admin_changes_the_team(self):
 		self.assertTrue(self.can("write", "OmniQuery Workspace", "A", ADMIN))
 		self.assertFalse(self.can("write", "OmniQuery Workspace", "A", MANAGER))

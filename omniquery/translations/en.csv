@@ -1,0 +1,22 @@
+OmniQuery Template,Survey
+OmniQuery Question,Question
+OmniQuery Option Set,Choice List
+OmniQuery Option Item,Choice
+OmniQuery Section,Section
+OmniQuery Template Question Reference,Survey Question
+OmniQuery Response,Answer
+OmniQuery Respondent,Respondent
+OmniQuery Surveyor,Surveyor
+OmniQuery Supervisor Audit,Review
+OmniQuery Project,Project
+OmniQuery Project Member,Team Member
+OmniQuery Workspace,Workspace
+OmniQuery Workspace Member,Team Member
+OmniQuery Field Error Log,App Error
+OmniQuery Sync Audit Log,Sync History
+Project User,Interviewer,OmniQuery Project Member
+Project Viewer,Viewer,OmniQuery Project Member
+Project Analyst,Analyst,OmniQuery Project Member
+OmniQuery Supported Language,Language
+OmniQuery Response Item,Answer to a Question
+Flagged Responses,Flagged Answers

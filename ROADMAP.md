@@ -164,7 +164,7 @@ OmniQuery handles a whole project, from collection to reporting, for customers' 
   - [ ] A public survey shows on every signed-in surveyor's home, whichever workspace they work for, with its project and workspace name. Fine inside one company. With separate customers, keep the link open to everyone but list it only for its own workspace.
   - [ ] Projects without a workspace are seen only by site-wide roles and their own members. Put each one in a workspace.
   - [ ] **Found setting up three real cases on the test site (29 Dec 2026):** a company with two departments, an NGO with two funders, and a research agency with two clients. Each admin saw only their own work. What was hard or missing:
-    - [ ] **Nobody but a System Manager can add a new person.** Neither the platform admin nor a Workspace Admin can create or invite a login. Use Frappe's own User Invitation, from the workspace and project forms. Do this first, together with limiting the user picker (above).
+    - [x] **A workspace's managers can invite people by email** (29 Dec 2026, branch `feat/easy-setup`). Frappe's own welcome email is used, and OmniQuery Settings can switch this off. Limiting the user picker (above) is still open.
     - [x] **Results never showed the answers** (29 Dec 2026). The Results page shows each question's answers for one survey at a time, so two funders are never added together.
     - [x] **A client viewer landed on the surveyor leaderboard** (29 Dec 2026). Viewers get the results. Only a project's admins, managers and analysts see how each interviewer does, and the server decides it.
     - [ ] **No anonymous survey.** An employee survey shows HR who gave each answer. Add an "Anonymous" setting on the survey that does not keep the surveyor, and say so to the person answering.
@@ -186,6 +186,25 @@ OmniQuery handles a whole project, from collection to reporting, for customers' 
   - [ ] Cards for Respondents, Surveyors and Supervisor Audits.
   - [ ] Let OmniDesk's Flow tool change the layouts.
   - OmniQuery must still work without OmniDesk. Look at Frappe Insights only if step 3 falls short.
+
+### Walkthrough as a new workspace manager (29 Dec 2026, branch `feat/easy-setup`)
+Done by hand on the test site: invite people, make a choice list, a question, a project and a survey, publish it, change it as a new version, and translate it.
+
+- [x] The home page lists the first steps left to do, and the sidebar is grouped by what people come to do.
+- [x] Survey, question, choice list, project and workspace forms ask for less, in plain words, and their tables show as cards when OmniDesk is installed.
+- [x] **A workspace manager could not save a choice list.** The form opened but the role had no create right.
+- [x] **Moved questions went back to their old order on save.** Moving a row now sets its order.
+- [x] **Translate opened on the wrong language, and Hindi was missing**, because only languages enabled for Frappe's own screens were offered.
+- [ ] **A surveyor who opens `/desk` sees "Not Permitted".** Send them to the field app when they sign in.
+- [ ] **New Workspace asks for a billing plan** and starts on Pro. Hide it until plans do something.
+- [ ] **Answers all have the same title** in lists. Name them by the person and place answered about.
+- [ ] The Respondents list shows more filters than it needs, and has no card layout yet.
+- [ ] A shared link to an old survey version should open the newest one.
+- [ ] Paste many choices into a choice list at once.
+- [ ] Words left over from Frappe: "Submit this document to confirm" and "Submitted" on a question, "No rows yet", "Edit Survey Question 4" on a new row, "amend" in the version hint.
+- [ ] Project labels "Target Beneficiaries" and "Geographic Scope & Notes" are too formal.
+- [ ] The survey's activity log lists the stored copy and its fingerprint. Hide those two fields from it.
+- [ ] Not walked yet: Supervisor Audits, error logs, and which admin links each role sees in the sidebar.
 
 ### Phase 5: Automated Dual-Layer Testing & Verification
 - [ ] Server test suite (`test_survey_versions.py`, `test_question_scope.py`, `test_mandatory_rules.py`, `test_in_flight_sync.py`, `test_permissions.py`).

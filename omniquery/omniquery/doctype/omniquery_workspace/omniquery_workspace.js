@@ -18,6 +18,10 @@ frappe.ui.form.on("OmniQuery Workspace", {
 		}
 	},
 
+	workspace_title(frm) {
+		if (frm.is_new()) frm.set_value("workspace_name", frappe.scrub(frm.doc.workspace_title || "", "-"));
+	},
+
 	own_quality_checks(frm) {
 		if (frm.doc.own_quality_checks) frm.set_value(frm.doc.__onload?.platform?.quality_limits || {});
 	},

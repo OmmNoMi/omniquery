@@ -32,6 +32,9 @@
   "quality_column",
   "check_distance",
   "gps_distance_threshold_m",
+  "people_tab",
+  "invite_section",
+  "managers_can_invite",
   "data_tab",
   "safety_copy_section",
   "auto_backup_on_submission",
@@ -215,6 +218,23 @@
    "depends_on": "check_distance"
   },
   {
+   "fieldname": "people_tab",
+   "fieldtype": "Tab Break",
+   "label": "People"
+  },
+  {
+   "fieldname": "invite_section",
+   "fieldtype": "Section Break",
+   "label": "New Logins"
+  },
+  {
+   "fieldname": "managers_can_invite",
+   "fieldtype": "Check",
+   "default": "1",
+   "label": "Workspace Managers Can Invite New People",
+   "description": "They can give a login to someone who has none, and add them to a team in their own workspace. When this is off, only you can add new logins."
+  },
+  {
    "fieldname": "data_tab",
    "fieldtype": "Tab Break",
    "label": "Data Safety"
@@ -248,7 +268,7 @@
  "hide_toolbar": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-29 13:30:00.000000",
+ "modified": "2026-12-29 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Settings",

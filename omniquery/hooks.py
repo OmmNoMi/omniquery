@@ -46,13 +46,19 @@ add_to_apps_screen = [
 # include js in doctype views
 doctype_js = {
 	"OmniQuery Workspace": "public/js/omniquery_team.js",
-	"OmniQuery Project": "public/js/omniquery_team.js",
+	"OmniQuery Project": ["public/js/omniquery_team.js", "public/js/omniquery_own_workspace.js"],
+	"OmniQuery Template": "public/js/omniquery_translate.js",
+	"OmniQuery Question": ["public/js/omniquery_translate.js", "public/js/omniquery_own_workspace.js"],
+	"OmniQuery Option Set": ["public/js/omniquery_translate.js", "public/js/omniquery_own_workspace.js"],
 }
 doctype_list_js = {
 	"OmniQuery Workspace": "public/js/omniquery_lists.js",
 	"OmniQuery Project": "public/js/omniquery_lists.js",
 	"OmniQuery Template": "public/js/omniquery_lists.js",
 	"OmniQuery Response": "public/js/omniquery_lists.js",
+	"OmniQuery Question": "public/js/omniquery_lists.js",
+	"OmniQuery Option Set": "public/js/omniquery_lists.js",
+	"OmniQuery Supervisor Audit": "public/js/omniquery_lists.js",
 }
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
@@ -106,6 +112,16 @@ omnidesk_card_view = {
 	"OmniQuery Response": {"default_layout": "Answers"},
 	"OmniQuery Workspace Member": {"default_layout": "Team"},
 	"OmniQuery Project Member": {"default_layout": "Team"},
+	"OmniQuery Question": {"default_layout": "Questions"},
+	"OmniQuery Option Set": {"default_layout": "Choice Lists"},
+	"OmniQuery Surveyor": {"default_layout": "Surveyors"},
+	"OmniQuery Respondent": {"default_layout": "Respondents"},
+	"OmniQuery Supervisor Audit": {"default_layout": "Reviews"},
+	"OmniQuery Template Question Reference": {"default_layout": "Questions"},
+	"OmniQuery Section": {"default_layout": "Sections"},
+	"OmniQuery Option Item": {"default_layout": "Choices"},
+	"OmniQuery Supported Language": {"default_layout": "Languages"},
+	"OmniQuery Response Item": {"default_layout": "Answers"},
 }
 
 website_route_rules = [

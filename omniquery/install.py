@@ -4,17 +4,15 @@ from frappe.modules.import_file import import_file_by_path
 from frappe.modules.utils import get_app_level_files
 
 from omniquery.card_layouts import sync_card_layouts
-from omniquery.permissions import DESK_APP_ROLES, WORKSPACE_ROLE
+from omniquery.permissions import WORKSPACE_ROLE
 from omniquery.site_settings import save_missing_settings
 
 
 def after_migrate():
 	ensure_roles()
-	# The icon links to the sidebar and the sidebar links to the workspace, so create them in
-	# that order. Inserting the icon first fails the whole migrate whenever the sidebar is missing.
-	# The sidebar itself is the module file omniquery/sidebar/omniquery, which migrate imports.
+	# The Home workspace and the sidebar are module files, which migrate has imported by now. The
+	# icon links to the sidebar, so it comes after them.
 	ensure_number_cards()
-	ensure_workspace()
 	ensure_desktop_icons()
 	ensure_default_surveyor()
 	ensure_response_workflow()
@@ -120,88 +118,6 @@ def ensure_number_cards():
 	for card in cards:
 		if not frappe.db.exists("Number Card", card["name"]):
 			frappe.get_doc({"doctype": "Number Card", **card}).insert(ignore_permissions=True)
-
-
-def _get_workspace_number_cards():
-	return [
-		{"number_card_name": "Awaiting Review", "label": "Awaiting Review"},
-		{"number_card_name": "Flagged Responses", "label": "Flagged Responses"},
-		{"number_card_name": "Collected Today", "label": "Collected Today"},
-	]
-
-
-def _get_workspace_shortcuts():
-	return [
-		{
-			"label": "To Review",
-			"type": "DocType",
-			"link_to": "OmniQuery Response",
-			"color": "Orange",
-			"doc_view": "List",
-			"stats_filter": json.dumps([["OmniQuery Response", "survey_status", "=", "Submitted"]]),
-		},
-		{"label": "Survey Templates", "type": "DocType", "link_to": "OmniQuery Template", "color": "Green"},
-		{"label": "Questions", "type": "DocType", "link_to": "OmniQuery Question", "color": "Blue"},
-		{"label": "Option Sets", "type": "DocType", "link_to": "OmniQuery Option Set", "color": "Purple"},
-		{"label": "Responses", "type": "DocType", "link_to": "OmniQuery Response", "color": "Cyan"},
-		{"label": "Field App (PWA)", "type": "URL", "url": "/omniquery", "color": "Cyan"},
-		{"label": "Projects", "type": "DocType", "link_to": "OmniQuery Project", "color": "Orange"},
-		{"label": "Workspaces", "type": "DocType", "link_to": "OmniQuery Workspace", "color": "Blue"},
-		{"label": "Field Error Logs", "type": "DocType", "link_to": "OmniQuery Field Error Log", "color": "Red"},
-		{"label": "Settings", "type": "DocType", "link_to": "OmniQuery Settings", "color": "Grey"},
-	]
-
-
-def _build_workspace_content(shortcuts, number_cards):
-	metric_header = [{"id": "hdr_metrics", "type": "header", "data": {"text": "<span class=\"h4\">Review Queue & Activity</span>", "col": 12}}]
-	metric_cards = [
-		{
-			"id": f"nc_{i+1}",
-			"type": "number_card",
-			"data": {
-				"number_card_name": nc["number_card_name"],
-				"card_name": nc["number_card_name"],
-				"col": 4,
-			},
-		}
-		for i, nc in enumerate(number_cards)
-	]
-	action_header = [{"id": "hdr_actions", "type": "header", "data": {"text": "<span class=\"h4\">Quick Launch</span>", "col": 12}}]
-	action_cards = [
-		{
-			"id": f"sc_{i+1}",
-			"type": "shortcut",
-			"data": {
-				"shortcut_name": sc["label"],
-				"label": sc["label"],
-				"type": sc["type"],
-				"color": sc.get("color", "Blue"),
-				"col": 3,
-				**({"url": sc["url"]} if sc["type"] == "URL" else {"link_to": sc["link_to"]}),
-			},
-		}
-		for i, sc in enumerate(shortcuts)
-	]
-	return json.dumps(metric_header + metric_cards + action_header + action_cards)
-
-
-def ensure_workspace():
-	if not frappe.db.exists("DocType", "Workspace"):
-		return
-	shortcuts = _get_workspace_shortcuts()
-	number_cards = _get_workspace_number_cards()
-	existing = frappe.db.exists("Workspace", "OmniQuery")
-	doc = frappe.get_doc("Workspace", "OmniQuery") if existing else frappe.new_doc("Workspace")
-	doc.name = doc.label = doc.title = "OmniQuery"
-	doc.icon = "clipboard-list"
-	doc.indicator_color = "blue"
-	doc.module = "OmniQuery"
-	doc.public = 1
-	doc.content = _build_workspace_content(shortcuts, number_cards)
-	doc.set("shortcuts", shortcuts)
-	doc.set("number_cards", number_cards)
-	doc.set("roles", [{"role": role} for role in DESK_APP_ROLES])
-	doc.save(ignore_permissions=True) if existing else doc.insert(ignore_permissions=True)
 
 
 RESPONSE_WORKFLOW = "OmniQuery Response Approval"

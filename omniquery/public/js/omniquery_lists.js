@@ -1,7 +1,7 @@
 // Fills in what an OmniDesk card cannot read from its own record: totals, and the names of what it links to.
 // card_layouts.py names these values and api/card_details.py works them out. Frappe's own list has none.
 (() => {
-	const COMPUTED = ["totals", "to_review", "run_by", "project_title", "collected_by"];
+	const COMPUTED = ["totals", "to_review", "run_by", "project_title", "collected_by", "choices", "answer_title", "reviewed_by"];
 	const PAGE = 500; // MAX_CARDS in api/card_details.py
 
 	const card_list = () => {
@@ -36,7 +36,8 @@
 		};
 	};
 
-	["OmniQuery Workspace", "OmniQuery Project", "OmniQuery Template", "OmniQuery Response"].forEach((doctype) => {
+	const LISTS = ["Workspace", "Project", "Template", "Response", "Question", "Option Set", "Supervisor Audit"];
+	LISTS.map((kind) => `OmniQuery ${kind}`).forEach((doctype) => {
 		const own = frappe.listview_settings[doctype] || {};
 		const card = card_list();
 		const formatters = { ...own.formatters, ...card.formatters };

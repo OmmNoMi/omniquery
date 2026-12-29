@@ -1,18 +1,24 @@
 """OmniDesk cards for OmniQuery's lists, and the totals they show. OmniQuery works without OmniDesk."""
 
 import re
+from pathlib import Path
 from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from omniquery.api.card_details import MAX_CARDS, _progress, get_card_details
+from omniquery.api.card_details import MAX_CARDS, _choices, _progress, get_card_details
 from omniquery.card_layouts import LAYOUTS, field_rows, sync_card_layouts
 from omniquery.patches.v1_0 import fill_workspace_titles
 from omniquery.tests.test_workspace_access import MANAGER, NEWCOMER, RESPONSE, TwoWorkspaces
 
 PROJECT, TEMPLATE, WORKSPACE = "OmniQuery Project", "OmniQuery Template", "OmniQuery Workspace"
-STATUS_FIELDS = {PROJECT: "status", TEMPLATE: "status", RESPONSE: "survey_status"}
+STATUS_FIELDS = {
+	PROJECT: "status", TEMPLATE: "status", RESPONSE: "survey_status", "OmniQuery Question": "status",
+	"OmniQuery Option Set": "status", "OmniQuery Surveyor": "status", "OmniQuery Supervisor Audit": "audit_verdict",
+}
+# logs, which only the people who run the site read
+PLAIN = {"OmniQuery Sync Audit Log", "OmniQuery Field Error Log"}
 
 
 class TestCardLayouts(FrappeTestCase):
@@ -33,6 +39,16 @@ class TestCardLayouts(FrappeTestCase):
 				ignored = {"hidden_condition", "disabled_condition", "disabled_message", "roles"} & set(action)
 				self.assertFalse(ignored, f"{doctype}: {action['action_label']}")
 
+	def test_every_icon_is_one_frappe_has(self):
+		"""A name Frappe does not know leaves an empty space, without an error."""
+		sprite = Path(frappe.get_app_path("frappe", "public", "icons", "lucide", "icons.svg")).read_text()
+		for doctype, layout in LAYOUTS.items():
+			named = [layout, *field_rows(layout["columns"]), *layout.get("actions", [])]
+			icons = {value for row in named for key, value in row.items() if key in ("icon", "action_icon") and value}
+			self.assertTrue(icons)
+			for icon in icons:
+				self.assertIn(f'id="icon-{icon}"', sprite, f"{doctype}: {icon}")
+
 	def test_every_status_has_a_colour(self):
 		for doctype, fieldname in STATUS_FIELDS.items():
 			options = set(filter(None, frappe.get_meta(doctype).get_field(fieldname).options.split("\n")))
@@ -52,6 +68,16 @@ class TestCardLayouts(FrappeTestCase):
 	def test_every_layout_is_the_way_its_list_opens(self):
 		hooks = frappe.get_hooks("omnidesk_card_view", app_name="omniquery")
 		self.assertEqual({d: v["default_layout"] for d, v in _flat(hooks).items()}, {d: v["view_name"] for d, v in LAYOUTS.items()})
+
+	def test_every_list_and_form_table_has_a_card(self):
+		"""So a new screen cannot come as Frappe's plain table."""
+		own = {"module": "OmniQuery", "issingle": 0}
+		missing = {d for d in frappe.get_all("DocType", own, pluck="name") if d not in LAYOUTS} - PLAIN
+		self.assertEqual(missing, set())
+
+	def test_a_choice_list_shows_its_first_choices(self):
+		self.assertEqual(_choices(["Yes", "No"]), {"choices": "Yes, No"})
+		self.assertEqual(_choices(list("abcdefgh")), {"choices": "a, b, c, d, e, f and 2 more"})
 
 	def test_a_person_in_a_team_has_a_name_and_a_role(self):
 		"""Every form table of people, so a new one cannot come as a grid of login addresses."""

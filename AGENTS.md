@@ -592,7 +592,7 @@ One issue (or a tightly related set) per branch and per PR.
    - Write the test as an invariant that also covers future code, not just the one line that broke.
 3. **Fix** using the issue's "Frappe-native fix": frappe-ui components, Frappe Roles, DocPerms, User Permissions, Workflow, Number Cards, Reports. Build custom only when Frappe has nothing for it.
 4. **Local gates**, all green: `run-tests`, `run-ui-tests`, `pre-commit run --all-files`.
-5. **Raise the PR** against `develop`: fill `.github/PULL_REQUEST_TEMPLATE.md`, write `Closes #<n>`, and list the persona and screens to retest.
+5. **Raise the PR** against `develop` as [CONTRIBUTING.md](CONTRIBUTING.md) describes: pictures of every changed state before and after, taken with made-up data, and a description that passes `python3 scripts/check_pr.py body.md`. Take the "before" pictures ahead of step 3; they cannot be taken afterwards.
 
 ## Fix loop: retest before merge
 
@@ -611,6 +611,20 @@ Every PR is tested again on the local bench before it can reach `develop`.
 **Fail:** the PR is not merged. It stays open as a preview on its branch, the comment says what failed, the fix continues on the same branch, and the retest runs again.
 
 Nothing reaches `develop` without a passing retest.
+
+## Desk forms (29 December 2026)
+
+- **The first press on Save can do nothing (Frappe bug, worth reporting).** Leaving a changed field makes
+  Frappe redraw the label inside the button between mouse down and mouse up, so no click is sent. Seen on
+  Frappe's Note and ToDo too. OmniDesk's stylesheet cures it; do not add a click handler here.
+- **`frm.perm` knows the role, not the record.** Read `frm.get_docinfo().permissions.write` before showing a
+  button that changes a platform question or choice list.
+- **`Language.enabled` is about Frappe's own screens.** Hindi is off on a fresh site, so survey languages come
+  from `api/translations.get_languages`, never from enabled languages.
+- **`frappe.locale.get_locale_value` fails when the language is empty (Frappe bug).** It happens in a console
+  script; set `frappe.local.lang = "en"` first.
+- **Rows are saved in `display_order`.** A row moved on screen goes back unless the move also sets it.
+- **Frappe allows one amendment per record,** so a survey's versions form one line, never branches.
 
 ## Frappe gotchas from the October test pass
 

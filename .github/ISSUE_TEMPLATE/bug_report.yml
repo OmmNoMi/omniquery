@@ -1,66 +1,86 @@
-name: "🐛 Bug Report"
-description: "Report a bug or reproducible error in OmniQuery"
+name: "Something is wrong"
+description: "A screen or a result that does not do what it should"
 title: "[Bug]: "
-labels: ["bug", "triage"]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting an issue in OmniQuery! Please provide as much context as possible to help us diagnose and fix the problem quickly.
-  - type: input
-    id: version
-    attributes:
-      label: OmniQuery & Frappe Version
-      description: What version of OmniQuery and Frappe are you running? (e.g. Frappe v16.0.0, OmniQuery develop)
-      placeholder: "Frappe v16.x / OmniQuery develop"
-    validations:
-      required: true
+        This page is public. Use made-up data in the text and the pictures.
+        Found a security problem? Do not report it here: write to omniquery@ommnomi.com.
   - type: dropdown
-    id: environment
+    id: person
     attributes:
-      label: Environment / Client
-      description: Where did this bug occur?
+      label: Who does it happen to?
       options:
-        - "PWA Mobile (Android / Chrome)"
-        - "PWA Mobile (iOS / Safari)"
-        - "Desktop Browser (Chrome / Edge / Firefox)"
-        - "Frappe Desk Backend / Workstation"
-        - "Offline Sync / Batch Push API"
+        - "Interviewer"
+        - "Person answering a survey"
+        - "Project manager"
+        - "Workspace manager"
+        - "Main admin"
+        - "Analyst or viewer"
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Steps to Reproduce
-      description: Detailed steps to reproduce the issue.
+      label: What happens?
+      description: The steps, one per line, and what you see at the end.
       placeholder: |
-        1. Open /omniquery
-        2. Select survey template '...'
-        3. Fill section 1 and go offline
-        4. Attempt batch push...
+        1. Open a survey and answer the first section
+        2. Turn the network off
+        3. Press Submit
+        The answer disappears from the list.
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Expected Behavior
-      description: What did you expect to happen?
+      label: What should happen?
     validations:
       required: true
   - type: textarea
-    id: actual
+    id: pictures
     attributes:
-      label: Actual Behavior / Error Logs
-      description: What actually happened? Please paste browser console logs, Frappe Error Logs, or screenshots.
-      render: shell
+      label: Pictures
+      description: Drag in a screenshot or a recording of the problem. If it cannot be photographed, paste the error text and say why.
     validations:
       required: true
-  - type: checkboxes
-    id: checklist
+  - type: dropdown
+    id: severity
     attributes:
-      label: Validation Checklist
+      label: How bad is it?
       options:
-        - label: "I have verified that this issue has not already been reported."
-          required: true
-        - label: "I am using the latest commit on the `develop` branch."
-          required: false
+        - "Blocker: answers are lost or exposed, or nobody can work"
+        - "High: a main task cannot be finished"
+        - "Medium: there is a way around it"
+        - "Low: looks wrong or reads badly"
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where?
+      options:
+        - "App on an Android phone"
+        - "App on an iPhone"
+        - "App on a computer"
+        - "Desk"
+        - "Public survey link"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The OmniQuery and Frappe versions, from Help > About in Desk.
+    validations:
+      required: false
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: What a tester will check. A maintainer can fill in this one, with the place in the code and the test that fails first.
+      placeholder: "- [ ] An answer submitted offline is still in the list after a restart"
+    validations:
+      required: false

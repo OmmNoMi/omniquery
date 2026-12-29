@@ -8,29 +8,32 @@
  "field_order": [
   "title",
   "project",
+  "target_category",
+  "column_break_meta",
   "version",
   "status",
-  "target_category",
-  "response_title_format",
-  "column_break_meta",
-  "is_public_citizen_link",
-  "auto_advance",
-  "presentation_mode",
-  "schema_hash_sha256",
   "published_at",
   "amended_from",
+  "replaces_earlier_version",
+  "presentation_section",
+  "presentation_mode",
+  "auto_advance",
+  "column_break_presentation",
+  "is_public_citizen_link",
+  "questions_tab",
+  "questions",
+  "sections_tab",
+  "sections",
+  "languages_tab",
+  "supported_languages",
   "access_tab",
   "is_public",
   "allowed_roles",
   "allowed_users",
-  "sections_tab",
-  "sections",
-  "questions_tab",
-  "questions",
   "compiled_tab",
-  "compiled_schema_json",
-  "languages_tab",
-  "supported_languages"
+  "response_title_format",
+  "schema_hash_sha256",
+  "compiled_schema_json"
  ],
  "fields": [
   {
@@ -44,9 +47,19 @@
    "fieldname": "project",
    "fieldtype": "Link",
    "in_list_view": 1,
-   "label": "Linked Project",
+   "label": "Project",
    "options": "OmniQuery Project",
    "reqd": 1
+  },
+  {
+   "fieldname": "target_category",
+   "fieldtype": "Select",
+   "label": "Who Is Interviewed",
+   "options": "All\nMicro Enterprise\nSmall Business\nSHG Member\nAgriculture & Dairy\nHandicrafts"
+  },
+  {
+   "fieldname": "column_break_meta",
+   "fieldtype": "Column Break"
   },
   {
    "default": "1",
@@ -54,7 +67,8 @@
    "fieldtype": "Int",
    "in_list_view": 1,
    "label": "Version",
-   "reqd": 1
+   "read_only": 1,
+   "description": "Goes up by one when you amend a published survey."
   },
   {
    "default": "Draft",
@@ -65,79 +79,72 @@
    "label": "Status",
    "options": "Draft\nPublished\nDeprecated",
    "read_only": 1,
-   "reqd": 1,
    "no_copy": 1
-  },
-  {
-   "fieldname": "target_category",
-   "fieldtype": "Select",
-   "label": "Target Beneficiary Category",
-   "options": "All\nMicro Enterprise\nSmall Business\nSHG Member\nAgriculture & Dairy\nHandicrafts"
-  },
-  {
-   "default": "{respondent_name} - {village_gp} ({enterprise_name})",
-   "description": "Pattern to construct response and draft titles from question codes (e.g. {respondent_name} - {village_gp} ({enterprise_name}))",
-   "fieldname": "response_title_format",
-   "fieldtype": "Data",
-   "label": "Response Title Format Pattern"
-  },
-  {
-   "fieldname": "column_break_meta",
-   "fieldtype": "Column Break"
-  },
-  {
-   "default": "0",
-   "description": "If checked, survey can be filled publicly at /survey/{slug} without logging into PWA dashboard.",
-   "fieldname": "is_public_citizen_link",
-   "fieldtype": "Check",
-   "in_list_view": 1,
-   "label": "Allow Public Citizen Link"
-  },
-  {
-   "fieldname": "schema_hash_sha256",
-   "fieldtype": "Data",
-   "label": "Schema SHA-256 Hash",
-   "read_only": 1
   },
   {
    "fieldname": "published_at",
    "fieldtype": "Datetime",
-   "label": "Published Timestamp",
+   "label": "Published On",
    "read_only": 1,
    "no_copy": 1
   },
   {
    "fieldname": "amended_from",
    "fieldtype": "Link",
-   "label": "Amended From",
+   "label": "Earlier Version",
    "no_copy": 1,
    "options": "OmniQuery Template",
    "print_hide": 1,
    "read_only": 1
   },
   {
-   "fieldname": "access_tab",
-   "fieldtype": "Tab Break",
-   "label": "Access & Permissions"
+   "fieldname": "replaces_earlier_version",
+   "fieldtype": "Check",
+   "default": "0",
+   "label": "Replaces the Earlier Version",
+   "depends_on": "eval:doc.amended_from",
+   "description": "When this is published, interviewers start new answers on it and no longer see the earlier version. Answers already begun can still be sent."
+  },
+  {
+   "fieldname": "presentation_section",
+   "fieldtype": "Section Break",
+   "label": "In the App"
+  },
+  {
+   "default": "Standard Section",
+   "fieldname": "presentation_mode",
+   "fieldtype": "Select",
+   "label": "How Questions Are Shown",
+   "options": "Standard Section\nOne-by-One Focus Popup\nFlexible"
+  },
+  {
+   "default": "1",
+   "fieldname": "auto_advance",
+   "fieldtype": "Check",
+   "label": "Go to the Next Question After a Choice"
+  },
+  {
+   "fieldname": "column_break_presentation",
+   "fieldtype": "Column Break"
   },
   {
    "default": "0",
-   "description": "If checked, all users and field surveyors can access and fill this survey template.",
-   "fieldname": "is_public",
+   "description": "People answer in a browser, without signing in.",
+   "fieldname": "is_public_citizen_link",
    "fieldtype": "Check",
-   "label": "Is Public (Accessible to All)"
+   "in_list_view": 1,
+   "label": "Anyone Can Answer by Link"
   },
   {
-   "description": "Comma-separated Frappe Roles permitted to access this template. Leave empty if unrestricted.",
-   "fieldname": "allowed_roles",
-   "fieldtype": "Small Text",
-   "label": "Allowed Roles"
+   "fieldname": "questions_tab",
+   "fieldtype": "Tab Break",
+   "label": "Questions"
   },
   {
-   "description": "Comma-separated user emails permitted to access this template.",
-   "fieldname": "allowed_users",
-   "fieldtype": "Small Text",
-   "label": "Allowed Users"
+   "fieldname": "questions",
+   "fieldtype": "Table",
+   "label": "Questions",
+   "options": "OmniQuery Template Question Reference"
   },
   {
    "fieldname": "sections_tab",
@@ -147,44 +154,9 @@
   {
    "fieldname": "sections",
    "fieldtype": "Table",
-   "label": "Survey Sections / Pages",
-   "options": "OmniQuery Section"
-  },
-  {
-   "fieldname": "questions_tab",
-   "fieldtype": "Tab Break",
-   "label": "Questions & Rules"
-  },
-  {
-   "fieldname": "questions",
-   "fieldtype": "Table",
-   "label": "Survey Questions",
-   "options": "OmniQuery Template Question Reference"
-  },
-  {
-   "fieldname": "compiled_tab",
-   "fieldtype": "Tab Break",
-   "label": "Compiled Schema Payload"
-  },
-  {
-   "fieldname": "compiled_schema_json",
-   "fieldtype": "Code",
-   "label": "Compiled Schema JSON",
-   "options": "JSON",
-   "read_only": 1
-  },
-  {
-   "default": "1",
-   "fieldname": "auto_advance",
-   "fieldtype": "Check",
-   "label": "Auto Advance on Selection (AppSheet Style)"
-  },
-  {
-   "default": "Standard Section",
-   "fieldname": "presentation_mode",
-   "fieldtype": "Select",
-   "label": "Presentation Mode",
-   "options": "Standard Section\nOne-by-One Focus Popup\nFlexible"
+   "label": "Sections",
+   "options": "OmniQuery Section",
+   "description": "Each section is one page in the app. Leave this empty for a survey on one page."
   },
   {
    "fieldname": "languages_tab",
@@ -194,14 +166,63 @@
   {
    "fieldname": "supported_languages",
    "fieldtype": "Table",
-   "label": "Active Survey Languages",
+   "label": "Languages",
    "options": "OmniQuery Supported Language"
+  },
+  {
+   "fieldname": "access_tab",
+   "fieldtype": "Tab Break",
+   "label": "Access"
+  },
+  {
+   "default": "0",
+   "description": "Off: only the people working on the project.",
+   "fieldname": "is_public",
+   "fieldtype": "Check",
+   "label": "All Interviewers Can Use It"
+  },
+  {
+   "description": "Role names, separated by commas. Empty: no limit.",
+   "fieldname": "allowed_roles",
+   "fieldtype": "Small Text",
+   "label": "Allowed Roles"
+  },
+  {
+   "description": "Email addresses, separated by commas. Empty: no limit.",
+   "fieldname": "allowed_users",
+   "fieldtype": "Small Text",
+   "label": "Allowed Users"
+  },
+  {
+   "fieldname": "compiled_tab",
+   "fieldtype": "Tab Break",
+   "label": "Advanced"
+  },
+  {
+   "default": "{respondent_name} - {village_gp} ({enterprise_name})",
+   "description": "Question codes in curly brackets, for example {respondent_name} - {village}.",
+   "fieldname": "response_title_format",
+   "fieldtype": "Data",
+   "label": "Name of Each Answer"
+  },
+  {
+   "fieldname": "schema_hash_sha256",
+   "fieldtype": "Data",
+   "label": "Fingerprint of the Published Survey",
+   "read_only": 1
+  },
+  {
+   "fieldname": "compiled_schema_json",
+   "fieldtype": "Code",
+   "label": "Published Survey as Data",
+   "options": "JSON",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-28 12:00:00.000000",
+ "modified": "2026-12-29 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Template",
@@ -277,7 +298,23 @@
  ],
  "sort_field": "creation",
  "sort_order": "DESC",
- "states": [],
+ "states": [
+  {
+   "color": "Gray",
+   "custom": 0,
+   "title": "Draft"
+  },
+  {
+   "color": "Green",
+   "custom": 0,
+   "title": "Published"
+  },
+  {
+   "color": "Orange",
+   "custom": 0,
+   "title": "Deprecated"
+  }
+ ],
  "track_changes": 1,
  "title_field": "title",
  "show_title_field_in_link": 1

@@ -5,49 +5,81 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "question",
-  "section_code",
-  "question_code",
-  "is_mandatory",
-  "display_order",
-  "control_variant",
-  "allow_user_toggle",
-  "custom_label_override",
-  "column_break_compat",
   "label_en",
   "field_type",
+  "options_json",
+  "custom_label_override",
+  "column_break_compat",
+  "question",
+  "section_code",
+  "is_mandatory",
+  "control_variant",
+  "allow_user_toggle",
+  "rules_section",
+  "conditional_logic_json",
+  "column_break_rules",
+  "validation_rules_json",
+  "advanced_section",
+  "question_code",
+  "display_order",
+  "depends_on_field",
+  "column_break_advanced",
   "group_title",
   "group_code",
-  "options_json",
-  "depends_on_field",
-  "conditional_logic_json",
-  "validation_rules_json",
   "audio_prompt"
  ],
  "fields": [
+  {
+   "fieldname": "label_en",
+   "fieldtype": "Small Text",
+   "label": "Question",
+   "in_list_view": 1,
+   "columns": 4,
+   "depends_on": "eval:!doc.question"
+  },
+  {
+   "default": "Text",
+   "fieldname": "field_type",
+   "fieldtype": "Select",
+   "label": "Answer Type",
+   "options": "Text\nLong Text\nPhone\nInteger\nDecimal\nCurrency (INR)\nRange (Slider)\nSingle Choice (Radio)\nSingle Choice (Dropdown)\nMultiple Choice (Checkbox)\nDate\nTime\nGPS Location\nPhoto Upload\nDigital Signature\nDynamic Grid\nMatrix\nRating (1-5)",
+   "in_list_view": 1,
+   "columns": 2,
+   "depends_on": "eval:!doc.question"
+  },
+  {
+   "fieldname": "options_json",
+   "fieldtype": "Small Text",
+   "label": "Choices",
+   "description": "One choice per line.",
+   "depends_on": "eval:doc.options_json || (!doc.question && ['Single Choice (Radio)','Single Choice (Dropdown)','Multiple Choice (Checkbox)'].includes(doc.field_type))"
+  },
+  {
+   "fieldname": "custom_label_override",
+   "fieldtype": "Small Text",
+   "label": "Different Wording in This Survey",
+   "depends_on": "eval:doc.question"
+  },
+  {
+   "fieldname": "column_break_compat",
+   "fieldtype": "Column Break"
+  },
   {
    "columns": 2,
    "fieldname": "question",
    "fieldtype": "Link",
    "in_list_view": 1,
-   "label": "Master Question",
-   "options": "OmniQuery Question"
+   "label": "From the Question Library",
+   "options": "OmniQuery Question",
+   "description": "Or use a question that is already in the library."
   },
   {
    "columns": 2,
    "fieldname": "section_code",
-   "fieldtype": "Data",
+   "fieldtype": "Autocomplete",
    "in_list_view": 1,
-   "label": "Section Code",
-   "reqd": 1
-  },
-  {
-   "columns": 2,
-   "fieldname": "question_code",
-   "fieldtype": "Data",
-   "in_list_view": 1,
-   "label": "Question Code",
-   "reqd": 1
+   "label": "Section",
+   "description": "Empty: the same section as the question above."
   },
   {
    "columns": 1,
@@ -55,37 +87,71 @@
    "fieldname": "is_mandatory",
    "fieldtype": "Check",
    "in_list_view": 1,
-   "label": "Mandatory"
+   "label": "Must Be Answered"
   },
   {
-   "columns": 1,
+   "default": "Auto",
+   "fieldname": "control_variant",
+   "fieldtype": "Select",
+   "label": "How It Is Shown",
+   "options": "Auto\nRadio\nButtons\nSwitch\nChips\nRating\nCombobox\nSlider\nGrid\nText\nNumber\nCurrency\nDate\nGPS Capture\nPinpoint Map\nPolygon\nCascaded Admin Hierarchy"
+  },
+  {
+   "default": "0",
+   "fieldname": "allow_user_toggle",
+   "fieldtype": "Check",
+   "label": "Interviewer Can Change How It Is Shown"
+  },
+  {
+   "fieldname": "rules_section",
+   "fieldtype": "Section Break",
+   "label": "Rules",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "conditional_logic_json",
+   "fieldtype": "Code",
+   "label": "Ask Only If",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "column_break_rules",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "To check this number against an earlier one, add for example {\"compare_to\": \"q_income\", \"operator\": \"lte\", \"message\": \"Expenses cannot exceed income\"} beside min, max, step and unit. The operator is lte, gte or eq, and the other question must be a number in this section or an earlier one. The check waits until both are answered. Add message_hi to show the surveyor the message in Hindi. For a Date question, {\"default\": \"today\", \"max\": \"today\"} fills in today's date and refuses a later one; min and max also take a date such as 2026-04-01.",
+   "fieldname": "validation_rules_json",
+   "fieldtype": "Code",
+   "label": "Limits and Checks",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "advanced_section",
+   "fieldtype": "Section Break",
+   "label": "Advanced",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "question_code",
+   "fieldtype": "Data",
+   "label": "Question Code",
+   "description": "Filled in from the question when you save. Answers are stored under it, so keep it once people have answered."
+  },
+  {
    "default": "1",
    "description": "Rows are shown and asked in this order. A row left at 1 below a row already at 1 stays after the row above it.",
    "fieldname": "display_order",
    "fieldtype": "Int",
-   "in_list_view": 1,
    "label": "Order"
   },
   {
-   "fieldname": "custom_label_override",
-   "fieldtype": "Small Text",
-   "label": "Custom Label Override"
+   "fieldname": "depends_on_field",
+   "fieldtype": "Data",
+   "label": "Choices Depend On (Question Code)"
   },
   {
-   "fieldname": "column_break_compat",
+   "fieldname": "column_break_advanced",
    "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "label_en",
-   "fieldtype": "Small Text",
-   "label": "Label (English / Fallback)"
-  },
-  {
-   "default": "Text",
-   "fieldname": "field_type",
-   "fieldtype": "Select",
-   "label": "Field Type",
-   "options": "Text\nLong Text\nPhone\nInteger\nDecimal\nCurrency (INR)\nRange (Slider)\nSingle Choice (Radio)\nSingle Choice (Dropdown)\nMultiple Choice (Checkbox)\nDate\nTime\nGPS Location\nPhoto Upload\nDigital Signature\nDynamic Grid\nMatrix\nRating (1-5)"
   },
   {
    "fieldname": "group_title",
@@ -98,55 +164,15 @@
    "label": "Group Code"
   },
   {
-   "fieldname": "options_json",
-   "fieldtype": "Code",
-   "label": "Options JSON / List",
-   "options": "JSON"
-  },
-  {
-   "fieldname": "conditional_logic_json",
-   "fieldtype": "Code",
-   "label": "Conditional Skip Logic (JSON)",
-   "options": "JSON"
-  },
-  {
-   "description": "To check this number against an earlier one, add for example {\"compare_to\": \"q_income\", \"operator\": \"lte\", \"message\": \"Expenses cannot exceed income\"} beside min, max, step and unit. The operator is lte, gte or eq, and the other question must be a number in this section or an earlier one. The check waits until both are answered. Add message_hi to show the surveyor the message in Hindi. For a Date question, {\"default\": \"today\", \"max\": \"today\"} fills in today's date and refuses a later one; min and max also take a date such as 2026-04-01.",
-   "fieldname": "validation_rules_json",
-   "fieldtype": "Code",
-   "label": "Validation Rules (JSON)",
-   "options": "JSON"
-  },
-  {
    "fieldname": "audio_prompt",
    "fieldtype": "Attach",
-   "label": "Audio Prompt (.mp3)"
-  },
-  {
-   "columns": 2,
-   "default": "Auto",
-   "fieldname": "control_variant",
-   "fieldtype": "Select",
-   "in_list_view": 1,
-   "label": "Control Variant",
-   "options": "Auto\nRadio\nButtons\nSwitch\nChips\nRating\nCombobox\nSlider\nGrid\nText\nNumber\nCurrency\nDate\nGPS Capture\nPinpoint Map\nPolygon\nCascaded Admin Hierarchy"
-  },
-  {
-   "default": "0",
-   "fieldname": "allow_user_toggle",
-   "fieldtype": "Check",
-   "label": "Allow Surveyor UI Toggle"
-  },
-  {
-   "columns": 2,
-   "fieldname": "depends_on_field",
-   "fieldtype": "Data",
-   "label": "Depends On Field"
+   "label": "Recording of the Question"
   }
  ],
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-12-27 12:00:00.000000",
+ "modified": "2026-12-29 15:30:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Template Question Reference",
