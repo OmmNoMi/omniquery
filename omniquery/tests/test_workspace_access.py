@@ -49,7 +49,9 @@ OWN_RIGHTS = {
 EVERY_RIGHT = ("read", "write", "submit", "cancel", "delete", "export", "print", "email", "share", "report")
 
 
-class TestWorkspaceAccess(FrappeTestCase):
+class TwoWorkspaces(FrappeTestCase):
+	"""The two customers' records, for any test of what one may see of the other."""
+
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -81,6 +83,8 @@ class TestWorkspaceAccess(FrappeTestCase):
 		frappe.set_user(user)
 		frappe.local.request_cache.clear()
 
+
+class TestWorkspaceAccess(TwoWorkspaces):
 	def can(self, ptype, doctype, key, user):
 		return frappe.has_permission(doctype, ptype, doc=frappe.get_doc(doctype, self.records[key][doctype]), user=user)
 

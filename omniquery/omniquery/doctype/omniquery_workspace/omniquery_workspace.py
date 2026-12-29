@@ -18,6 +18,8 @@ class OmniQueryWorkspace(Document):
 		self.name = frappe.model.naming.make_autoname("OQW-.###")
 
 	def validate(self):
+		# every link to a workspace shows its title, and the OQW- id when it has none
+		self.workspace_title = self.workspace_title or self.workspace_name
 		self._ensure_admin_in_members()
 
 	def on_update(self):
