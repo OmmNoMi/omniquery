@@ -1,37 +1,47 @@
-## Description
+<!-- A reviewer should be able to decide from this page alone. Check it before opening: python3 scripts/check_pr.py body.md -->
 
-<!-- Briefly describe the rationale, architectural impact, and summary of changes introduced in this PR. -->
+Closes #
 
-## Related Issues
+## What changed and why
 
-<!-- Link related issues here (e.g. Closes #123, Fixes #456). -->
+<!-- What people could not do before, and what they can do now. Plain words first, code second. -->
 
-## Retest Plan
+## Who it is for
 
-<!-- Who to log in as, which screens to open, and what should now happen. The PR is retested on the local bench at desktop and 375px before merge (see AGENTS.md). -->
+<!-- The kind of user this helps: interviewer, project manager, workspace manager, main admin, analyst, viewer, respondent. -->
 
-- **Persona:**
-- **Screens / steps:**
-- **Expected:**
+## Before and after
 
-## Type of Change
+<!-- One row for each screen and state you changed: empty, filled in, error; desktop (1440 x 900) and phone (375).
+     Use made-up data only. This repository is public.
+     Nothing on screen changed? Delete the table and write "No screen changed:" with the failing and then passing test output. -->
 
-- [ ] 🐛 Bug fix (non-breaking change fixing an issue)
-- [ ] ✨ New feature (non-breaking change adding functionality)
-- [ ] ♿ Accessibility enhancement (WCAG 2.2 AA conformance)
-- [ ] ⚡ Performance optimization
-- [ ] 📝 Documentation update
-- [ ] 🧪 Tests / CI improvement
-- [ ] 🔄 Refactoring (no functional changes)
+| Screen and state | Before | After |
+| --- | --- | --- |
+|  |  |  |
 
-## Quality & Architectural Checklist
+## How to check it
 
-- [ ] **Zero Raw SQL**: Uses strictly Frappe native ORM (`frappe.get_doc`, `frappe.get_all`, `frappe.qb`); zero `frappe.db.sql`.
-- [ ] **Function Length**: Functions are modular and adhere to $\le 10$ executable lines.
-- [ ] **Accessibility (WCAG 2.2 AA)**: Interactive composite controls implement roving tabindex (`role="radiogroup"`, `role="radio"`) and theme-consistent focus indicators.
-- [ ] **Offline Durability**: PWA state writes to IndexedDB WAL before attempting network operations.
-- [ ] **Test First**: The new test failed for the reason in the issue before the fix, and passes after it.
-- [ ] **Test Coverage**: Automated unit test cases added/updated under `omniquery/tests/`.
-- [ ] **Teardown**: Any test records created are cleaned up in `tearDown()` or `finally:` block.
-- [ ] **Formatting**: Ran `pre-commit run --all-files` (`ruff check`, `ruff format`, `prettier`).
-- [ ] **Documentation**: Updated `README.md`, `ROADMAP.md`, or `ARCHITECTURE.md` if applicable.
+<!-- Steps a reviewer can follow in five minutes. -->
+
+- **Sign in as:**
+- **Do:**
+- **You should see:**
+
+## Decisions to look at
+
+<!-- Choices a reviewer could disagree with, and why you made them. New or changed rights always go here. Write "None" if there are none. -->
+
+## Not done
+
+<!-- What is left out, what you could not check, and the issue that follows it up. Write "None" if there is nothing. -->
+
+## Checklist
+
+- [ ] One piece of work. Anything else is in its own pull request.
+- [ ] A new test failed before the change, for the reason in the issue, and passes now.
+- [ ] Server tests, browser tests and `pre-commit` pass on my machine.
+- [ ] I used the changed screens as the person named above, with the keyboard too.
+- [ ] I opened every picture here after uploading it, and it shows what its row says.
+- [ ] No customer data, names or security details appear in the text or the pictures.
+- [ ] `ROADMAP.md` and `AGENTS.md` are up to date.

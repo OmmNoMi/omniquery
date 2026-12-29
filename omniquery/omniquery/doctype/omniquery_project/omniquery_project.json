@@ -46,14 +46,20 @@
    "fieldname": "grantor_organization",
    "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Grantor / Sponsoring Org",
-   "reqd": 1
+   "label": "Paid For By",
+   "description": "The funder or client. Leave empty for your own project."
   },
   {
    "fieldname": "support_email",
    "fieldtype": "Data",
    "label": "Support Email",
    "options": "Email",
+   "description": "Shown to surveyors at the top of the project's page in the field app. Leave empty to use the workspace's."
+  },
+  {
+   "fieldname": "helpline_phone",
+   "fieldtype": "Phone",
+   "label": "Helpline Phone",
    "description": "Shown to surveyors at the top of the project's page in the field app. Leave empty to use the workspace's."
   },
   {
@@ -111,12 +117,6 @@
    "label": "Project Description / Objectives"
   },
   {
-   "fieldname": "helpline_phone",
-   "fieldtype": "Phone",
-   "label": "Helpline Phone",
-   "description": "Shown to surveyors at the top of the project's page in the field app. Leave empty to use the workspace's."
-  },
-  {
    "fieldname": "section_sops",
    "fieldtype": "Section Break",
    "label": "Field SOPs"
@@ -152,7 +152,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-29 11:00:00.000000",
+ "modified": "2026-12-29 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Project",

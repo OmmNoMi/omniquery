@@ -3,9 +3,13 @@
 import frappe
 from frappe import _
 
-RESPONSE, TEMPLATE, PROJECT, WORKSPACE, SURVEYOR = (
-	f"OmniQuery {kind}" for kind in ("Response", "Template", "Project", "Workspace", "Surveyor")
+from omniquery.services.schema_compiler import choice_wording
+
+RESPONSE, TEMPLATE, PROJECT, WORKSPACE, SURVEYOR, QUESTION, OPTION_SET, AUDIT = (
+	f"OmniQuery {kind}"
+	for kind in ("Response", "Template", "Project", "Workspace", "Surveyor", "Question", "Option Set", "Supervisor Audit")
 )
+SHOWN_CHOICES = 6
 MAX_CARDS = 500
 
 
@@ -57,7 +61,42 @@ def _workspace_details(names):
 	}
 
 
-DETAILS = {RESPONSE: _answer_details, TEMPLATE: _survey_details, PROJECT: _project_details, WORKSPACE: _workspace_details}
+def _question_details(names):
+	questions = frappe.get_all(QUESTION, filters={"name": ["in", names]}, fields=["name", "options_json", "options_set"])
+	readable = _readable(OPTION_SET, {q.options_set for q in questions if q.options_set})
+	return {
+		q.name: _choices(choice_wording(q.options_json, q.options_set if q.options_set in readable else None))
+		for q in questions
+	}
+
+
+def _option_set_details(names):
+	return {name: _choices(choice_wording(None, name)) for name in names}
+
+
+def _audit_details(names):
+	audits = frappe.get_all(AUDIT, filters={"name": ["in", names]}, fields=["name", "survey_response", "supervisor"])
+	answers = _titles_of(AUDIT, names, "survey_response", RESPONSE, "title")
+	return {
+		a.name: {"answer_title": answers[a.name], "reviewed_by": frappe.utils.get_fullname(a.supervisor)} for a in audits
+	}
+
+
+DETAILS = {
+	RESPONSE: _answer_details, TEMPLATE: _survey_details, PROJECT: _project_details, WORKSPACE: _workspace_details,
+	QUESTION: _question_details, OPTION_SET: _option_set_details, AUDIT: _audit_details,
+}
+
+
+def _readable(doctype, names) -> set:
+	return set(frappe.get_list(doctype, filters={"name": ["in", list(names)]}, pluck="name", limit=0)) if names else set()
+
+
+def _choices(words) -> dict:
+	"""The first few choices, enough to recognise the list."""
+	more = len(words) - SHOWN_CHOICES
+	shown = ", ".join(str(word) for word in words[:SHOWN_CHOICES])
+	return {"choices": _("{0} and {1} more").format(shown, more) if more > 0 else shown}
 
 
 def _group(projects) -> dict:

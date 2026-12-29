@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- First steps on the home page for a new workspace, and inviting people by email.
+- Translate a survey, a question or a choice list from its own form.
+- Issue and pull request templates, with `scripts/check_pr.py` to check a description before it is opened.
+
+### Changed
+- Workspace managers and OmniQuery Managers can create choice lists.
+- The sidebar and the setup forms use plain words and are grouped by task.
+
+### Fixed
+- Questions moved in a survey keep their new place after saving.
+
 ### Planned & Architecture Specifications
 * **🌊 Survey Versions (Frappe Native Submittable Amendment Lifecycle)**:
   * Published survey templates lock permanently (`docstatus = 1`) to eliminate mid-campaign schema drift.

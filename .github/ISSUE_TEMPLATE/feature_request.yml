@@ -1,44 +1,40 @@
-name: "✨ Feature Request"
-description: "Suggest an idea, control enhancement, or architectural improvement for OmniQuery"
+name: "An idea"
+description: "Something that would make a survey project easier to run"
 title: "[Feature]: "
-labels: ["enhancement", "proposal"]
+labels: ["enhancement"]
 body:
-  - type: markdown
-    attributes:
-      value: |
-        We appreciate suggestions for improving OmniQuery! Please describe the proposed functionality clearly.
   - type: textarea
     id: problem
     attributes:
-      label: Is your feature request related to a problem?
-      description: A clear description of what the problem or operational limitation is.
-      placeholder: "I am always frustrated when field researchers need to..."
+      label: Who needs it, and what is hard today?
+      placeholder: "A project manager with 40 interviewers has to open each one to see who has stopped sending answers."
     validations:
       required: true
   - type: textarea
     id: solution
     attributes:
-      label: Proposed Solution
-      description: Describe the solution you'd like to see implemented.
+      label: What should they be able to do?
     validations:
       required: true
   - type: textarea
-    id: alternatives
+    id: pictures
     attributes:
-      label: Alternatives Considered
-      description: Any alternative solutions or workarounds you have considered.
+      label: Pictures
+      description: The screen today, and a sketch of the change. A photo of a drawing on paper is fine.
+    validations:
+      required: true
+  - type: textarea
+    id: existing
+    attributes:
+      label: Does Frappe already do part of it?
+      description: We use what Frappe has before building our own. Leave empty if you do not know.
     validations:
       required: false
-  - type: dropdown
-    id: area
+  - type: textarea
+    id: done
     attributes:
-      label: Architectural Area
-      options:
-        - "PWA UI / Field Controls"
-        - "Offline Storage / Dexie WAL"
-        - "Idempotent Sync Pipeline"
-        - "Frappe Desk Visual Designer"
-        - "Surveyor Workstation / Geo-Telematics"
-        - "Data Export / Frappe Insights"
+      label: Done when
+      description: What a tester will check.
+      placeholder: "- [ ] The list shows who has sent nothing for three days"
     validations:
       required: true

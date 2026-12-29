@@ -6,6 +6,7 @@ from omniquery.omniquery.doctype.omniquery_supported_language.omniquery_supporte
 from omniquery.services.answer_comparisons import validate_comparison_rules
 from omniquery.services.cascading_options import validate_cascading_questions
 from omniquery.services.schema_compiler import compile_template_schema, put_rows_in_display_order
+from omniquery.services.survey_codes import fill_in_survey_codes
 
 
 class OmniQueryTemplate(Document):
@@ -23,11 +24,14 @@ class OmniQueryTemplate(Document):
 
 	def before_validate(self):
 		ensure_languages(self)
+		if self.docstatus == 0 or self.flags.in_submit:
+			fill_in_survey_codes(self)
 
 	def before_insert(self):
 		# no_copy covers Desk's Amend, but server-side frappe.copy_doc keeps no_copy fields
 		if self.amended_from:
 			self.status, self.published_at = "Draft", None
+			self.version = (frappe.db.get_value(self.doctype, self.amended_from, "version") or 1) + 1
 
 	def validate(self):
 		# validate runs after submit has set docstatus 1, so only a draft can trip this
@@ -49,22 +53,34 @@ class OmniQueryTemplate(Document):
 		# and check every answer comparison
 		validate_cascading_questions(schema["questions"])
 		validate_comparison_rules(schema)
+		self._replace_earlier_version()
+
+	def _replace_earlier_version(self):
+		"""Interviewers start new answers on this version; what is begun on the earlier one can still be sent."""
+		if self.amended_from and self.replaces_earlier_version:
+			frappe.db.set_value(self.doctype, {"name": self.amended_from, "status": "Published"}, "status", "Deprecated")
 
 	def before_cancel(self):
 		self.status = "Deprecated"
 
 	def _link_unlinked_questions(self):
 		"""Ensures all question rows are explicitly linked to master OmniQuery Question records."""
+		workspace = frappe.db.get_value("OmniQuery Project", self.project, "workspace") if self.project else None
 		for row in (self.questions or []):
 			if not row.question and row.question_code:
-				existing_q = frappe.db.get_value(
-					"OmniQuery Question",
-					{"question_code": row.question_code},
-					"name",
-					order_by="docstatus desc, question_version desc"
-				)
-				if existing_q:
-					row.question = existing_q
+				# the same code may be used in a workspace that has nothing to do with this survey
+				shared = [
+					question.name
+					for question in frappe.get_all(
+						"OmniQuery Question",
+						{"question_code": row.question_code},
+						["name", "scope", "workspace"],
+						order_by="docstatus desc, question_version desc",
+					)
+					if question.scope == "Platform" or not question.workspace or question.workspace == workspace
+				]
+				if shared:
+					row.question = shared[0]
 
 	def _submit_linked_draft_questions(self):
 		"""Submits any linked draft questions created for this survey template."""

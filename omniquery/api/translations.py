@@ -1,0 +1,109 @@
+"""Translating a library question or an option set where it is kept, for every survey that uses it.
+
+A survey's own translations are in omniquery.api.survey: they win over these.
+"""
+
+from collections import Counter
+
+import frappe
+from frappe import _
+
+from omniquery.services.schema_compiler import choice_wording, option_set_context, refresh_translations
+
+
+@frappe.whitelist()
+def get_languages():
+	"""Every language, those of the person's projects first: translating starts with the first.
+
+	Not only the enabled ones: those are the languages of the app's own screens, not of the surveys.
+	"""
+	projects = frappe.get_list("OmniQuery Project", pluck="name")
+	rows = {"parenttype": "OmniQuery Project", "parent": ["in", projects or [""]], "language": ["!=", "en"]}
+	used = Counter(frappe.get_all("OmniQuery Supported Language", rows, pluck="language")) or Counter(["hi"])
+	languages = frappe.get_all("Language", {"name": ["!=", "en"]}, ["name as code", "language_name as label"], order_by="language_name")
+	return sorted(languages, key=lambda language: -used[language.code])
+
+
+@frappe.whitelist()
+def get_wording(doctype: str, name: str, language: str):
+	"""Every text of the record with its translation, in the order people read them."""
+	texts, context = _wording_of(_record(doctype, name))
+	own, shared = _translations(texts, language, context), _translations(texts, language, None)
+	return {
+		"texts": [
+			{"source_text": text, "translated_text": own.get(text) or "", "shared_text": shared.get(text) or ""}
+			for text in texts
+		],
+		"surveys": len(_surveys_using(doctype, name)),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def save_wording(doctype: str, name: str, language: str, translations: dict | str):
+	"""Keeps {text: translation}; an empty translation is removed."""
+	texts, context = _wording_of(_record(doctype, name))
+	translations = frappe.parse_json(translations)
+	if language == "en" or not frappe.db.exists("Language", language):
+		frappe.throw(_("Choose a language to translate into."))
+	if not set(translations) <= set(texts):
+		frappe.throw(_("This text is not part of the record, so it cannot be translated here."))
+
+	for text, translated in translations.items():
+		_keep_translation(text, (translated or "").strip(), language, context)
+	frappe.cache.hdel("user_translations", language)
+
+	surveys = _surveys_using(doctype, name)
+	for survey in surveys:
+		refresh_translations(frappe.get_doc("OmniQuery Template", survey))
+	return {"surveys": len(surveys)}
+
+
+def _record(doctype, name):
+	if doctype not in ("OmniQuery Question", "OmniQuery Option Set"):
+		frappe.throw(_("Only questions and option sets are translated here."))
+	doc = frappe.get_doc(doctype, name)
+	doc.check_permission("write")
+	return doc
+
+
+def _wording_of(doc):
+	"""The record's texts, once each, and the context their translations are kept under."""
+	if doc.doctype == "OmniQuery Option Set":
+		texts, context = [row.label_text or row.option_code for row in doc.options], option_set_context(doc.name)
+	else:
+		# an option set's words are translated on the option set
+		texts, context = [doc.label_en, *choice_wording(doc.options_json, None)], doc.question_code
+	return list(dict.fromkeys(str(text) for text in texts if text not in (None, ""))), context
+
+
+def _translations(texts, language, context):
+	rows = frappe.get_all(
+		"Translation",
+		{"language": language, "source_text": ["in", texts or [""]], "context": context or ["is", "not set"]},
+		["source_text", "translated_text"],
+	)
+	return {row.source_text: row.translated_text for row in rows}
+
+
+def _keep_translation(text, translated, language, context):
+	key = {"language": language, "source_text": text, "context": context}
+	existing = frappe.db.get_value("Translation", key)
+	if not translated:
+		if existing:
+			frappe.delete_doc("Translation", existing, ignore_permissions=True)
+		return
+	doc = frappe.get_doc("Translation", existing) if existing else frappe.new_doc("Translation", **key)
+	doc.translated_text = translated
+	doc.save(ignore_permissions=True)
+
+
+def _surveys_using(doctype, name):
+	questions = [name] if doctype == "OmniQuery Question" else frappe.get_all("OmniQuery Question", {"options_set": name}, pluck="name")
+	if not questions:
+		return []
+	return frappe.get_all(
+		"OmniQuery Template Question Reference",
+		{"question": ["in", questions], "parenttype": "OmniQuery Template", "docstatus": ["<", 2]},
+		pluck="parent",
+		distinct=True,
+	)

@@ -56,6 +56,8 @@ def _team(role: str, *extra) -> dict:
 	}
 
 
+FORM_ROWS = {"density_hint": "Compact", "allow_reorder": 1, "allow_duplicate": 1, "show_pagination": 0}
+
 TOTALS = _computed("totals", _("Totals"))
 TO_REVIEW = _computed("to_review", _("To review"))
 # A client may open neither the project nor the interviewer, so a link field would show them its ID
@@ -113,7 +115,7 @@ LAYOUTS = {
 		],
 		"format_rules": _badges("status", {"Draft": "muted", "Published": "success", "Deprecated": "warning"}),
 		"actions": [
-			_open(_("Results"), "bar-chart-3", "omniquery-analytics", "survey_template"),
+			_open(_("Results"), "chart-column", "omniquery-analytics", "survey_template"),
 			_open(_("Answers"), "inbox", "omniquery-response", "survey_template"),
 		],
 	},
@@ -154,6 +156,130 @@ LAYOUTS["OmniQuery Workspace Member"] = _team("workspace_role")
 LAYOUTS["OmniQuery Project Member"] = _team(
 	"project_role", ("daily_target", {"new_line": 0, "show_label": 1, "css_classes": MUTED})
 )
+
+
+CHOICES = _computed("choices", _("Choices"))
+IN_USE = {"Draft": "muted", "Active": "success", "Inactive": "muted"}
+
+LAYOUTS |= {
+	"OmniQuery Question": {
+		"view_name": "Questions",
+		"icon": "circle-question-mark",
+		"description": "The question library: each question with its choices and who can use it.",
+		"formulas": [CHOICES],
+		"columns": [
+			(_("Question"), None, [("label_en", {"css_classes": TITLE}), ("choices", {"css_classes": MUTED})]),
+			(_("Kind of answer"), None, [("field_category", {})]),
+			(_("Used by"), WIDEST, [("scope", {"css_classes": MUTED})]),
+			(_("Status"), None, [("status", {})]),
+		],
+		"format_rules": _badges("status", IN_USE),
+	},
+	"OmniQuery Option Set": {
+		"view_name": "Choice Lists",
+		"icon": "list",
+		"description": "Every list of choices that questions share, with the choices in it.",
+		"formulas": [CHOICES],
+		"columns": [
+			(_("Choice list"), None, [("set_name", {"css_classes": TITLE}), ("choices", {"css_classes": MUTED})]),
+			(_("Used by"), WIDEST, [("scope", {"css_classes": MUTED})]),
+			(_("Status"), None, [("status", {})]),
+		],
+		"format_rules": _badges("status", IN_USE),
+	},
+	"OmniQuery Surveyor": {
+		"view_name": "Surveyors",
+		"icon": "user-check",
+		"description": "Everyone who collects answers, where they work and when they last sent something.",
+		"columns": [
+			(_("Surveyor"), None, [("surveyor_name", {"css_classes": TITLE}), ("user", {"css_classes": MUTED})]),
+			(_("Area"), None, [("assigned_cluster", {"icon": "map-pin"})]),
+			(_("Last active"), WIDE, [("last_active_at", {"css_classes": f"compact-time {MUTED}"})]),
+			(_("Status"), None, [("status", {})]),
+		],
+		"format_rules": _badges("status", {"Active": "success", "Suspended": "danger", "Inactive": "muted"}),
+		"actions": [_open(_("Answers"), "inbox", "omniquery-response", "surveyor")],
+	},
+	"OmniQuery Respondent": {
+		"view_name": "Respondents",
+		"icon": "contact",
+		"description": "Every person, household or business that has been interviewed.",
+		"columns": [
+			(_("Name"), None, [("primary_name", {"css_classes": TITLE}), ("respondent_uid", {"css_classes": MUTED})]),
+			(_("Type"), None, [("respondent_type", {})]),
+			(_("Place"), WIDE, [("village_city", {"icon": "map-pin"}), ("district", {"css_classes": MUTED})]),
+		],
+		"actions": [_open(_("Answers"), "inbox", "omniquery-response", "respondent")],
+	},
+	"OmniQuery Supervisor Audit": {
+		"view_name": "Reviews",
+		"icon": "shield-check",
+		"description": "Every review of an answer: the decision, who made it and why.",
+		"formulas": [_computed("answer_title", _("Answer")), _computed("reviewed_by", _("Reviewed by"))],
+		"columns": [
+			(_("Decision"), None, [("audit_verdict", {}), ("audit_remarks", {"css_classes": MUTED})]),
+			(_("Answer"), None, [("answer_title", {"css_classes": TITLE})]),
+			(_("Reviewed by"), WIDE, [("reviewed_by", {"icon": "user"})]),
+		],
+		"format_rules": _badges("audit_verdict", {
+			"Verified": "primary", "Flagged for Re-Survey": "warning", "Rejected": "danger", "Approved": "success",
+		}),
+	},
+	# The tables inside the survey and choice list forms. Their order matters, so rows can be moved.
+	"OmniQuery Template Question Reference": {
+		"view_name": "Questions",
+		"icon": "circle-question-mark",
+		"description": "The survey's questions, in the order they are asked.",
+		"columns": [
+			(_("Question"), None, [("label_en", {})]),
+			(_("Answer type"), None, [("field_type", {"css_classes": "indicator-pill blue no-indicator-dot"})]),
+			(_("Section"), WIDE, [("section_code", {"css_classes": MUTED})]),
+			(_("Choices"), WIDEST, [("options_json", {"css_classes": MUTED})]),
+		],
+		"options": FORM_ROWS,
+	},
+	"OmniQuery Section": {
+		"view_name": "Sections",
+		"icon": "layout-list",
+		"description": "The survey's pages, in the order they are shown.",
+		"columns": [
+			(_("Section"), None, [("section_title", {})]),
+			(_("About"), None, [("description", {"css_classes": MUTED})]),
+		],
+		"options": FORM_ROWS,
+	},
+	"OmniQuery Supported Language": {
+		"view_name": "Languages",
+		"icon": "languages",
+		"description": "The languages the questions can be asked in.",
+		"columns": [
+			(_("Language"), None, [("language_name", {}), ("language", {"new_line": 0, "css_classes": MUTED})]),
+			(_("Default"), None, [("is_default", {"show_label": 1, "css_classes": MUTED})]),
+		],
+		"options": FORM_ROWS,
+	},
+	"OmniQuery Response Item": {
+		"view_name": "Answers",
+		"icon": "message-square",
+		"description": "Each question with the answer given.",
+		"columns": [
+			(_("Question"), None, [("question_label", {})]),
+			(_("Answer"), None, [("value_text", {}), ("value_numeric", {}), ("attachment_file", {})]),
+		],
+		"options": {**FORM_ROWS, "allow_reorder": 0, "allow_duplicate": 0},
+	},
+	"OmniQuery Option Item": {
+		"view_name": "Choices",
+		"icon": "list",
+		"description": "The choices in the list, in the order they are offered.",
+		"columns": [
+			(_("Choice"), None, [("label_text", {})]),
+			(_("Stored as"), WIDE, [("option_code", {"css_classes": MUTED})]),
+			(_("Belongs to"), WIDE, [("parent_option", {"css_classes": MUTED})]),
+		],
+		"options": FORM_ROWS,
+	},
+}
 
 
 def field_rows(columns) -> list[dict]:

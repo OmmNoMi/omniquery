@@ -20,6 +20,8 @@ from omniquery.permissions import (
 	template_workspace,
 )
 
+from omniquery.services.schema_compiler import choice_wording, option_set_context
+
 from .limits import READS, hourly_limit
 
 
@@ -292,6 +294,7 @@ def get_translations(template_name=None, language_code="hi"):
 		return {"survey_template": template_name, "language_code": language_code, "translations": {}}
 
 	template_name = resolve_template_name(template_name)
+	set_contexts = set()
 	contexts = []
 	if template_name:
 		_check_can_read_wording(template_name)
@@ -302,6 +305,10 @@ def get_translations(template_name=None, language_code="hi"):
 			pluck="question_code"
 		)
 		contexts.extend([q for q in q_codes if q])
+		linked = frappe.get_all("OmniQuery Template Question Reference", {"parent": template_name, "question": ["is", "set"]}, pluck="question")
+		option_sets = frappe.get_all("OmniQuery Question", {"name": ["in", linked or [""]], "options_set": ["is", "set"]}, pluck="options_set")
+		set_contexts = {option_set_context(name) for name in option_sets}
+		contexts.extend(set_contexts)
 
 	Translation = frappe.qb.DocType("Translation")
 	query = (
@@ -314,6 +321,8 @@ def get_translations(template_name=None, language_code="hi"):
 
 	rows = query.run(as_dict=True) or []
 	shared_map = {r.source_text: r.translated_text for r in rows if not r.context}
+	# an Option Set's translations are shared by every survey that offers it
+	shared_map.update({r.source_text: r.translated_text for r in rows if r.context in set_contexts})
 	# two questions may both offer "Other", so a survey's own translation is found by its context too
 	own_map = {(r.source_text, r.context): r.translated_text for r in rows if r.context}
 	dict_map = {**shared_map, **{source: text for (source, _context), text in own_map.items()}}
@@ -340,27 +349,21 @@ def get_translations(template_name=None, language_code="hi"):
 			order_by="display_order asc, idx asc"
 		)
 		for q in q_rows:
-			opts = []
-			if q.options_json:
-				try:
-					opts = json.loads(q.options_json) if isinstance(q.options_json, str) else q.options_json
-				except Exception:
-					opts = []
-
 			q_meta = {}
 			if q.question:
 				q_meta = frappe.db.get_value(
 					"OmniQuery Question",
 					q.question,
-					["name", "scope", "question_version", "status", "docstatus", "amended_from"],
+					["name", "scope", "question_version", "status", "docstatus", "amended_from", "options_set", "label_en"],
 					as_dict=True
 				) or {}
 
-			opts = opts if isinstance(opts, list) else []
+			opts = choice_wording(q.options_json, q_meta.get("options_set"))
+			label = q.label or q_meta.get("label_en")
 			questions.append({
 				"code": q.code,
-				"label": q.label,
-				"translated_label": own_map.get((q.label, q.code)) or own_map.get((q.label, template_name)),
+				"label": label,
+				"translated_label": own_map.get((label, q.code)) or own_map.get((label, template_name)),
 				"field_type": q.field_type,
 				"options": opts,
 				"translated_options": [own_map.get((str(opt), q.code)) for opt in opts],
