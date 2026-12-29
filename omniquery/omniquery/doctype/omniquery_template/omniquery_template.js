@@ -60,6 +60,8 @@ function offer_sections(frm) {
 		.filter((row) => row.section_title)
 		.map((row) => ({ label: row.section_title, value: row.section_code || row.section_title }));
 	frm.fields_dict.questions.grid.update_docfield_property("section_code", "options", sections);
+	// the questions stand under their sections
+	frm.refresh_field("questions");
 }
 
 // saving sorts the rows by display_order, which would undo a drag

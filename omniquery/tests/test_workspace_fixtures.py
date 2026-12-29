@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 import json
+from pathlib import Path
 from unittest.mock import patch
 
 import frappe
@@ -19,23 +20,39 @@ class TestWorkspaceFixtures(FrappeTestCase):
 		# a module Sidebar shipped as omniquery/sidebar/omniquery; Workspace Sidebar is Frappe's inert archive
 		sidebar = frappe.get_doc("Sidebar", "OmniQuery")
 		self.assertEqual(sidebar.standard, 1)
-		labels = [item.label for item in sidebar.items]
-
-		sections = [item.label for item in sidebar.items if item.type == "Section Break"]
-		self.assertEqual(sections, ["Question Library", "People", "Administration"])
-		# the daily work comes first, outside any group
-		self.assertEqual(labels[:6], ["Home", "Collect Answers", "Answers", "Results", "Projects", "Surveys"])
-
-		# Verify no repetitive module names in functional items
+		groups, group = {}, None
 		for item in sidebar.items:
-			if item.type == "Link" and item.label != "OmniQuery Settings":
-				self.assertFalse(
-					item.label.startswith("OmniQuery "),
-					f"Repetitive prefix found in sidebar label: {item.label}",
-				)
-			# Ensure every link has an icon
+			if item.type == "Section Break":
+				group = item.label
+			groups.setdefault(group, [])
 			if item.type == "Link":
-				self.assertTrue(bool(item.icon), f"Missing icon for sidebar link: {item.label}")
+				groups[group].append(item.label)
+				# a row not marked as a child is drawn outside its group
+				self.assertEqual(bool(item.child), group is not None, item.label)
+		# a project's own order: plan it, collect answers, read them; the rest is upkeep
+		self.assertEqual(
+			groups,
+			{
+				None: ["Home"],
+				"Plan": ["Projects", "Surveys", "Questions", "Choice Lists"],
+				"Collect": ["Collect Answers", "Surveyors", "Respondents"],
+				"Analyse": ["Answers", "Reviews", "Results"],
+				"Manage": ["Workspaces", "App Errors", "Sync History", "Settings"],
+			},
+		)
+
+	def test_every_sidebar_row_has_an_icon_of_its_own(self):
+		sidebar = frappe.get_doc("Sidebar", "OmniQuery")
+		sprite = Path(frappe.get_app_path("frappe", "public", "icons", "lucide", "icons.svg")).read_text()
+		icons = [item.icon for item in sidebar.items if item.type == "Link"]
+		self.assertEqual(len(icons), len(set(icons)), "two rows share an icon")
+		for item in sidebar.items:
+			self.assertFalse(item.label.startswith("OmniQuery"), item.label)
+			if item.type == "Link":
+				self.assertIn(f'id="icon-{item.icon}"', sprite, item.label)
+			else:
+				# an indented group hides its rows' icons and gets Frappe's plain list icon itself
+				self.assertFalse(item.indent, item.label)
 
 	def test_desktop_icon_links_to_workspace_sidebar(self):
 		self.assertTrue(frappe.db.exists("Desktop Icon", "OmniQuery Office"))

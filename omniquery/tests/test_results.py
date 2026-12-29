@@ -250,6 +250,12 @@ class TestWhoSeesResults(ResultsCase):
 		self.as_user(ADMIN)
 		self.assertRaises(frappe.PermissionError, get_results, "no-such-survey")
 
+	def test_a_workspace_admin_without_projects_gets_an_empty_list(self):
+		self.as_user(ADMIN)
+		with patch("omniquery.permissions.get_managed_projects", return_value=[]):
+			self.assertEqual(get_surveys(), [])
+			self.assertRaises(frappe.PermissionError, get_results, self.survey)
+
 	def test_a_viewer_sees_results_and_cannot_export(self):
 		self.join(NEWCOMER, "Project Viewer")
 		self.assertEqual([s.name for s in get_surveys()], [self.survey])
