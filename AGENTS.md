@@ -45,6 +45,18 @@ after OmniDesk is installed. Without OmniDesk nothing runs and Frappe's lists st
   object. Merge into it, `formatters` included.
 - A button to another list is a URL Route, `/desk/<slug>?<field>={name}`.
 
+## Results: one place that counts
+
+- `services/results.py` is the only place that counts or averages answers. A chart, report or AI tool calls it, and never reads Response Items itself.
+- `value_numeric` is 0 for every answer that is not a number, because Frappe stores an empty Float as 0. Take a question's kind from the template and its number from `value_text`.
+- Only totals leave it. A written answer, and a choice the survey does not offer, may hold a name, so they are counted and never returned.
+- A survey with no project belongs to site-wide reviewers. `permitted_projects(None, ...)` means "every project I may read", so check that the survey has a project before calling it.
+- Reading a survey (`user_has_template_permission`) and answering it (`user_can_fill_in`) are separate questions. A new project role has to be put in or left out of `COLLECT_PROJECT_ROLES`; a test fails until it is.
+- Answers over time go through `_over_time`: an empty day counts 0, and long surveys switch to months or years. One wrong date must never draw thousands of bars.
+- Desk keeps a page's script in `localStorage["_page:<name>"]`. After editing one, remove that key and reload, or you test the old script.
+- In a browser spec, move an answer through review with the app's own `apply_response_workflow` and a reason. Frappe's `apply_workflow` is refused for Reject and Flag.
+- Desk runs a page's script in the global scope. Keep its names inside a block, and use `const f = () => {}`: a `function` in a block still becomes global.
+
 ## frappe-ui components and the browser
 
 - A ref on a frappe-ui component holds the component, not its element. The fields expose `focus()`

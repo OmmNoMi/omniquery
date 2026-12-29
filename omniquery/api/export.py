@@ -3,10 +3,12 @@ import io
 
 import frappe
 from frappe import _
+from frappe.utils import create_batch, getdate
 from frappe.utils.csvutils import escape_formula_injection
 
 from omniquery.permissions import EXPORT_PROJECT_ROLES, permitted_projects
 from omniquery.services.location import located
+from omniquery.services.results import questions_in_order
 
 RESPONSE_FIELDS = [
 	"name", "survey_template", "template_version", "survey_status", "surveyor", "captured_at_local",
@@ -19,43 +21,79 @@ HEADERS = [
 # blank unless gps_status is Captured: an empty Float column reads 0, which is a real place (#27)
 GPS_FIELDS = ("gps_latitude", "gps_longitude", "gps_accuracy")
 ITEM_FIELDS = ["parent", "question_code", "question_label", "value_text", "value_numeric", "value_json"]
+BATCH = 1000
 
 
 @frappe.whitelist()
-def export_flattened_responses(template_name=None, project=None, format="csv"):
-	"""Responses flattened to one row each, one column per question, for the projects the user may export."""
+def export_flattened_responses(
+	template_name=None, project=None, format="csv", status=None, from_date=None, to_date=None
+):
+	"""Responses flattened to one row each, one column per question, for the projects the user may export.
+
+	status is one status or several with commas between them. The dates are the days services/results.py counts by.
+	"""
 	frappe.has_permission("OmniQuery Response", "export", throw=True)
 	projects = permitted_projects(project, EXPORT_PROJECT_ROLES, _("Not permitted to export responses for this project"))
 	filters = {} if projects is None else {"project": ["in", projects]}
 	if template_name:
 		filters["survey_template"] = template_name
-	responses = frappe.get_list("OmniQuery Response", filters=filters, fields=RESPONSE_FIELDS, order_by="creation desc", limit=2000)
+	if status:
+		filters["survey_status"] = ["in", status.split(",")]
+	responses = frappe.get_list(
+		"OmniQuery Response",
+		filters=filters,
+		fields=[*RESPONSE_FIELDS, "creation"],
+		order_by="creation desc",
+		limit=0,
+	)
+	responses = [r for r in responses if _within(r, from_date, to_date)]
 	if not responses:
 		return _empty_response(template_name, project, format)
 	headers, rows = _flatten(responses)
 	return {"headers": headers, "rows": rows} if format == "json" else _send_csv(headers, rows, template_name or project)
 
 
+def _within(response, from_date, to_date) -> bool:
+	day = getdate(response.captured_at_local or response.creation)
+	return (not from_date or day >= getdate(from_date)) and (not to_date or day <= getdate(to_date))
+
+
 def _flatten(responses):
-	items = frappe.get_all(
-		"OmniQuery Response Item",
-		filters={"parent": ["in", [r.name for r in responses]], "parenttype": "OmniQuery Response"},
-		fields=ITEM_FIELDS,
-		order_by="idx asc",
+	by_parent, labels = {}, _survey_labels(responses)
+	for batch in create_batch(responses, BATCH):
+		for item in _items([r.name for r in batch]):
+			by_parent.setdefault(item.parent, {})[item.question_code] = _answer(item)
+			labels.setdefault(item.question_code, item.question_label or item.question_code)
+	asked = {code for answers in by_parent.values() for code in answers}
+	codes = [code for code in labels if code in asked]
+	headers = HEADERS + [f"{labels[code]} [{code}]" for code in codes]
+	return headers, [_row(r, by_parent.get(r.name, {}), codes) for r in responses]
+
+
+def _items(responses):
+	filters = {"parent": ["in", responses], "parenttype": "OmniQuery Response"}
+	return frappe.get_all("OmniQuery Response Item", filters=filters, fields=ITEM_FIELDS, order_by="idx asc")
+
+
+def _survey_labels(responses) -> dict:
+	"""{question code: its wording}, in the order the surveys ask them. An answer keeps only the code."""
+	surveys = {r.survey_template for r in responses if r.survey_template}
+	compiled = frappe.get_all(
+		"OmniQuery Template",
+		filters={"name": ["in", list(surveys)]},
+		pluck="compiled_schema_json",
+		order_by="creation desc",
 	)
 	labels = {}
-	for item in items:
-		labels.setdefault(item.question_code, item.question_label or item.question_code)
-	by_parent = {}
-	for item in items:
-		by_parent.setdefault(item.parent, {})[item.question_code] = item
-	headers = HEADERS + [f"{label} [{code}]" for code, label in labels.items()]
-	return headers, [_row(r, by_parent.get(r.name, {}), labels) for r in responses]
+	for schema in compiled:
+		for question in questions_in_order(frappe.parse_json(schema) or {}):
+			labels.setdefault(question["question_code"], question.get("label") or question["question_code"])
+	return labels
 
 
 def _row(response, answers, codes):
 	row = [_value(response, field) for field in RESPONSE_FIELDS]
-	return row + [_answer(answers.get(code)) for code in codes]
+	return row + [answers.get(code, "") for code in codes]
 
 
 def _value(response, field):
@@ -65,11 +103,13 @@ def _value(response, field):
 
 
 def _answer(item):
-	if not item:
-		return ""
-	if item.value_text:
-		return item.value_text
-	return item.value_numeric if item.value_numeric is not None else item.value_json or ""
+	"""A list of choices reads as text. value_numeric is 0 for every answer that is not a number, so it comes last."""
+	if item.value_text or not item.value_json:
+		return item.value_text or item.value_numeric or ""
+	value = frappe.parse_json(item.value_json)
+	if isinstance(value, list) and not any(isinstance(v, (dict, list)) for v in value):
+		return "; ".join(str(v) for v in value)
+	return item.value_json
 
 
 def _send_csv(headers, rows, label):

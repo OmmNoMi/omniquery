@@ -112,7 +112,10 @@ LAYOUTS = {
 			(_("Status"), None, [("status", {})]),
 		],
 		"format_rules": _badges("status", {"Draft": "muted", "Published": "success", "Deprecated": "warning"}),
-		"actions": [_open(_("Answers"), "inbox", "omniquery-response", "survey_template")],
+		"actions": [
+			_open(_("Results"), "bar-chart-3", "omniquery-analytics", "survey_template"),
+			_open(_("Answers"), "inbox", "omniquery-response", "survey_template"),
+		],
 	},
 	"OmniQuery Response": {
 		"view_name": "Answers",

@@ -7,7 +7,7 @@ response credited to someone else's Surveyor, changes a number here.
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from omniquery.api.analytics import get_project_analytics
+from omniquery.api.analytics import _leaderboard_row, get_project_analytics
 from omniquery.api.survey import get_surveyor_kpis
 from omniquery.services.idempotency import new_key
 from omniquery.tests.utils import delete_test_docs
@@ -70,6 +70,16 @@ class TestIssue47Analytics(FrappeTestCase):
 	def test_leaderboard_counts_each_surveyor_within_the_project(self):
 		row = next(r for r in self.analytics(ANALYST)["leaderboard"] if r["surveyor"] == self.own_surveyor)
 		self.assertEqual((row["total_responses"], row["approved"], row["flagged"], row["quality_score"]), (3, 1, 2, 33.3))
+
+	def test_a_project_viewer_does_not_see_how_each_interviewer_does(self):
+		self.assertEqual(self.analytics(VIEWER)["leaderboard"], [])
+		self.assertEqual(self.analytics(VIEWER, self.project["A"])["leaderboard"], [])
+
+	def test_an_interviewer_nobody_has_reviewed_has_no_score(self):
+		row = {"surveyor": "S", "total": 4, "approved": 0, "flagged": 0, "rejected": 0}
+		self.assertIsNone(_leaderboard_row(frappe._dict(row))["quality_score"])
+		self.assertEqual(_leaderboard_row(frappe._dict(row, rejected=2))["quality_score"], 0)
+		self.assertEqual(_leaderboard_row(frappe._dict(row, approved=1, rejected=1))["quality_score"], 50)
 
 	def test_field_surveyor_and_outsider_get_no_analytics(self):
 		for user in (SURVEYOR, OUTSIDER):

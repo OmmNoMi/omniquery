@@ -41,6 +41,7 @@ class TestCardLayouts(FrappeTestCase):
 
 	def test_every_card_link_filters_on_a_real_field(self):
 		slugs = {frappe.scrub(d).replace("_", "-"): d for d in LAYOUTS}
+		slugs["omniquery-analytics"] = "OmniQuery Response"  # the Results page takes the answers' own fields
 		for doctype, layout in LAYOUTS.items():
 			for action in layout.get("actions", []):
 				if action["action_type"] != "URL Route":

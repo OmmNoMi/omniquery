@@ -1,0 +1,94 @@
+"""The answers to a survey as totals, for the people who may read them."""
+
+import json
+
+import frappe
+from frappe import _
+from frappe.query_builder import functions as fn
+
+from omniquery.permissions import (
+	EXPORT_PROJECT_ROLES,
+	READ_PROJECT_ROLES,
+	get_reachable_projects,
+	is_site_wide_reviewer,
+	permitted_projects,
+)
+from omniquery.services.results import survey_results
+from omniquery.services.schema_compiler import build_schema_dictionary
+
+RESPONSE, TEMPLATE = "OmniQuery Response", "OmniQuery Template"
+
+
+@frappe.whitelist()
+def get_surveys() -> list[dict]:
+	"""The surveys whose results the user may read, the most answered first, each with its project's name.
+
+	A project viewer cannot open the Project or Survey lists, so a Link field on the page would find nothing.
+	"""
+	frappe.has_permission(RESPONSE, "read", throw=True)
+	projects = permitted_projects(None, READ_PROJECT_ROLES, _("Not permitted to view these results"))
+	filters = {"docstatus": ["!=", 0], **({} if projects is None else {"project": ["in", projects]})}
+	surveys = frappe.get_all(
+		TEMPLATE,
+		filters=filters,
+		fields=["name", "title", "version", "project", "project.project_name"],
+		order_by="creation desc",
+	)
+	counts = _response_counts([s.name for s in surveys])
+	for survey in surveys:
+		survey.responses = counts.get(survey.name, 0)
+	return sorted(surveys, key=lambda s: -s.responses)
+
+
+@frappe.whitelist()
+def get_results(
+	survey_template: str, status: str | None = None, from_date: str | None = None, to_date: str | None = None
+) -> dict:
+	"""See services/results.py. status, from_date and to_date narrow the answers counted."""
+	frappe.has_permission(RESPONSE, "read", throw=True)
+	project = _readable_project(survey_template)
+	schema = _schema(survey_template)
+	return {
+		**survey_results(survey_template, schema, status=status, from_date=from_date, to_date=to_date),
+		"can_export": _can_export(project),
+	}
+
+
+def _readable_project(survey_template) -> str | None:
+	"""The survey's project. A survey with none, or one that does not exist, is for site-wide reviewers only."""
+	project = frappe.db.get_value(TEMPLATE, survey_template, "project")
+	message = _("Not permitted to view these results")
+	if project:
+		permitted_projects(project, READ_PROJECT_ROLES, message)
+	elif not is_site_wide_reviewer(frappe.session.user):
+		frappe.throw(message, frappe.PermissionError)
+	return project
+
+
+def _can_export(project) -> bool:
+	user = frappe.session.user
+	allowed = is_site_wide_reviewer(user) or project in get_reachable_projects(user, EXPORT_PROJECT_ROLES)
+	return allowed and bool(frappe.has_permission(RESPONSE, "export"))
+
+
+def _schema(survey_template) -> dict:
+	template = frappe.get_doc(TEMPLATE, survey_template)
+	return (
+		json.loads(template.compiled_schema_json)
+		if template.compiled_schema_json
+		else build_schema_dictionary(template)
+	)
+
+
+def _response_counts(surveys) -> dict:
+	if not surveys:
+		return {}
+	response = frappe.qb.DocType(RESPONSE)
+	query = frappe.qb.from_(response).where(
+		response.survey_template.isin(surveys) & (response.survey_status != "Draft")
+	)
+	return dict(
+		query.select(response.survey_template, fn.Count(response.name))
+		.groupby(response.survey_template)
+		.run()
+	)

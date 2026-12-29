@@ -3,9 +3,9 @@
  "creation": "2026-10-05 00:50:00.000000",
  "docstatus": 0,
  "doctype": "Page",
- "icon": "activity",
+ "icon": "bar-chart-3",
  "idx": 0,
- "modified": "2026-12-28 12:00:00.000000",
+ "modified": "2026-12-29 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "omniquery-analytics",
@@ -35,5 +35,5 @@
  "standard": "Yes",
  "style": null,
  "system_page": 0,
- "title": "Field Intelligence & Telemetry Analytics"
+ "title": "Results"
 }

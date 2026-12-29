@@ -1,0 +1,64 @@
+.omniquery-results {
+	max-width: 960px;
+	padding: var(--padding-md);
+}
+
+.omniquery-results h2 {
+	font-size: var(--text-xl);
+	margin: var(--margin-2xl) 0 0;
+}
+
+.omniquery-results h3 {
+	font-size: var(--text-base);
+	font-weight: var(--weight-semibold);
+	margin: 0 0 var(--margin-xs);
+}
+
+.omniquery-results ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.omniquery-results .result-totals {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--margin-sm) var(--margin-xl);
+}
+
+.omniquery-results .result-question {
+	padding: var(--padding-md) 0;
+	border-bottom: 1px solid var(--border-color);
+}
+
+.omniquery-results .result-question:last-child {
+	border-bottom: 0;
+}
+
+.omniquery-results .result-bar {
+	margin-top: var(--margin-sm);
+}
+
+.omniquery-results .result-bar-text {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--margin-md);
+}
+
+.omniquery-results .progress {
+	height: 10px;
+}
+
+/* five columns fit a phone without sideways scrolling */
+@media (max-width: 767px) {
+	.omniquery-results .table th,
+	.omniquery-results .table td {
+		padding: var(--padding-sm) 3px;
+		font-size: var(--text-sm);
+	}
+}
+
+/* Desk draws links in the text colour, so without a line this one reads as a caption */
+.omniquery-results .result-question a {
+	text-decoration: underline;
+}
