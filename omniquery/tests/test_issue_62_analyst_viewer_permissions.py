@@ -180,7 +180,7 @@ class TestIssue62AnalystViewerPermissions(FrappeTestCase):
 		result = export_flattened_responses(project=self.project["A"], format="json")
 		column = next(i for i, header in enumerate(result["headers"]) if "Q_CHILDREN" in header)
 		row = next(r for r in result["rows"] if r[0] == self.resp_a)
-		self.assertEqual(row[column], 0)
+		self.assertEqual(row[column], "0")
 
 
 def _make_user(email, roles):
@@ -213,7 +213,7 @@ def _make_response(template, owner, answer):
 	doc = frappe.get_doc({
 		"doctype": RESPONSE, "idempotency_key": new_key(), "survey_template": template,
 		"template_version": 1, "survey_status": "Submitted", "docstatus": 1, "surveyor": resolve_surveyor(owner),
-		"items": [{"question_code": "Q_CHILDREN", "question_label": "Number of children", "value_numeric": answer}],
+		"items": [{"question_code": "Q_CHILDREN", "question_label": "Number of children", "value_numeric": answer, "value_text": str(answer)}],
 	}).insert(ignore_permissions=True)
 	frappe.set_user("Administrator")
 	return doc.name

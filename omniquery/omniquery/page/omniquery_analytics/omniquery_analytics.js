@@ -1,269 +1,359 @@
-frappe.pages["omniquery-analytics"].on_page_load = function (wrapper) {
-	const page = frappe.ui.make_app_page({
-		parent: wrapper,
-		title: __("OmniQuery Analytics & Telemetry"),
-		single_column: true,
-	});
+// What people answered, question by question. services/results.py does the counting; this page only shows it.
+// Desk runs a page's script in the global scope, so the braces keep these names out of it.
+{
+	frappe.pages["omniquery-analytics"].on_page_load = function (wrapper) {
+		const page = frappe.ui.make_app_page({
+			parent: wrapper,
+			title: __("Results"),
+			single_column: true,
+		});
+		wrapper.results = new SurveyResults(page);
+	};
 
-	wrapper.page_obj = page;
+	frappe.pages["omniquery-analytics"].on_page_show = function (wrapper) {
+		wrapper.results.show();
+	};
 
-	page.set_primary_action(
-		__("Refresh Analytics"),
-		() => {
-			load_analytics_data(wrapper);
-		},
-		"refresh"
-	);
+	const escape = (text) => frappe.utils.escape_html(String(text ?? ""));
 
-	page.set_secondary_action(__("View Supervisor Audits"), () => {
-		frappe.set_route("List", "OmniQuery Supervisor Audit");
-	});
+	// up to two decimals, and no zeros after the last one that counts
+	const number = (value) =>
+		format_number(value, null, (String(flt(value, 2)).split(".")[1] || "").length);
 
-	page.add_inner_button(__("All Responses"), () => {
-		frappe.set_route("List", "OmniQuery Response");
-	});
+	const bar_label = (row) => {
+		if (row.label !== undefined) return escape(row.label);
+		if (row.below) return __("{0} to below {1}", [number(row.from), number(row.to)]);
+		return number(row.from);
+	};
 
-	const $body = $(wrapper).find(".page-content");
-	$body.empty();
+	const STATUSES = ["Submitted", "Supervisor Verified", "Approved", "Audit Flagged", "Rejected"];
 
-	$(`
-		<div class="omniquery-analytics-container layout-main-section" style="max-width: 1200px; margin: 0 auto; padding: 20px;">
-			<style>
-				.oq-metric-grid {
-					display: grid;
-					grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-					gap: 16px;
-					margin-bottom: 24px;
-				}
-				.oq-card {
-					background: var(--card-bg, #ffffff);
-					border: 1px solid var(--border-color, #e2e8f0);
-					border-radius: 8px;
-					padding: 20px;
-					box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-				}
-				.oq-card-title {
-					font-size: 13px;
-					font-weight: 600;
-					text-transform: uppercase;
-					letter-spacing: 0.05em;
-					color: var(--text-muted, #64748b);
-					margin-bottom: 8px;
-				}
-				.oq-metric-value {
-					font-size: 28px;
-					font-weight: 700;
-					color: var(--text-color, #0f172a);
-				}
-				.oq-metric-sub {
-					font-size: 12px;
-					margin-top: 4px;
-					color: var(--text-muted, #64748b);
-				}
-				.oq-chart-grid {
-					display: grid;
-					grid-template-columns: 2fr 1fr;
-					gap: 16px;
-					margin-bottom: 24px;
-				}
-				@media (max-width: 900px) {
-					.oq-chart-grid {
-						grid-template-columns: 1fr;
-					}
-				}
-				.oq-table {
-					width: 100%;
-					border-collapse: collapse;
-					margin-top: 12px;
-				}
-				.oq-table th {
-					text-align: left;
-					padding: 10px 12px;
-					font-size: 12px;
-					font-weight: 600;
-					border-bottom: 2px solid var(--border-color, #e2e8f0);
-					color: var(--text-muted, #64748b);
-				}
-				.oq-table td {
-					padding: 12px;
-					font-size: 13px;
-					border-bottom: 1px solid var(--border-color, #f1f5f9);
-				}
-				.oq-badge {
-					display: inline-block;
-					padding: 2px 8px;
-					border-radius: 9999px;
-					font-size: 11px;
-					font-weight: 600;
-				}
-				.oq-badge-success { background: #dcfce7; color: #166534; }
-				.oq-badge-warning { background: #fef3c7; color: #92400e; }
-				.oq-badge-danger { background: #fee2e2; color: #991b1b; }
-			</style>
+	class SurveyResults {
+		constructor(page) {
+			this.page = page;
+			this.$body = $('<div class="omniquery-results" aria-live="polite"></div>').appendTo(
+				page.main
+			);
+			const refresh = () => this.refresh();
+			this.fields = {
+				project: this.add_field("Select", "project", __("Project"), () =>
+					this.pick_project()
+				),
+				survey: this.add_field("Select", "survey", __("Survey"), refresh),
+				status: this.add_field("Select", "status", __("Status"), refresh),
+				from_date: this.add_field("Date", "from_date", __("From Date"), refresh),
+				to_date: this.add_field("Date", "to_date", __("To Date"), refresh),
+			};
+			this.set_options("status", [
+				{ value: "", label: __("All except rejected") },
+				...STATUSES.map((status) => ({ value: status, label: __(status) })),
+			]);
+			page.set_secondary_action(__("Refresh"), () => this.show(), "refresh");
+		}
 
-			<!-- Metrics Section -->
-			<div class="oq-metric-grid">
-				<div class="oq-card" tabindex="0">
-					<div class="oq-card-title">${__("Total Submissions")}</div>
-					<div class="oq-metric-value" id="val-total-responses">-</div>
-					<div class="oq-metric-sub">${__("Across active surveys")}</div>
-				</div>
-				<div class="oq-card" tabindex="0">
-					<div class="oq-card-title">${__("Approved Responses")}</div>
-					<div class="oq-metric-value" id="val-approved" style="color: #16a34a;">-</div>
-					<div class="oq-metric-sub" id="val-approval-rate">-</div>
-				</div>
-				<div class="oq-card" tabindex="0">
-					<div class="oq-card-title">${__("Audit Flagged (Outliers)")}</div>
-					<div class="oq-metric-value" id="val-flagged" style="color: #dc2626;">-</div>
-					<div class="oq-metric-sub">${__("Requires supervisor check")}</div>
-				</div>
-				<div class="oq-card" tabindex="0">
-					<div class="oq-card-title">${__("Field Quality Index")}</div>
-					<div class="oq-metric-value" id="val-quality-index" style="color: #2563eb;">-</div>
-					<div class="oq-metric-sub">${__("Speedrun & GPS compliance")}</div>
-				</div>
-			</div>
-
-			<!-- Visual Charts Section -->
-			<div class="oq-chart-grid">
-				<div class="oq-card">
-					<div class="oq-card-title">${__("14-Day Submission Velocity")}</div>
-					<div id="oq-velocity-chart" style="min-height: 250px;"></div>
-				</div>
-				<div class="oq-card">
-					<div class="oq-card-title">${__("Quality & Review Ratio")}</div>
-					<div id="oq-status-donut" style="min-height: 250px;"></div>
-				</div>
-			</div>
-
-			<!-- Surveyor Leaderboard Section -->
-			<div class="oq-card">
-				<div class="d-flex justify-content-between align-items-center mb-2">
-					<div class="oq-card-title" style="margin-bottom:0;">${__("Field Surveyor Performance Leaderboard")}</div>
-					<span class="text-muted small">${__("Ranked by total submissions & audit pass rate")}</span>
-				</div>
-				<div class="table-responsive">
-					<table class="oq-table">
-						<thead>
-							<tr>
-								<th>${__("Surveyor")}</th>
-								<th style="text-align: right;">${__("Total Submissions")}</th>
-								<th style="text-align: right;">${__("Approved")}</th>
-								<th style="text-align: right;">${__("Flagged")}</th>
-								<th style="text-align: right;">${__("Quality Score")}</th>
-								<th style="text-align: center;">${__("Action")}</th>
-							</tr>
-						</thead>
-						<tbody id="oq-leaderboard-rows">
-							<tr><td colspan="6" class="text-center text-muted p-4">${__("Loading analytics data...")}</td></tr>
-						</tbody>
-					</table>
-				</div>
-			</div>
-		</div>
-	`).appendTo($body);
-
-	load_analytics_data(wrapper);
-};
-
-function load_analytics_data(wrapper) {
-	frappe.call({
-		method: "omniquery.api.analytics.get_project_analytics",
-		callback: function (r) {
-			if (!r.message) return;
-			const data = r.message;
-
-			// Metrics
-			$("#val-total-responses").text(data.total_responses || 0);
-			$("#val-approved").text(data.approved_count || 0);
-			$("#val-approval-rate").text((data.approval_rate || 0) + "% " + __("Approval Rate"));
-			$("#val-flagged").text(data.flagged_count || 0);
-
-			const qualityIndex = data.total_responses > 0
-				? Math.max(0, Math.round(100 - ((data.flagged_count / data.total_responses) * 100)))
-				: 100;
-			$("#val-quality-index").text(qualityIndex + "%");
-
-			// 14-day velocity chart
-			const velocityLabels = (data.daily_velocity || []).map((d) => d.date.slice(5));
-			const velocityValues = (data.daily_velocity || []).map((d) => d.count);
-
-			if (window.frappe && frappe.Chart) {
-				new frappe.Chart("#oq-velocity-chart", {
-					title: "",
-					data: {
-						labels: velocityLabels.length > 0 ? velocityLabels : [__("No Activity")],
-						datasets: [
-							{
-								name: __("Submissions"),
-								values: velocityValues.length > 0 ? velocityValues : [0],
-								chartType: "bar",
-							},
-						],
-					},
-					type: "bar",
-					height: 240,
-					colors: ["#2563eb"],
-					axisOptions: {
-						xIsSeries: true,
-					},
-				});
-
-				// Status Donut Chart
-				const statusLabels = Object.keys(data.status_distribution || {});
-				const statusValues = Object.values(data.status_distribution || {});
-
-				new frappe.Chart("#oq-status-donut", {
-					title: "",
-					data: {
-						labels: statusLabels.length > 0 ? statusLabels : [__("No Data")],
-						datasets: [
-							{
-								values: statusValues.length > 0 ? statusValues : [1],
-							},
-						],
-					},
-					type: "donut",
-					height: 240,
-					colors: ["#16a34a", "#dc2626", "#eab308", "#64748b"],
-				});
-			}
-
-			// Leaderboard rows
-			const $tbody = $("#oq-leaderboard-rows");
-			$tbody.empty();
-
-			if (!data.leaderboard || data.leaderboard.length === 0) {
-				$tbody.append(`<tr><td colspan="6" class="text-center text-muted p-4">${__("No surveyor submissions recorded yet")}</td></tr>`);
-				return;
-			}
-
-			data.leaderboard.forEach((row) => {
-				const badgeClass = row.quality_score >= 80 ? "oq-badge-success" : (row.quality_score >= 50 ? "oq-badge-warning" : "oq-badge-danger");
-				const $tr = $(`
-					<tr>
-						<td style="font-weight: 500;">${frappe.utils.escape_html(row.surveyor)}</td>
-						<td style="text-align: right; font-weight: 600;">${row.total_responses}</td>
-						<td style="text-align: right; color: #16a34a;">${row.approved}</td>
-						<td style="text-align: right; color: #dc2626;">${row.flagged}</td>
-						<td style="text-align: right;">
-							<span class="oq-badge ${badgeClass}">${row.quality_score}%</span>
-						</td>
-						<td style="text-align: center;">
-							<button class="btn btn-xs btn-default btn-view-surveyor-responses" data-surveyor="${frappe.utils.escape_html(row.surveyor)}">
-								${__("Inspect")}
-							</button>
-						</td>
-					</tr>
-				`);
-				$tbody.append($tr);
+		add_field(fieldtype, fieldname, label, change) {
+			// setting a value from code also reports a change; only the person's own change reloads
+			const field = this.page.add_field({
+				fieldtype,
+				fieldname,
+				label,
+				change: () => this.ready && change(),
 			});
+			// a filter shows its label only as a tooltip, which leaves the input without a name
+			field.$input.attr("aria-label", label);
+			return field;
+		}
 
-			$(".btn-view-surveyor-responses").on("click", function () {
-				const surveyor = $(this).attr("data-surveyor");
-				frappe.set_route("List", "OmniQuery Response", { surveyor: surveyor });
+		set_options(fieldname, options, value = "") {
+			const field = this.fields[fieldname];
+			field.df.options = options;
+			field.refresh();
+			field.set_input(value);
+		}
+
+		value(fieldname) {
+			return this.fields[fieldname].get_value() || "";
+		}
+
+		async show() {
+			const asked = frappe.route_options || {};
+			frappe.route_options = null;
+			this.ready = false;
+			this.surveys = await frappe.xcall("omniquery.api.results.get_surveys");
+			const current = this.surveys.find(
+				(s) => s.name === (asked.survey_template || this.value("survey"))
+			);
+			const projects = new Map(
+				this.surveys
+					.filter((s) => s.project)
+					.map((s) => [s.project, s.project_name || s.project])
+			);
+			this.set_options(
+				"project",
+				[
+					{ value: "", label: __("All projects") },
+					...[...projects].map(([value, label]) => ({ value, label })),
+				],
+				current?.project || asked.project || this.value("project")
+			);
+			this.pick_project(current?.name);
+		}
+
+		pick_project(survey) {
+			this.ready = false;
+			const project = this.value("project");
+			const surveys = this.surveys.filter((s) => !project || s.project === project);
+			const options = surveys.map((s) => ({
+				value: s.name,
+				label: this.survey_label(s, surveys),
+			}));
+			this.set_options("survey", options, survey || surveys[0]?.name || "");
+			this.ready = true;
+			this.refresh();
+		}
+
+		// two versions of a survey, or the same survey in two projects, share a title
+		survey_label(survey, surveys) {
+			const twins = surveys.filter((s) => s.title === survey.title);
+			if (twins.length === 1) return survey.title;
+			const parts = [survey.title];
+			if (new Set(twins.map((s) => s.project)).size > 1)
+				parts.push(survey.project_name || survey.project);
+			return `${parts.join(", ")} (v${survey.version})`;
+		}
+
+		async refresh() {
+			const survey = this.value("survey");
+			const request = (this.request = {});
+			if (!survey) {
+				this.page.clear_primary_action();
+				return this.message(
+					__("No surveys to show yet"),
+					__("Results appear here once a survey you can read is published.")
+				);
+			}
+			const [status, from_date, to_date] = ["status", "from_date", "to_date"].map(
+				(f) => this.value(f) || null
+			);
+			const project = this.surveys.find((s) => s.name === survey)?.project;
+			const [results, team] = await Promise.all([
+				frappe.xcall("omniquery.api.results.get_results", {
+					survey_template: survey,
+					status,
+					from_date,
+					to_date,
+				}),
+				project
+					? frappe.xcall("omniquery.api.analytics.get_project_analytics", {
+							project_id: project,
+					  })
+					: {},
+			]);
+			// a slower answer to an earlier choice must not replace this one
+			if (request !== this.request) return;
+			this.render(survey, status, results, team.leaderboard || []);
+		}
+
+		render(survey, status, results, team) {
+			if (results.can_export) {
+				this.page.set_primary_action(__("Export"), () => this.export(survey), "download");
+			} else {
+				this.page.clear_primary_action();
+			}
+			this.$body.html(this.totals(results.by_status));
+			if (results.responses) {
+				if (results.over_time.periods.length > 1) this.over_time(results.over_time);
+				this.$body.append(this.questions(survey, results));
+			} else {
+				this.$body.append(
+					this.empty(__("No answers to show"), __("Try another survey, status or date."))
+				);
+			}
+			this.$body.append(this.team(team));
+		}
+
+		// the statuses on screen: the one picked, or all except rejected
+		statuses() {
+			const picked = this.value("status");
+			return picked ? [picked] : STATUSES.filter((s) => s !== "Rejected");
+		}
+
+		// the file holds the answers on screen
+		export(survey) {
+			const dates = ["from_date", "to_date"]
+				.map((f) => [f, this.value(f)])
+				.filter(([, value]) => value);
+			const query = new URLSearchParams([
+				["template_name", survey],
+				["status", this.statuses().join(",")],
+				...dates,
+			]);
+			window.open(`/api/method/omniquery.api.export.export_flattened_responses?${query}`);
+		}
+
+		totals(by_status) {
+			const sum = (statuses) =>
+				statuses.reduce((total, status) => total + (by_status[status] || 0), 0);
+			const totals = [
+				[__("Answers"), sum(STATUSES.filter((s) => s !== "Rejected"))],
+				[__("To review"), sum(["Submitted", "Supervisor Verified"])],
+				[__("Approved"), sum(["Approved"])],
+				[__("Flagged"), sum(["Audit Flagged"])],
+				[__("Rejected"), sum(["Rejected"])],
+			].filter(([, count], i) => count || i < 3);
+			return `<ul class="result-totals">${totals
+				.map(
+					([label, count]) =>
+						`<li><div class="h3 mb-0">${number(
+							count
+						)}</div><div class="text-muted">${label}</div></li>`
+				)
+				.join("")}</ul>`;
+		}
+
+		over_time({ timegrain, periods }) {
+			const [heading, format] = {
+				Daily: [__("Answers per day"), frappe.datetime.str_to_user],
+				Monthly: [__("Answers per month"), (date) => moment(date).format("MMM YYYY")],
+				Yearly: [__("Answers per year"), (date) => date.slice(0, 4)],
+			}[timegrain];
+			const labels = periods.map(({ date }) => format(date));
+			const values = periods.map(({ count }) => count);
+			// the bars mean nothing to a screen reader, so it is given the numbers
+			const spoken = labels.map((label, i) => `${label}: ${values[i]}`).filter((_, i) => values[i]);
+			this.$body.append(
+				`<h2>${heading}</h2><div class="result-days" role="img" aria-label="${escape(
+					spoken.join(", ")
+				)}"></div>`
+			);
+			new frappe.Chart(this.$body.find(".result-days")[0], {
+				type: "bar",
+				height: 180,
+				colors: ["green"],
+				axisOptions: { xIsSeries: 1, xAxisMode: "tick", shortenYAxisNumbers: 1 },
+				data: { labels, datasets: [{ name: __("Answers"), values }] },
 			});
-		},
-	});
+		}
+
+		questions(survey, results) {
+			const several = new Set(results.questions.map((q) => q.section)).size > 1;
+			let section = null;
+			const items = results.questions.map((question) => {
+				const heading =
+					several && question.section !== section
+						? `<h2>${escape(question.section)}</h2>`
+						: "";
+				section = question.section;
+				return heading + this.question(survey, question, results.responses);
+			});
+			return `<div class="mt-4">${items.join("")}</div>`;
+		}
+
+		question(survey, question, responses) {
+			const many =
+				question.kind === "choices" ? ` · ${__("People could choose more than one")}` : "";
+			const answered = __("{0} of {1} answered", [
+				number(question.answered),
+				number(responses),
+			]);
+			return `<section class="result-question">
+				<h3>${escape(question.label)}</h3>
+				<div class="text-muted small">${answered}${many}</div>
+				${
+					question.answered
+						? this.summary(question) +
+						  this.bars(question) +
+						  this.link(survey, question)
+						: ""
+				}
+			</section>`;
+		}
+
+		summary({ kind, average, median, lowest, highest, out_of, earliest, latest }) {
+			if (kind === "date" && earliest) {
+				const [first, last] = [earliest, latest].map((day) =>
+					frappe.datetime.str_to_user(day)
+				);
+				return `<p class="mt-2 mb-0">${
+					first === last ? first : __("{0} to {1}", [first, last])
+				}</p>`;
+			}
+			if (average === undefined) return "";
+			if (kind === "rating")
+				return `<p class="mt-2 mb-0">${__("Average {0} out of {1}", [
+					number(average),
+					out_of,
+				])}</p>`;
+			return `<p class="mt-2 mb-0">${__(
+				"Average {0}, middle value {1}, from {2} to {3}",
+				[average, median, lowest, highest].map(number)
+			)}</p>`;
+		}
+
+		bars({ bars, other, answered }) {
+			if (!bars) return "";
+			const rows = other ? [...bars, { label: __("Other"), count: other }] : bars;
+			return `<ul>${rows
+				.map((row) => {
+					const share = Math.round((row.count / answered) * 100);
+					return `<li class="result-bar">
+						<div class="result-bar-text"><span>${bar_label(row)}</span><span class="text-nowrap">${number(
+						row.count
+					)} <span class="text-muted">(${share}%)</span></span></div>
+						<div class="progress" aria-hidden="true"><div class="progress-bar bg-success" style="width: ${share}%"></div></div>
+					</li>`;
+				})
+				.join("")}</ul>`;
+		}
+
+		// written answers, tables and files are read one by one in the list
+		link(survey, question) {
+			if (question.bars || question.earliest) return "";
+			const [from, to] = [this.value("from_date"), this.value("to_date")];
+			const between = [from || "2000-01-01", to || frappe.datetime.get_today()];
+			const query = new URLSearchParams({
+				survey_template: survey,
+				survey_status: JSON.stringify(["in", this.statuses()]),
+				...((from || to) && { captured_at_local: JSON.stringify(["Between", between]) }),
+			});
+			return `<a class="small" href="/desk/omniquery-response?${escape(
+				query.toString()
+			)}">${__("Read the answers")}</a>`;
+		}
+
+		team(rows) {
+			if (!rows.length) return "";
+			const cell = (value) => `<td class="text-right">${number(value)}</td>`;
+			return `<h2>${__("Interviewers in this project")}</h2>
+				<div class="table-responsive"><table class="table">
+					<thead><tr>
+						<th scope="col">${__("Interviewer")}</th>
+						${[__("Answers"), __("Approved"), __("Flagged"), __("Approval")]
+							.map((label) => `<th scope="col" class="text-right">${label}</th>`)
+							.join("")}
+					</tr></thead>
+					<tbody>${rows
+						.map(
+							(row) => `<tr>
+								<th scope="row" class="font-weight-normal">${escape(row.surveyor_name || __("Not recorded"))}</th>
+								${cell(row.total_responses)}${cell(row.approved)}${cell(row.flagged)}
+								<td class="text-right">${
+									row.quality_score === null
+										? __("Not reviewed yet")
+										: `${number(row.quality_score)}%`
+								}</td>
+							</tr>`
+						)
+						.join("")}</tbody>
+				</table></div>`;
+		}
+
+		message(title, detail) {
+			this.$body.html(this.empty(title, detail));
+		}
+
+		empty(title, detail) {
+			return `<div class="text-center text-muted p-5"><div class="h5">${title}</div><div>${detail}</div></div>`;
+		}
+	}
 }

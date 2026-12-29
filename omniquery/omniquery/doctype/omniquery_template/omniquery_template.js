@@ -7,6 +7,10 @@ frappe.ui.form.on("OmniQuery Template", {
 			});
 			frm.change_custom_button_type(__("Preview in Field App (PWA)"), null, "primary");
 
+			frm.add_custom_button(__("Results"), function() {
+				frappe.set_route("omniquery-analytics", { survey_template: frm.doc.name });
+			});
+
 			frm.add_custom_button(__("Export Responses (CSV)"), function() {
 				const exportUrl = `/api/method/omniquery.api.export.export_flattened_responses?template_name=${encodeURIComponent(frm.doc.name)}`;
 				window.open(exportUrl, "_blank");

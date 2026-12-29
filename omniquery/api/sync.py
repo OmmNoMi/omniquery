@@ -25,7 +25,7 @@ from omniquery.services.location import apply_location, located
 from omniquery.site_settings import quality_limits, site_settings
 
 from .limits import DRAFTS, SUBMISSIONS, UPLOADS, hourly_limit
-from .survey import resolve_template_name, user_has_template_permission
+from .survey import resolve_template_name, user_can_fill_in
 
 
 def parse_local_datetime(val):
@@ -364,7 +364,7 @@ def sync_draft(data=None):
 	current_user = frappe.session.user
 
 	# Security: Strict template RBAC validation
-	if not user_has_template_permission(template_name, user=current_user):
+	if not user_can_fill_in(template_name, user=current_user):
 		refuse_guest()
 		return {"status": "REJECTED", "error": f"Permission denied for template {template_name}"}
 
@@ -571,7 +571,7 @@ def push_submissions(submissions, surveyor=None, raw_data=None):
 			continue
 
 		# Security: Strict template RBAC validation
-		if not user_has_template_permission(template_name, user=current_user):
+		if not user_can_fill_in(template_name, user=current_user):
 			err_msg = f"Permission denied for template {template_name}"
 			upsert_audit_log(idempotency_key, {
 				"surveyor": surveyor, "sync_status": "REJECTED",

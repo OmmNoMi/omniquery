@@ -26,6 +26,8 @@ DESK_APP_ROLES = ("System Manager", "OmniQuery Admin", REVIEWER_ROLE, *sorted(SY
 EXPORT_PROJECT_ROLES = ("Project Admin", "Project Manager", "Project Analyst")
 # project roles that read the project's responses in Desk, and so its analytics (#47)
 READ_PROJECT_ROLES = tuple(MEMBER_ROLE_GRANTS)
+# project roles that fill in the project's surveys. An analyst and a viewer read answers, they do not add any
+COLLECT_PROJECT_ROLES = ("Project Admin", "Project Manager", "Project User")
 TEMPLATE_READ_PTYPES = ("read", "print", "email", "share", "export", "report")
 TEMPLATE_WRITE_PTYPES = ("write", "submit", "amend", "cancel", "delete")
 

@@ -187,7 +187,7 @@ class TestSyncConcurrency(FrappeTestCase):
 		"""Even on a template a Guest may fill in, a Guest sends one interview at a time."""
 		self.as_guest()
 		subs = [self.guest_submission(), self.guest_submission()]
-		with unittest.mock.patch("omniquery.api.sync.user_has_template_permission", return_value=True):
+		with unittest.mock.patch("omniquery.api.sync.user_can_fill_in", return_value=True):
 			with self.assertRaises(frappe.PermissionError):
 				batch_push(subs)
 		self.assert_not_recorded(*subs)
@@ -211,7 +211,7 @@ class TestSyncConcurrency(FrappeTestCase):
 		not to Guest."""
 		self.as_guest(session_expired=True)
 		subs = [self.guest_submission() for _ in range(4)]
-		with unittest.mock.patch("omniquery.api.sync.user_has_template_permission", return_value=True):
+		with unittest.mock.patch("omniquery.api.sync.user_can_fill_in", return_value=True):
 			with self.assertRaises(frappe.SessionExpired):
 				batch_push(subs[:2])
 			with self.assertRaises(frappe.SessionExpired):
@@ -229,7 +229,7 @@ class TestSyncConcurrency(FrappeTestCase):
 
 	def test_a_signed_in_user_without_the_template_is_still_rejected(self):
 		"""Signing in again would not help, so the submission is rejected and the device quarantines it."""
-		with unittest.mock.patch("omniquery.api.sync.user_has_template_permission", return_value=False):
+		with unittest.mock.patch("omniquery.api.sync.user_can_fill_in", return_value=False):
 			results = batch_push([self.guest_submission()])["results"]
 			draft = sync_draft(self.guest_submission())
 		self.assertEqual(results[0]["status"], "REJECTED")

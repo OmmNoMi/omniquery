@@ -11,7 +11,9 @@ from frappe.utils import cstr
 from frappe.utils.html_utils import sanitize_html
 
 from omniquery.permissions import (
+	COLLECT_PROJECT_ROLES,
 	can_view_project,
+	get_reachable_projects,
 	has_template_permission,
 	is_super_user,
 	is_unassigned,
@@ -44,7 +46,7 @@ def resolve_template_name(template_name: str) -> str:
 
 
 def user_has_template_permission(template, user=None):
-	"""Can the user open this template in the PWA, and sync responses to it? (#57)
+	"""Can the user read this template? user_can_fill_in says who may answer it. (#57)
 
 	Public templates are open to everyone. Any other template needs project membership, through
 	permissions.has_template_permission, and its allowed_users / allowed_roles then narrow that.
@@ -58,6 +60,22 @@ def user_has_template_permission(template, user=None):
 	if is_super_user(user) or _is_public(template):
 		return True
 	return _in_allow_lists(template, user)
+
+
+def user_can_fill_in(template, user=None):
+	"""Can the user answer this survey: is it in their field app, and does sync accept their responses?
+
+	Anyone may answer a public survey. Any other takes a project role that collects, or running the
+	workspace; reading the results does not make someone an interviewer.
+	"""
+	user = user or frappe.session.user
+	if isinstance(template, str):
+		template = _get_template_access_fields(template)
+	if not user_has_template_permission(template, user):
+		return False
+	if is_super_user(user) or _is_public(template):
+		return True
+	return template.project in get_reachable_projects(user, COLLECT_PROJECT_ROLES)
 
 
 def _get_template_access_fields(template_name):
@@ -225,7 +243,7 @@ def list_active_templates(project=None):
 	p_ids = {t.project for t in templates if t.project}
 	p_map, w_map = fetch_project_workspace_meta(p_ids)
 	current_user = frappe.session.user
-	return [enrich_template_meta(t, p_map, w_map) for t in templates if user_has_template_permission(t, current_user)]
+	return [enrich_template_meta(t, p_map, w_map) for t in templates if user_can_fill_in(t, current_user)]
 
 
 @frappe.whitelist(allow_guest=True)
@@ -602,7 +620,7 @@ def get_bootstrap_data():
 		],
 		order_by="published_at desc",
 	)
-	authorized_raw = [t for t in templates if user_has_template_permission(t, current_user)]
+	authorized_raw = [t for t in templates if user_can_fill_in(t, current_user)]
 	p_ids = {t.project for t in authorized_raw if t.project}
 	p_map, w_map = fetch_project_workspace_meta(p_ids)
 
