@@ -5,6 +5,7 @@ from frappe.modules.utils import get_app_level_files
 
 from omniquery.card_layouts import sync_card_layouts
 from omniquery.permissions import DESK_APP_ROLES, WORKSPACE_ROLE
+from omniquery.site_settings import save_missing_settings
 
 
 def after_migrate():
@@ -19,6 +20,7 @@ def after_migrate():
 	ensure_response_workflow()
 	sync_app_fixtures()
 	sync_card_layouts()
+	save_missing_settings()
 
 
 def ensure_default_surveyor():

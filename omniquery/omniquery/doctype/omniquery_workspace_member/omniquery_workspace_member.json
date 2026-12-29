@@ -6,6 +6,7 @@
  "engine": "InnoDB",
  "field_order": [
   "user",
+  "full_name",
   "workspace_role",
   "added_on"
  ],
@@ -20,6 +21,17 @@
    "reqd": 1
   },
   {
+   "columns": 3,
+   "fetch_from": "user.full_name",
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "is_virtual": 1,
+   "label": "Full Name",
+   "read_only": 1,
+   "depends_on": "eval:doc.full_name"
+  },
+  {
    "columns": 4,
    "default": "Workspace Member",
    "fieldname": "workspace_role",
@@ -27,20 +39,22 @@
    "in_list_view": 1,
    "label": "Workspace Role",
    "options": "Workspace Admin\nWorkspace Manager\nWorkspace Member",
-   "reqd": 1
+   "reqd": 1,
+   "description": "An Admin runs the workspace, its team and its settings. A Manager works on every project here. A Member sees only the projects they are added to."
   },
   {
    "columns": 3,
    "fieldname": "added_on",
    "fieldtype": "Datetime",
    "label": "Added On",
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:doc.added_on"
   }
  ],
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-09-29 13:50:00.000000",
+ "modified": "2026-12-29 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Workspace Member",

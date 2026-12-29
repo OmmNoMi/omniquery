@@ -66,6 +66,21 @@ describe("Static Architectural Guard: the shell's pre-paint theme matches the ap
     });
   }
 
+  it("starts a new device on the site's theme and text size, and keeps a choice made on it", () => {
+    prefersDark(false);
+    window.frappe = { omniquery_settings: { theme: "dark", text_size: "lg" } };
+    new Function(bootScript)();
+    expect(htmlState().theme).toBe("dark");
+    expect(document.documentElement.classList.contains("text-scale-lg")).toBe(true);
+    reset();
+    localStorage.setItem("omniquery_theme", "light");
+    localStorage.setItem("omniquery_text_size", "xl");
+    new Function(bootScript)();
+    delete window.frappe;
+    expect(htmlState().theme).toBe("light");
+    expect(document.documentElement.classList.contains("text-scale-xl")).toBe(true);
+  });
+
   it("reads System as light where the browser has no matchMedia", () => {
     vi.stubGlobal("matchMedia", undefined);
     localStorage.setItem("omniquery_theme", "auto");

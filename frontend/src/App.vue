@@ -27,9 +27,9 @@
 
     <!-- 2. Main View Container -->
     <main :class="['flex-1 w-full min-w-0 mx-auto p-3 sm:p-6 transition-all', s.activeProjectId ? 'max-w-4xl' : 'max-w-3xl', s.activeSection && !s.hasNoQuestions ? 'pb-0' : 'pb-24']">
-      <!-- Why the microphone did not start. frappe-ui's own dismiss control is named in English
+      <!-- Why the microphone did not start, or stopped. frappe-ui's own dismiss control is named in English
            only, so a translated Button in the actions slot takes its place. -->
-      <Alert v-if="s.microphoneAlert" class="mb-4" theme="red" :title="s.microphoneAlert.title" :description="s.microphoneAlert.description">
+      <Alert v-if="s.microphoneAlert" class="mb-4" :theme="s.microphoneAlert.theme || 'red'" :title="s.microphoneAlert.title" :description="s.microphoneAlert.description">
         <template #actions>
           <Button variant="ghost" :icon="X" :label="s.__('Dismiss')" :title="s.__('Dismiss')" @click="dismissMicrophoneAlert" />
         </template>

@@ -1,4 +1,5 @@
 import { computed, ref } from "vue";
+import { appSetting } from "../utils/appSettings";
 
 // GeolocationPositionError codes (W3C Geolocation API)
 const ERROR_STATES = { 1: "denied", 2: "unavailable", 3: "timeout" };
@@ -59,7 +60,11 @@ export function useGPS() {
         console.warn("[GPS Warning]", err);
         gpsStatus.value = ERROR_STATES[err.code] || "unavailable";
       },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+      {
+        enableHighAccuracy: true,
+        timeout: appSetting("gps_wait_seconds", 12) * 1000,
+        maximumAge: appSetting("gps_reuse_seconds", 60) * 1000,
+      }
     );
   }
 

@@ -18,6 +18,17 @@ describe("useGPS", () => {
     expect(gpsReport.value).toEqual({ status: "Unsupported" });
   });
 
+  it("waits for and reuses a location as long as OmniQuery Settings say, 0 included", () => {
+    restore = fakeGeolocation({ latitude: 1, longitude: 1, accuracy: 1 });
+    const ask = vi.spyOn(navigator.geolocation, "getCurrentPosition");
+    useGPS().captureGPS();
+    expect(ask.mock.lastCall[2]).toMatchObject({ timeout: 12000, maximumAge: 60000 });
+    window.frappe = { omniquery_settings: { gps_wait_seconds: 40, gps_reuse_seconds: 0 } };
+    useGPS().captureGPS();
+    delete window.frappe;
+    expect(ask.mock.lastCall[2]).toMatchObject({ timeout: 40000, maximumAge: 0 });
+  });
+
   it("reports Not captured before the surveyor asks for a location", () => {
     expect(useGPS().gpsReport.value).toEqual({ status: "Not captured" });
   });

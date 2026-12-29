@@ -1,5 +1,5 @@
-from frappe.model.document import Document
+from omniquery.team_member import TeamMember
 
 
-class OmniQueryProjectMember(Document):
+class OmniQueryProjectMember(TeamMember):
 	pass

@@ -48,6 +48,14 @@ class TestProjectAPI(unittest.TestCase):
 		project = get_project_details(self.project)["project"]
 		self.assertEqual((project["support_email"], project["helpline_phone"], project["sop_sections"]), ("", "", ""))
 
+	def test_a_project_without_a_helpline_shows_its_workspaces(self):
+		workspace = frappe.get_doc({"doctype": "OmniQuery Workspace", "workspace_name": WORKSPACE, "workspace_admin": "Administrator",
+			"support_email": "team@example.org", "helpline_phone": "+91 1800 000 222"}).insert(ignore_permissions=True).name
+		frappe.db.set_value("OmniQuery Project", self.project, {"workspace": workspace, "support_email": None})
+		self._submit_template()
+		for shown in (get_project_details(self.project)["project"], self._listed_template()):
+			self.assertEqual((shown["support_email"], shown["helpline_phone"]), ("team@example.org", "+91 1800 000 111"))
+
 	def test_sops_are_sanitized_even_when_saved_around_the_form(self):
 		# db_set skips the Text Editor sanitizing a form save does, and the PWA renders this as HTML
 		frappe.db.set_value("OmniQuery Project", self.project, "sop_sections", '<p>Hi</p><img src=x onerror="alert(1)"><script>alert(2)</script>')

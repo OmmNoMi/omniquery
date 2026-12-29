@@ -1,9 +1,11 @@
 import { ref, computed } from "vue";
+import { appSetting } from "../utils/appSettings";
 import { db, audioRecordingsFor, interviewOwner, recordingKey } from "../services/db";
 
 // One recorder for the whole app. `state` is the only source of truth; the header, the session and
 // the microphone alert all read from it (#37):
-// idle | requesting | recording | paused | denied | unsupported | no-device | error
+// idle | requesting | recording | paused | limit | denied | unsupported | no-device | error
+// limit: it stopped by itself at the length the survey allows
 const state = ref("idle");
 const isRecording = computed(() => state.value === "recording" || state.value === "paused");
 const isPaused = computed(() => state.value === "paused");
@@ -18,9 +20,35 @@ let session = 0;
 // Resolves the stopRecording() in progress. The browser stops a recorder asynchronously, so the
 // surveyor can leave in between: release() then settles it with null rather than leave it hanging.
 let finishStop = null;
+// The time left to record, counted only while recording: a pause does not use it up
+let limitTimer = null;
+let recordedMs = 0;
+let countingSince = 0;
+let saveAtLimit = null;
+let limitMinutes = () => 0;
+
+function countTowardsLimit() {
+  countingSince = Date.now();
+  const minutes = limitMinutes();
+  if (minutes > 0) limitTimer = setTimeout(stopAtLimit, Math.max(0, minutes * 60000 - recordedMs));
+}
+
+function stopCounting() {
+  clearTimeout(limitTimer);
+  limitTimer = null;
+  if (countingSince) recordedMs += Date.now() - countingSince;
+  countingSince = 0;
+}
+
+async function stopAtLimit() {
+  await saveAtLimit?.();
+  if (state.value === "idle") state.value = "limit";
+}
 
 function getSupportedMimeType() {
-  const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4", "audio/aac"];
+  const opus = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+  const aac = ["audio/mp4", "audio/aac"];
+  const candidates = appSetting("recording_format") === "mp4" ? [...aac, ...opus] : [...opus, ...aac];
   return candidates.find((t) => MediaRecorder.isTypeSupported?.(t)) || "audio/webm";
 }
 
@@ -34,7 +62,8 @@ function failureState(error) {
 function createRecorder(stream) {
   currentMimeType = getSupportedMimeType();
   // 48 kbps Opus is transparent for voice; older browsers reject the options, so fall back step by step
-  for (const options of [{ mimeType: currentMimeType, audioBitsPerSecond: 48000 }, { mimeType: currentMimeType }, undefined]) {
+  const audioBitsPerSecond = appSetting("recording_bits_per_second", 48000);
+  for (const options of [{ mimeType: currentMimeType, audioBitsPerSecond }, { mimeType: currentMimeType }, undefined]) {
     try {
       return new MediaRecorder(stream, options);
     } catch (e) {
@@ -48,6 +77,8 @@ function createRecorder(stream) {
 // are detached first, so its late stop event cannot fill audioBlob for whoever records next.
 function release() {
   session++;
+  stopCounting();
+  recordedMs = 0;
   const finish = finishStop;
   finishStop = null;
   finish?.(null);
@@ -113,12 +144,14 @@ export function useAudioRecorder() {
     };
     recorder.start(1000);
     state.value = "recording";
+    countTowardsLimit();
   }
 
   function pauseRecording() {
     if (mediaRecorder?.state === "recording") {
       mediaRecorder.pause();
       state.value = "paused";
+      stopCounting();
     }
   }
 
@@ -126,6 +159,7 @@ export function useAudioRecorder() {
     if (mediaRecorder?.state === "paused") {
       mediaRecorder.resume();
       state.value = "recording";
+      countTowardsLimit();
     }
   }
 
@@ -154,6 +188,12 @@ export function useAudioRecorder() {
       };
       recorder.stop();
     });
+  }
+
+  // `save` stops and keeps the recording when it reaches the length minutes() gives; 0 is no limit
+  function onRecordingLimit(save, minutes) {
+    limitMinutes = minutes;
+    saveAtLimit = save;
   }
 
   // Drops the recording in progress, if any, and clears a microphone error
@@ -201,6 +241,7 @@ export function useAudioRecorder() {
     toggleAudio,
     stopRecording,
     discardAudio,
+    onRecordingLimit,
     saveAudioForResponse,
     getAudioForResponse,
   };

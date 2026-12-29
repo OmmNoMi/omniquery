@@ -280,6 +280,24 @@ describe("a survey's own languages", () => {
     expect(currentLang.value).toBe("hi");
   });
 
+  it("starts a new device in the site's language, until one is chosen on it", async () => {
+    localStorage.clear();
+    window.frappe.omniquery_settings = { app_language: "en" };
+    try {
+      vi.resetModules();
+      expect((await load()).currentLang.value).toBe("en");
+      vi.resetModules();
+      localStorage.setItem("omniquery_lang", "hi");
+      expect((await load()).currentLang.value).toBe("hi");
+      vi.resetModules();
+      localStorage.clear();
+      window.frappe.omniquery_settings = { app_language: "xx" };
+      expect((await load()).currentLang.value).toBe("hi");
+    } finally {
+      delete window.frappe.omniquery_settings;
+    }
+  });
+
   it("offers the app in every language the page names", async () => {
     window.frappe.app_languages = [{ code: "en", label: "English" }, { code: "ta", label: "தமிழ்" }];
     window.frappe.messages.ta = { Next: "அடுத்து" };

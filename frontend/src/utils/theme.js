@@ -1,12 +1,13 @@
 import { computed } from "vue";
 import { createSharedComposable, useColorMode } from "@vueuse/core";
+import { appSetting } from "./appSettings";
 
 // The page's <head> applies the saved theme before first paint (frontend/index.html);
 // this applies it at runtime. test/guards/thin_shell_boot.test.js keeps the two in step.
 export const THEME_KEY = "omniquery_theme";
 // "auto" follows the device (prefers-color-scheme), as VueUse's useColorMode stores it
 export const THEMES = ["auto", "light", "dark"];
-// Someone who never picked a theme keeps the light look the app has always had (#39)
+// For someone who never picked a theme, on a site that names none in OmniQuery Settings (#39)
 export const DEFAULT_THEME = "light";
 // The browser bar and task switcher colour (<meta name="theme-color">): brand green, or the dark page
 export const THEME_COLORS = { light: "#15803d", dark: "#020617" };
@@ -26,14 +27,15 @@ export function applyTheme(theme) {
 // calls applyTheme whenever the resolved theme changes. Shared, so one media-query listener serves
 // the whole app; App.vue holds it for the app's lifetime.
 export const useTheme = createSharedComposable(() => {
+  const fallback = appSetting("theme", DEFAULT_THEME);
   const mode = useColorMode({
     storageKey: THEME_KEY,
-    initialValue: DEFAULT_THEME,
+    initialValue: fallback,
     onChanged: (resolved) => applyTheme(resolved),
   });
   // A stale or hand-edited saved value reads as the default
   const theme = computed({
-    get: () => (THEMES.includes(mode.store.value) ? mode.store.value : DEFAULT_THEME),
+    get: () => (THEMES.includes(mode.store.value) ? mode.store.value : fallback),
     set: (value) => {
       mode.store.value = value;
     },

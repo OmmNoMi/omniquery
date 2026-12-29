@@ -40,6 +40,22 @@ def _open(label: str, icon: str, slug: str, field: str) -> dict:
 	}
 
 
+def _team(role: str, *extra) -> dict:
+	"""The people in a workspace's or a project's form. Nobody is in a team twice and the order means nothing."""
+	return {
+		"view_name": "Team",
+		"icon": "users",
+		"description": "Everyone in the team, by name, with what they may do.",
+		"columns": [
+			(_("Name"), None, [("full_name", {})]),
+			(_("Login"), None, [("user", {"css_classes": MUTED})]),
+			(_("Role"), None, [(role, {"new_line": 1, "css_classes": "indicator-pill blue no-indicator-dot"}), *extra]),
+		],
+		# No pages: a person is found by scrolling or searching the page, not by turning through sixes
+		"options": {"density_hint": "Compact", "allow_reorder": 0, "allow_duplicate": 0, "show_pagination": 0},
+	}
+
+
 TOTALS = _computed("totals", _("Totals"))
 TO_REVIEW = _computed("to_review", _("To review"))
 # A client may open neither the project nor the interviewer, so a link field would show them its ID
@@ -131,6 +147,11 @@ LAYOUTS = {
 	},
 }
 
+LAYOUTS["OmniQuery Workspace Member"] = _team("workspace_role")
+LAYOUTS["OmniQuery Project Member"] = _team(
+	"project_role", ("daily_target", {"new_line": 0, "show_label": 1, "css_classes": MUTED})
+)
+
 
 def field_rows(columns) -> list[dict]:
 	rows = []
@@ -163,7 +184,8 @@ def sync_card_layouts():
 			"density_hint": "Comfortable",
 			"show_index": 0,
 			"primary_field": headline["fieldname"],
-			"primary_css_classes": headline["css_classes"],
+			"primary_css_classes": headline.get("css_classes"),
 			"secondary_fields": rows,
+			**layout.get("options", {}),
 		})
 		doc.save(ignore_permissions=True)

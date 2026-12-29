@@ -1,7 +1,8 @@
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from omniquery.api.sync import AUDIT_THRESHOLD_DEFAULTS, audit_thresholds, batch_push, gps_reason, speedrun_reason
+from omniquery.api.sync import batch_push, gps_reason, speedrun_reason
+from omniquery.site_settings import site_settings
 from omniquery.omniquery.doctype.omniquery_response.omniquery_response import QUALITY_SIGNAL_FIELDS
 from omniquery.patches.v1_0 import dedupe_surveyor_users, remove_machine_supervisor_audits
 from omniquery.services.idempotency import new_key
@@ -12,6 +13,11 @@ from omniquery.tests.utils import delete_test_docs, sync_records_of
 PREFIX = f"TEST-AUDIT-{frappe.generate_hash(length=6)}"
 AUDIT = "OmniQuery Supervisor Audit"
 SETTINGS = "OmniQuery Settings"
+AUDIT_THRESHOLD_DEFAULTS = {
+	"speed_threshold_sec_per_question": 3,
+	"min_questions_for_speed_check": 5,
+	"gps_distance_threshold_m": 5000.0,
+}
 
 
 def make_user(suffix, role):
@@ -107,11 +113,22 @@ class TestSupervisorAuditIntegrity(FrappeTestCase):
 
 	def test_zero_thresholds_are_honoured_and_unsaved_ones_default(self):
 		self.with_settings({**AUDIT_THRESHOLD_DEFAULTS, "speed_threshold_sec_per_question": 0, "gps_distance_threshold_m": 0})
-		thresholds = audit_thresholds()
+		thresholds = site_settings()
 		self.assertIsNone(speedrun_reason(6, 1, thresholds), "a 0s-per-question limit flags nothing")
 		self.assertIn("GPS variance high", gps_reason(1, thresholds), "a 0m limit flags any distance")
 		frappe.db.delete("Singles", {"doctype": SETTINGS, "field": ["in", list(AUDIT_THRESHOLD_DEFAULTS)]})
-		self.assertEqual(audit_thresholds(), AUDIT_THRESHOLD_DEFAULTS)
+		thresholds = site_settings()
+		self.assertEqual({field: thresholds[field] for field in AUDIT_THRESHOLD_DEFAULTS}, AUDIT_THRESHOLD_DEFAULTS)
+
+	def test_each_check_can_be_turned_off(self):
+		self.with_settings({**AUDIT_THRESHOLD_DEFAULTS, "check_speed": 0, "check_distance": 1})
+		settings = site_settings()
+		self.assertIsNone(speedrun_reason(6, 1, settings))
+		self.assertIn("GPS variance high", gps_reason(6000, settings))
+		self.with_settings({"check_speed": 1, "check_distance": 0})
+		settings = site_settings()
+		self.assertTrue(speedrun_reason(6, 1, settings))
+		self.assertIsNone(gps_reason(6000, settings))
 
 	# an audit is signed by the person who records it
 

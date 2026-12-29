@@ -16,6 +16,7 @@ import { staleDependentAnswers } from "../utils/cascadingOptions";
 import { layoutQuestions } from "../utils/questionLayout";
 import { focusInPlace, useRevealInPage } from "./useRevealInPage";
 import { bootRoute, catalogRoute, projectRoute, surveyRoute } from "../router";
+import { appSetting } from "../utils/appSettings";
 
 const LOGIN_URL = "/login?redirect-to=/omniquery";
 
@@ -73,7 +74,7 @@ export function useSurveyApp() {
   const { textSize, cycleTextSize, setTextSize } = useTextScale();
   const { isOnline, pendingWALCount, quarantinedWALCount, needsLogin, queueWAL, syncWAL, forceSyncAll, syncPendingAudio, getWalQueueItems, retryQuarantinedEntry } = useWAL();
   const { gpsStatus, gpsReport, captureGPS, resetGPS } = useGPS();
-  const { state: audioState, isRecording, isPaused: isAudioPaused, toggleAudio, stopRecording, discardAudio, saveAudioForResponse } = useAudioRecorder();
+  const { state: audioState, isRecording, isPaused: isAudioPaused, toggleAudio, stopRecording, discardAudio, onRecordingLimit, saveAudioForResponse } = useAudioRecorder();
 
   const {
     activeTemplate,
@@ -901,19 +902,29 @@ export function useSurveyApp() {
 
   // The microphone records for the draft being filled, and only while one is: not on the project
   // page or the success screen (#37)
-  const canRecord = computed(() => Boolean(activeTemplate.value) && !hasNoQuestions.value && !isSubmitted.value);
+  // OmniQuery Settings can turn recording off for the site and the survey's workspace for its own
+  // surveys. The shorter of their two limits counts, and 0 is no limit
+  const recordingAllowed = computed(() => Boolean(appSetting("allow_recording", 1) && (activeTemplate.value?.recording?.allowed ?? 1)));
+  const recordingMinutes = () => {
+    const limits = [appSetting("recording_minutes", 0), activeTemplate.value?.recording?.minutes].filter((minutes) => minutes > 0);
+    return limits.length ? Math.min(...limits) : 0;
+  };
+  const canRecord = computed(() => recordingAllowed.value && Boolean(activeTemplate.value) && !hasNoQuestions.value && !isSubmitted.value);
   const recordingDraftId = computed(() => (canRecord.value ? currentDraftId.value || "" : ""));
 
   // Leaving the draft by any route (Home, Back, another survey, a resumed draft, submitting) releases
   // the microphone, and what was recorded stays with the draft it was recorded for. Submitting has
   // already saved its recording by then, so stopRecording() finds nothing to keep.
-  watch(recordingDraftId, async (_, leftDraftId) => {
+  async function keepRecordingFor(draftId) {
     const blob = await stopRecording();
-    if (blob && leftDraftId) await saveAudioForResponse(leftDraftId, blob);
-  });
+    if (blob && draftId) await saveAudioForResponse(draftId, blob);
+  }
+  watch(recordingDraftId, (_, leftDraftId) => keepRecordingFor(leftDraftId));
+  onRecordingLimit(() => keepRecordingFor(recordingDraftId.value), recordingMinutes);
 
   // What the microphone alert says for each failure; null when there is nothing to say
   const MICROPHONE_ALERTS = {
+    limit: () => ({ theme: "yellow", title: __("Recording stopped at {0} minutes", [recordingMinutes()]), description: __("What was recorded is saved. Tap the microphone to record the rest.") }),
     denied: () => ({ title: __("Microphone access is blocked"), description: __("Allow microphone access for this site in your browser settings, then tap the microphone again.") }),
     unsupported: () => ({ title: __("Recording is not available"), description: __("This browser cannot record audio. The survey still saves without a recording.") }),
     "no-device": () => ({ title: __("No microphone found"), description: __("Connect a microphone, then tap the microphone again.") }),

@@ -14,7 +14,25 @@
   "billing_plan",
   "description",
   "members_tab",
-  "members"
+  "members",
+  "settings_tab",
+  "recording_section",
+  "allow_recording",
+  "recording_column",
+  "max_audio_duration_mins",
+  "quality_section",
+  "own_quality_checks",
+  "speed_section",
+  "check_speed",
+  "speed_threshold_sec_per_question",
+  "min_questions_for_speed_check",
+  "quality_column",
+  "check_distance",
+  "gps_distance_threshold_m",
+  "help_section",
+  "support_email",
+  "help_column",
+  "helpline_phone"
  ],
  "fields": [
   {
@@ -66,18 +84,134 @@
   {
    "fieldname": "members_tab",
    "fieldtype": "Tab Break",
-   "label": "Workspace Members"
+   "label": "Team"
   },
   {
    "fieldname": "members",
    "fieldtype": "Table",
-   "label": "Team Members",
+   "label": "Members",
    "options": "OmniQuery Workspace Member"
+  },
+  {
+   "fieldname": "settings_tab",
+   "fieldtype": "Tab Break",
+   "label": "Settings"
+  },
+  {
+   "fieldname": "recording_section",
+   "fieldtype": "Section Break",
+   "hide_border": 1,
+   "label": "Interview Recording"
+  },
+  {
+   "default": "1",
+   "description": "Shows the microphone button in this workspace's surveys. Recordings already made on a device are still sent.",
+   "fieldname": "allow_recording",
+   "fieldtype": "Check",
+   "label": "Allow Recording"
+  },
+  {
+   "fieldname": "recording_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "depends_on": "allow_recording",
+   "description": "0 uses the platform's limit. A longer time than the platform's has no effect.",
+   "fieldname": "max_audio_duration_mins",
+   "fieldtype": "Int",
+   "label": "Stop Recording After (Minutes)",
+   "non_negative": 1
+  },
+  {
+   "description": "An interview that fails a check is marked Audit Flagged, for a manager to look at.",
+   "fieldname": "quality_section",
+   "fieldtype": "Section Break",
+   "hide_border": 1,
+   "label": "Quality Checks"
+  },
+  {
+   "default": "0",
+   "description": "When this is off, the platform's limits are used.",
+   "fieldname": "own_quality_checks",
+   "fieldtype": "Check",
+   "label": "Use Our Own Limits"
+  },
+  {
+   "depends_on": "own_quality_checks",
+   "fieldname": "speed_section",
+   "fieldtype": "Section Break",
+   "hide_border": 1
+  },
+  {
+   "fieldname": "check_speed",
+   "fieldtype": "Check",
+   "label": "Flag Fast Interviews",
+   "default": "1",
+   "depends_on": "eval:doc.own_quality_checks"
+  },
+  {
+   "fieldname": "speed_threshold_sec_per_question",
+   "fieldtype": "Int",
+   "label": "Least Time per Question (Seconds)",
+   "default": "3",
+   "non_negative": 1,
+   "description": "With 3 seconds, an interview of 20 questions done in under a minute is flagged.",
+   "depends_on": "eval:doc.own_quality_checks && doc.check_speed"
+  },
+  {
+   "fieldname": "min_questions_for_speed_check",
+   "fieldtype": "Int",
+   "label": "Only for Interviews with at Least (Questions)",
+   "default": "5",
+   "non_negative": 1,
+   "depends_on": "eval:doc.own_quality_checks && doc.check_speed"
+  },
+  {
+   "fieldname": "quality_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "check_distance",
+   "fieldtype": "Check",
+   "label": "Flag Distant Interviews",
+   "default": "1",
+   "description": "Compares where the interview took place with the location saved for the respondent. An interview with either one missing is not checked.",
+   "depends_on": "eval:doc.own_quality_checks"
+  },
+  {
+   "fieldname": "gps_distance_threshold_m",
+   "fieldtype": "Int",
+   "label": "Furthest Allowed Distance (Meters)",
+   "default": "5000",
+   "non_negative": 1,
+   "depends_on": "eval:doc.own_quality_checks && doc.check_distance"
+  },
+  {
+   "description": "Shown at the top of a project's page in the field app when the project has none of its own.",
+   "fieldname": "help_section",
+   "fieldtype": "Section Break",
+   "label": "Help for Interviewers"
+  },
+  {
+   "fieldname": "support_email",
+   "fieldtype": "Data",
+   "label": "Support Email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "help_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "helpline_phone",
+   "fieldtype": "Phone",
+   "label": "Helpline Phone"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-28 12:00:00.000000",
+ "modified": "2026-12-29 11:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Workspace",

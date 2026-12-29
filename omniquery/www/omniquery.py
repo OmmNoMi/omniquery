@@ -3,6 +3,8 @@ from pathlib import Path
 import frappe
 from frappe.translate import get_translations_from_apps
 
+from omniquery.site_settings import field_app_settings, site_settings
+
 
 def app_languages():
 	"""English and every language with a file in omniquery/locale, as the settings dialog offers them."""
@@ -73,9 +75,8 @@ def get_context(context):
 		if language["code"] not in ("en", user_lang)
 	}
 
-	# get_singles_dict, not get_single_value, which throws on a site that has not migrated the field yet
-	settings = frappe.db.get_singles_dict("OmniQuery Settings", cast=True)
-	ctx.scroll_changes_numbers = bool(settings.get("scroll_changes_numbers"))
+	ctx.scroll_changes_numbers = bool(site_settings().scroll_changes_numbers)
+	ctx.app_settings = field_app_settings()
 
 	ctx.current_user = frappe.session.user
 	ctx.user_roles = frappe.get_roles(ctx.current_user)

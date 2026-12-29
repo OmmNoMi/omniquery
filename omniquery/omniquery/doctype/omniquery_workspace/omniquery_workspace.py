@@ -3,6 +3,7 @@ from frappe.model.document import Document
 from frappe.utils import now_datetime
 
 from omniquery.permissions import sync_changed_members, sync_members
+from omniquery.site_settings import RECORDING_MINUTES, quality_limits, site_settings, validate_ranges
 
 
 class OmniQueryWorkspace(Document):
@@ -17,10 +18,29 @@ class OmniQueryWorkspace(Document):
 			return
 		self.name = frappe.model.naming.make_autoname("OQW-.###")
 
+	def before_import(self):
+		# migrate deletes a workspace the app ships and creates it again; the site's own copy, with its
+		# members and settings, wins over the file
+		if frappe.db.exists(self.doctype, self.name):
+			self.update(frappe.get_doc(self.doctype, self.name).as_dict())
+
+	def onload(self):
+		# the form says what the platform allows and starts the workspace's own limits from the platform's
+		platform = site_settings()
+		self.set_onload(
+			"platform",
+			{
+				"allow_recording": platform.enable_continuous_audio,
+				"recording_minutes": platform.max_audio_duration_mins,
+				"quality_limits": quality_limits(),
+			},
+		)
+
 	def validate(self):
 		# every link to a workspace shows its title, and the OQW- id when it has none
 		self.workspace_title = self.workspace_title or self.workspace_name
 		self._ensure_admin_in_members()
+		validate_ranges(self, {"max_audio_duration_mins": RECORDING_MINUTES})
 
 	def on_update(self):
 		sync_changed_members(self, "workspace_role")
