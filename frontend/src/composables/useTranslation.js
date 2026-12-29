@@ -1,4 +1,5 @@
 import { ref, computed, watch } from "vue";
+import { appSetting } from "../utils/appSettings";
 
 // The app and the survey each have a language of their own, and changing one never changes the other.
 // The app's is its buttons, menus and messages: __(). The survey's is what the template's author
@@ -19,7 +20,8 @@ const ENGLISH_AND_HINDI = [
 // names them (www/omniquery.py), so a new .po file is a new choice here with no code
 const appLanguages = (isBrowser && window.frappe?.app_languages) || ENGLISH_AND_HINDI;
 const savedAppLang = saved(APP_KEY);
-const currentLang = ref(appLanguages.some(({ code }) => code === savedAppLang) ? savedAppLang : "hi");
+// the one chosen on this device, else the site's (OmniQuery Settings)
+const currentLang = ref([savedAppLang, appSetting("app_language")].find((lang) => appLanguages.some(({ code }) => code === lang)) || "hi");
 
 // The survey language the surveyor chose. A device from before there were two starts with the one it
 // had, saved at once so that the two are apart from then on

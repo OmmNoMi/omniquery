@@ -5,123 +5,250 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "general_section",
-  "enable_offline_sync",
-  "enable_continuous_audio",
-  "cb_general",
-  "max_audio_duration_mins",
-  "audio_format",
-  "survey_form_section",
+  "field_app_tab",
+  "new_device_section",
+  "default_app_language",
+  "new_device_column",
+  "default_text_size",
+  "default_theme",
+  "answering_section",
   "scroll_changes_numbers",
-  "disaster_recovery_section",
-  "dr_retention_days",
-  "cb_dr",
-  "auto_backup_on_submission",
-  "audit_thresholds_section",
+  "location_section",
+  "gps_wait_seconds",
+  "location_column",
+  "gps_reuse_seconds",
+  "recording_tab",
+  "recording_section",
+  "enable_continuous_audio",
+  "recording_column",
+  "max_audio_duration_mins",
+  "audio_quality",
+  "audio_format",
+  "quality_tab",
+  "quality_section",
+  "check_speed",
   "speed_threshold_sec_per_question",
   "min_questions_for_speed_check",
-  "cb_audit",
-  "gps_distance_threshold_m"
+  "quality_column",
+  "check_distance",
+  "gps_distance_threshold_m",
+  "data_tab",
+  "safety_copy_section",
+  "auto_backup_on_submission",
+  "safety_copy_column",
+  "dr_retention_days"
  ],
  "fields": [
   {
-   "fieldname": "general_section",
+   "fieldname": "field_app_tab",
+   "fieldtype": "Tab Break",
+   "label": "Field App"
+  },
+  {
+   "fieldname": "new_device_section",
    "fieldtype": "Section Break",
-   "label": "General Settings"
+   "label": "On a New Device",
+   "description": "What someone sees the first time they open the app. They can change each of these in the app's own settings."
   },
   {
-   "default": "1",
-   "fieldname": "enable_offline_sync",
-   "fieldtype": "Check",
-   "label": "Enable Offline PWA Sync"
+   "fieldname": "default_app_language",
+   "fieldtype": "Link",
+   "label": "App Language",
+   "options": "Language",
+   "default": "hi",
+   "description": "The language of buttons and messages. Each survey has its own language."
   },
   {
-   "default": "1",
-   "fieldname": "enable_continuous_audio",
-   "fieldtype": "Check",
-   "label": "Enable Continuous Forensic Audio Recording"
-  },
-  {
-   "fieldname": "cb_general",
+   "fieldname": "new_device_column",
    "fieldtype": "Column Break"
   },
   {
-   "default": "60",
-   "fieldname": "max_audio_duration_mins",
-   "fieldtype": "Int",
-   "label": "Max Continuous Audio Duration (Minutes)"
-  },
-  {
-   "default": "Opus (WebM)",
-   "fieldname": "audio_format",
+   "fieldname": "default_text_size",
    "fieldtype": "Select",
-   "label": "Default Audio Format",
-   "options": "Opus (WebM)\nAAC (MP4)"
+   "label": "Text Size",
+   "options": "Normal\nLarge\nExtra Large",
+   "default": "Normal"
   },
   {
-   "fieldname": "survey_form_section",
+   "fieldname": "default_theme",
+   "fieldtype": "Select",
+   "label": "Theme",
+   "options": "Light\nDark\nSame as the Device",
+   "default": "Light"
+  },
+  {
+   "fieldname": "answering_section",
    "fieldtype": "Section Break",
-   "label": "Survey Form"
+   "label": "Number Questions"
   },
   {
-   "default": "0",
-   "description": "Off: scrolling over a number box scrolls the page and the number stays as it is. On: the box shows the browser's small up and down arrows, and scrolling over it while it is selected can change the number.",
    "fieldname": "scroll_changes_numbers",
    "fieldtype": "Check",
-   "label": "Scrolling Changes Numbers"
+   "label": "Scrolling Changes Numbers",
+   "default": "0",
+   "description": "Off: scrolling over a number box scrolls the page and the number stays as it is. On: the box shows the browser's small up and down arrows, and scrolling over a selected box changes its number."
   },
   {
-   "fieldname": "disaster_recovery_section",
+   "fieldname": "location_section",
    "fieldtype": "Section Break",
-   "label": "Disaster Recovery & Forensic Retention"
+   "label": "Location"
   },
   {
-   "default": "90",
-   "fieldname": "dr_retention_days",
+   "fieldname": "gps_wait_seconds",
    "fieldtype": "Int",
-   "label": "Forensic Payload Retention (Days)"
+   "label": "Wait for a Location (Seconds)",
+   "default": "12",
+   "non_negative": 1,
+   "description": "From 5 to 120. Then the app says no location was found, and the interview goes on without one. Allow longer where the signal is weak."
   },
   {
-   "fieldname": "cb_dr",
+   "fieldname": "location_column",
    "fieldtype": "Column Break"
   },
   {
-   "default": "1",
-   "fieldname": "auto_backup_on_submission",
-   "fieldtype": "Check",
-   "label": "Auto-archive Forensic Evidence on Final Submission"
+   "fieldname": "gps_reuse_seconds",
+   "fieldtype": "Int",
+   "label": "Reuse a Recent Location (Seconds)",
+   "default": "60",
+   "non_negative": 1,
+   "description": "A location the phone found within this time is used again, which is quicker. 0 always looks for a new one."
   },
   {
-   "fieldname": "audit_thresholds_section",
+   "fieldname": "recording_tab",
+   "fieldtype": "Tab Break",
+   "label": "Recording"
+  },
+  {
+   "fieldname": "recording_section",
    "fieldtype": "Section Break",
-   "label": "Automated Outlier Telemetry Thresholds"
+   "label": "Interview Recording"
   },
   {
-   "default": "3",
+   "fieldname": "enable_continuous_audio",
+   "fieldtype": "Check",
+   "label": "Allow Recording",
+   "default": "1",
+   "description": "Shows the microphone button during an interview. When this is off, no workspace can record. Recordings already made on a device are still sent."
+  },
+  {
+   "fieldname": "recording_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "max_audio_duration_mins",
+   "fieldtype": "Int",
+   "label": "Stop Recording After (Minutes)",
+   "default": "60",
+   "non_negative": 1,
+   "description": "The recording so far is kept, and the interviewer is told it stopped and can start another. A workspace can set a shorter time. 0 means no limit.",
+   "depends_on": "enable_continuous_audio"
+  },
+  {
+   "fieldname": "audio_quality",
+   "fieldtype": "Select",
+   "label": "Sound Quality",
+   "options": "Small Files\nStandard\nHigh",
+   "default": "Standard",
+   "description": "An hour takes about 11 MB for small files, 22 MB for standard and 43 MB for high.",
+   "depends_on": "enable_continuous_audio"
+  },
+  {
+   "fieldname": "audio_format",
+   "fieldtype": "Select",
+   "label": "File Format",
+   "options": "Opus (WebM)\nAAC (MP4)",
+   "default": "Opus (WebM)",
+   "description": "Used where the device's browser can record it. Otherwise the browser's own format is used.",
+   "depends_on": "enable_continuous_audio"
+  },
+  {
+   "fieldname": "quality_tab",
+   "fieldtype": "Tab Break",
+   "label": "Quality Checks"
+  },
+  {
+   "description": "An interview that fails a check is marked Audit Flagged, for a manager to look at. A workspace can use its own limits.",
+   "fieldname": "quality_section",
+   "fieldtype": "Section Break",
+   "label": "Interviews to Look At"
+  },
+  {
+   "fieldname": "check_speed",
+   "fieldtype": "Check",
+   "label": "Flag Fast Interviews",
+   "default": "1"
+  },
+  {
    "fieldname": "speed_threshold_sec_per_question",
    "fieldtype": "Int",
-   "label": "Speedrun Threshold (Seconds per Question)"
+   "label": "Least Time per Question (Seconds)",
+   "default": "3",
+   "non_negative": 1,
+   "description": "With 3 seconds, an interview of 20 questions done in under a minute is flagged.",
+   "depends_on": "check_speed"
   },
   {
-   "default": "5",
    "fieldname": "min_questions_for_speed_check",
    "fieldtype": "Int",
-   "label": "Minimum Questions for Speedrun Check"
+   "label": "Only for Interviews with at Least (Questions)",
+   "default": "5",
+   "non_negative": 1,
+   "depends_on": "check_speed"
   },
   {
-   "fieldname": "cb_audit",
+   "fieldname": "quality_column",
    "fieldtype": "Column Break"
   },
   {
-   "default": "5000",
+   "fieldname": "check_distance",
+   "fieldtype": "Check",
+   "label": "Flag Distant Interviews",
+   "default": "1",
+   "description": "Compares where the interview took place with the location saved for the respondent. An interview with either one missing is not checked."
+  },
+  {
    "fieldname": "gps_distance_threshold_m",
-   "fieldtype": "Float",
-   "label": "GPS Variance Threshold (Meters)"
+   "fieldtype": "Int",
+   "label": "Furthest Allowed Distance (Meters)",
+   "default": "5000",
+   "non_negative": 1,
+   "depends_on": "check_distance"
+  },
+  {
+   "fieldname": "data_tab",
+   "fieldtype": "Tab Break",
+   "label": "Data Safety"
+  },
+  {
+   "fieldname": "safety_copy_section",
+   "fieldtype": "Section Break",
+   "label": "Safety Copies",
+   "description": "Each interview is also written to a private file on the server as it arrives, so it can be recovered if saving it fails. These files hold people's answers."
+  },
+  {
+   "fieldname": "auto_backup_on_submission",
+   "fieldtype": "Check",
+   "label": "Keep Safety Copies",
+   "default": "1",
+   "description": "When you turn this off, copies already kept stay until they reach the age set here."
+  },
+  {
+   "fieldname": "safety_copy_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "dr_retention_days",
+   "fieldtype": "Int",
+   "label": "Delete Copies After (Days)",
+   "default": "90",
+   "non_negative": 1,
+   "description": "0 keeps them until the files are full (500 MB), and then the oldest go first. The saved interviews themselves are never deleted."
   }
  ],
+ "hide_toolbar": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-27 12:00:00.000000",
+ "modified": "2026-12-29 13:30:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Settings",

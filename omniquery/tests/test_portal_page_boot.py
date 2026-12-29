@@ -3,6 +3,7 @@ import unittest
 
 import frappe
 
+from omniquery.site_settings import field_app_settings
 from omniquery.www.omniquery import get_context
 
 # A user can set their own name, so it must not be able to end the page's boot script (#51).
@@ -51,6 +52,10 @@ class TestPortalPageBoot(unittest.TestCase):
 		self.assertEqual(booted, frappe.utils.get_fullname(self.user))
 		self.assertIn("</script><script>", booted)
 		self.assertNotIn("</script><script>alert", html)
+
+	def test_the_page_carries_the_field_app_settings(self):
+		html, _booted = self.render_as(self.user)
+		self.assertEqual(booted(html, "window.frappe.omniquery_settings"), field_app_settings())
 
 	def test_guest_boots_no_name(self):
 		_html, booted = self.render_as("Guest")

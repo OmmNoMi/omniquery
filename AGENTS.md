@@ -247,6 +247,22 @@ after OmniDesk is installed. Without OmniDesk nothing runs and Frappe's lists st
   with a z-index paints above them unless it sits in an isolated layer: App.vue's root div is
   `isolate`. Keep it on that div, not `#app`; the toast viewport lives in `#app` beside it and
   must stay above dialogs.
+- **OmniQuery Settings** has one home for each default: the doctype JSON. Python reads settings through
+  `site_settings()` in `omniquery/site_settings.py`, which honours a saved 0. The field app gets its part from
+  `field_app_settings()` in the page, saved with it for offline use, and reads it with `appSetting(name, fallback)`
+  when it needs it, not at import. A new setting must do something (`test_site_settings.py` fails one nothing reads),
+  and if it can delete or cut anything, a patch keeps sites in use as they were.
+- **A workspace's own settings** sit on its Settings tab. The platform is a ceiling for recording: it must allow
+  recording too, and the shorter limit counts. Quality limits come from `quality_limits(workspace)`, never from
+  `site_settings()`, and use the workspace's own only while "Use Our Own Limits" is on. Recording rules reach the
+  field app inside the survey (`schema.recording`), because one device can serve several workspaces and works
+  offline. What belongs to the device (language, text size, location) or the server (file format, safety copies)
+  stays with the platform. `test_workspace_settings.py` fails a setting nothing reads.
+- **A virtual field that also has `fetch_from`** needs a property setter on its class: Frappe assigns the fetched
+  value and fails without one. `TeamMember` in `team_member.py` has one that does nothing. `as_dict()` leaves a
+  child row's virtual fields out when the row has no `parenttype`, so give it one in a test.
+- A Single shows a field that was never saved as empty or off, and saving the form then stores that. So
+  `save_missing_settings()` runs after every migrate and stores the defaults of new fields.
 - The app's language and the survey's are two settings, and changing one never changes the other.
   `currentLang` / `setLanguage` / `__()` are the app: buttons, menus, messages. `surveyLang` /
   `setSurveyLanguage` / `surveyText()` are the survey: questions, choices, help text. Opening a
@@ -520,7 +536,10 @@ after OmniDesk is installed. Without OmniDesk nothing runs and Frappe's lists st
   (`<strong>micro</strong>-enterprises` gives "micro -enterprises"), so compare its output with
   whitespace collapsed, and keep the field free of mid-word formatting.
 - Fixture sync force-imports, so a record listed in `hooks.fixtures` comes back on every migrate,
-  even after a site deletes it. Never ship a client's own records as fixtures (#139).
+  even after a site deletes it. Never ship a client's own records as fixtures (#139). The import deletes the
+  record and creates it again from the file, so a site's own changes and child rows go too, and it skips field
+  defaults, so a new Check that defaults to 1 arrives as 0. `OmniQueryWorkspace.before_import` keeps the site's
+  copy of a workspace; a shipped project or survey still loses its changes.
 - Test sync against frappe-ui's `call()`, mocked with
   `vi.mock("frappe-ui", async (importOriginal) => ({ ...(await importOriginal()), call: vi.fn() }))`,
   and `createWAL()` called outside a component, which starts no listeners or interval.

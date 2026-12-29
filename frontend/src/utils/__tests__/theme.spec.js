@@ -47,6 +47,19 @@ describe("theme (#39, #45)", () => {
     expect(themeColor()).toBe(THEME_COLORS.light);
   });
 
+  it("starts a device that never picked a theme on the site's, and keeps one it picked", async () => {
+    stubDevice(false);
+    window.frappe = { omniquery_settings: { theme: "dark" } };
+    try {
+      expect(mountTheme().theme.value).toBe("dark");
+      scope.stop();
+      localStorage.setItem("omniquery_theme", "light");
+      expect(mountTheme().theme.value).toBe("light");
+    } finally {
+      delete window.frappe;
+    }
+  });
+
   it("keeps light for someone who never picked a theme, even on a dark device", async () => {
     stubDevice(true);
     const { theme } = mountTheme();

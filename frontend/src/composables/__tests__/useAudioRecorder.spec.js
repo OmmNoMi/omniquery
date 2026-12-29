@@ -174,4 +174,60 @@ describe("useAudioRecorder", () => {
       [`${uid}~2`, uid, `interview_${uid}_part2.webm`],
     ]);
   });
+
+  describe("OmniQuery Settings", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      delete window.frappe;
+    });
+    const settings = (values) => (window.frappe = { omniquery_settings: values });
+
+    it("records in the format and quality the site chose, or the other format where it can't", async () => {
+      settings({ recording_format: "mp4", recording_bits_per_second: 24000 });
+      const made = [];
+      window.MediaRecorder = class extends window.MediaRecorder {
+        constructor(stream, options) {
+          super(stream, options);
+          made.push(options);
+        }
+      };
+      await useAudioRecorder().startRecording();
+      expect(made.at(-1)).toEqual({ mimeType: "audio/mp4", audioBitsPerSecond: 24000 });
+      useAudioRecorder().discardAudio();
+      window.MediaRecorder.isTypeSupported = (type) => type.includes("webm");
+      await useAudioRecorder().startRecording();
+      expect(made.at(-1).mimeType).toContain("webm");
+    });
+
+    it("keeps the recording and says so at the limit, not counting time paused", async () => {
+      vi.useFakeTimers();
+      const { state, startRecording, pauseRecording, resumeRecording, stopRecording, onRecordingLimit } = useAudioRecorder();
+      const saved = [];
+      onRecordingLimit(async () => saved.push(await stopRecording()), () => 2);
+      await startRecording();
+      await vi.advanceTimersByTimeAsync(60000);
+      pauseRecording();
+      await vi.advanceTimersByTimeAsync(600000);
+      resumeRecording();
+      await vi.advanceTimersByTimeAsync(59000);
+      expect(state.value).toBe("recording");
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(state.value).toBe("limit");
+      expect(saved[0].size).toBeGreaterThan(0);
+
+      // the next recording has the whole time again
+      await startRecording();
+      await vi.advanceTimersByTimeAsync(119000);
+      expect(state.value).toBe("recording");
+    });
+
+    it("has no limit at 0", async () => {
+      vi.useFakeTimers();
+      const { state, startRecording, onRecordingLimit } = useAudioRecorder();
+      onRecordingLimit(vi.fn(), () => 0);
+      await startRecording();
+      await vi.advanceTimersByTimeAsync(24 * 3600000);
+      expect(state.value).toBe("recording");
+    });
+  });
 });

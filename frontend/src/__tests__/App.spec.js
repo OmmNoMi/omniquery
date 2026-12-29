@@ -478,6 +478,54 @@ describe("the microphone records for the draft being filled (#37)", () => {
     await vi.waitFor(async () => expect(await db.audio_recordings.get(draftId)).toMatchObject({ response_name: draftId, status: "pending" }));
   });
 
+  it("offers no microphone on a site that turned recording off", async () => {
+    window.frappe.omniquery_settings = { allow_recording: 0 };
+    await openSurvey();
+    expect(micButton()).toBeNull();
+  });
+
+  it("saves the recording with its draft at the site's limit, and says how to go on", async () => {
+    window.frappe.omniquery_settings = { recording_minutes: 0.001 };
+    await openSurvey();
+    const draftId = wrapper.vm.s.currentDraftId;
+    micButton().click();
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Tap the microphone to record the rest."));
+    expect(microphone.track.stop).toHaveBeenCalled();
+    expect(await db.audio_recordings.get(draftId)).toBeTruthy();
+    expect(wrapper.vm.s.currentDraftId, "the interview goes on").toBe(draftId);
+  });
+
+  it("follows the open survey's workspace, which can only narrow what the site allows", async () => {
+    await openSurvey();
+    const { s } = wrapper.vm;
+    const survey = s.activeTemplate;
+    const offered = async (site, recording) => {
+      window.frappe.omniquery_settings = { allow_recording: site };
+      s.activeTemplate = { ...survey, recording };
+      await settle();
+      return Boolean(micButton());
+    };
+    expect(await offered(1, { allowed: 0, minutes: 0 }), "the workspace turned it off").toBe(false);
+    expect(await offered(1, { allowed: 1, minutes: 0 })).toBe(true);
+    expect(await offered(1, undefined), "a survey saved before workspaces had settings").toBe(true);
+    expect(await offered(0, { allowed: 1, minutes: 0 }), "the site turned it off").toBe(false);
+  });
+
+  it.each([
+    [0.001, 60],
+    [60, 0.001],
+    [0, 0.001],
+    [0.001, 0],
+  ])("stops at the shorter of the site's %s minutes and the workspace's %s", async (site, workspace) => {
+    window.frappe.omniquery_settings = { recording_minutes: site };
+    await openSurvey();
+    const { s } = wrapper.vm;
+    s.activeTemplate = { ...s.activeTemplate, recording: { allowed: 1, minutes: workspace } };
+    await settle();
+    micButton().click();
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Recording stopped at 0.001 minutes"));
+  });
+
   it("explains a blocked microphone in an alert the surveyor can dismiss by name", async () => {
     navigator.mediaDevices.getUserMedia.mockRejectedValue(micError("NotAllowedError"));
     await openSurvey();

@@ -44,7 +44,10 @@ add_to_apps_screen = [
 # page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
-# doctype_js = {"doctype" : "public/js/doctype.js"}
+doctype_js = {
+	"OmniQuery Workspace": "public/js/omniquery_team.js",
+	"OmniQuery Project": "public/js/omniquery_team.js",
+}
 doctype_list_js = {
 	"OmniQuery Workspace": "public/js/omniquery_lists.js",
 	"OmniQuery Project": "public/js/omniquery_lists.js",
@@ -95,12 +98,14 @@ after_install = "omniquery.install.after_install"
 after_migrate = "omniquery.install.after_migrate"
 after_app_install = "omniquery.card_layouts.after_app_install"
 
-# How each list opens where OmniDesk is installed; card_layouts.py makes the layouts
+# How each list, and each team in a form, opens where OmniDesk is installed; card_layouts.py makes the layouts
 omnidesk_card_view = {
 	"OmniQuery Workspace": {"default_layout": "Workspaces"},
 	"OmniQuery Project": {"default_layout": "Projects"},
 	"OmniQuery Template": {"default_layout": "Surveys"},
 	"OmniQuery Response": {"default_layout": "Answers"},
+	"OmniQuery Workspace Member": {"default_layout": "Team"},
+	"OmniQuery Project Member": {"default_layout": "Team"},
 }
 
 website_route_rules = [
@@ -194,23 +199,9 @@ fixtures = [
 # Scheduled Tasks
 # ---------------
 
-# scheduler_events = {
-# 	"all": [
-# 		"omniquery.tasks.all"
-# 	],
-# 	"daily": [
-# 		"omniquery.tasks.daily"
-# 	],
-# 	"hourly": [
-# 		"omniquery.tasks.hourly"
-# 	],
-# 	"weekly": [
-# 		"omniquery.tasks.weekly"
-# 	],
-# 	"monthly": [
-# 		"omniquery.tasks.monthly"
-# 	],
-# }
+scheduler_events = {
+	"daily_long": ["omniquery.api.sync.delete_old_payloads"],
+}
 
 # Testing
 # -------

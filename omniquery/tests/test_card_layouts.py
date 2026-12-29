@@ -21,15 +21,15 @@ class TestCardLayouts(FrappeTestCase):
 			meta = frappe.get_meta(doctype)
 			keys = {f["key"] for f in layout.get("formulas", [])}
 			shown = {row["fieldname"] for row in field_rows(layout["columns"]) if row.get("fieldname")}
-			read = {rule["fieldname"] for rule in layout["format_rules"]}
+			read = {rule["fieldname"] for rule in layout.get("format_rules", [])}
 			for fieldname in shown | read:
 				self.assertTrue(fieldname in keys or meta.has_field(fieldname), f"{doctype}: {fieldname}")
-			buttons = {f"action:{a['action_label']}" for a in layout["actions"]}
-			self.assertLessEqual({rule["target"] for rule in layout["format_rules"]}, shown | buttons, doctype)
+			buttons = {f"action:{a['action_label']}" for a in layout.get("actions", [])}
+			self.assertLessEqual({rule["target"] for rule in layout.get("format_rules", [])}, shown | buttons, doctype)
 
 	def test_a_button_is_hidden_by_a_rule_not_by_a_field_omnidesk_ignores(self):
 		for doctype, layout in LAYOUTS.items():
-			for action in layout["actions"]:
+			for action in layout.get("actions", []):
 				ignored = {"hidden_condition", "disabled_condition", "disabled_message", "roles"} & set(action)
 				self.assertFalse(ignored, f"{doctype}: {action['action_label']}")
 
@@ -42,7 +42,7 @@ class TestCardLayouts(FrappeTestCase):
 	def test_every_card_link_filters_on_a_real_field(self):
 		slugs = {frappe.scrub(d).replace("_", "-"): d for d in LAYOUTS}
 		for doctype, layout in LAYOUTS.items():
-			for action in layout["actions"]:
+			for action in layout.get("actions", []):
 				if action["action_type"] != "URL Route":
 					continue
 				slug, field = re.fullmatch(r"/desk/([\w-]+)\?(\w+)=\{name\}", action["action_payload"]).groups()
@@ -51,6 +51,19 @@ class TestCardLayouts(FrappeTestCase):
 	def test_every_layout_is_the_way_its_list_opens(self):
 		hooks = frappe.get_hooks("omnidesk_card_view", app_name="omniquery")
 		self.assertEqual({d: v["default_layout"] for d, v in _flat(hooks).items()}, {d: v["view_name"] for d, v in LAYOUTS.items()})
+
+	def test_a_person_in_a_team_has_a_name_and_a_role(self):
+		"""Every form table of people, so a new one cannot come as a grid of login addresses."""
+		tables = frappe.get_all("DocField", {"options": "User", "fieldname": "user", "parent": ["like", "OmniQuery %"]}, pluck="parent")
+		teams = [t for t in tables if frappe.get_meta(t).istable]
+		self.assertGreaterEqual(len(teams), 2)
+		for doctype in teams:
+			row = frappe.get_doc({"doctype": doctype, "user": "Administrator", "parenttype": doctype.removesuffix(" Member")})
+			self.assertEqual(row.as_dict().full_name, frappe.utils.get_fullname("Administrator"), doctype)
+			self.assertFalse(frappe.get_doc({"doctype": doctype}).full_name)
+			rows = field_rows(LAYOUTS[doctype]["columns"])
+			self.assertEqual(rows[1]["fieldname"], "full_name", doctype)
+			self.assertTrue(any((r.get("fieldname") or "").endswith("_role") for r in rows), doctype)
 
 	def test_a_site_without_omnidesk_is_left_alone(self):
 		with patch("frappe.get_installed_apps", return_value=["frappe", "omniquery"]), patch("frappe.new_doc") as new_doc:

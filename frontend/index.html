@@ -14,14 +14,15 @@
     window.frappe.initial_survey_id = {{ initial_survey_id | tojson }}; // from the URL, so |tojson and never hand-quoted (shell_script_escaping.test.js)
     window.frappe.initial_project_id = {{ initial_project_id | tojson }};
     window.__messages = {{ translations | tojson }}; // in the account's language; frappe.messages has the app's others
+    window.frappe.omniquery_settings = {{ app_settings | tojson }}; // OmniQuery Settings, read by src/utils/appSettings.js
     window.frappe.app_languages = {{ app_languages | tojson }};
     window.frappe.messages = {{ app_messages | tojson }};
     try { // before first paint, so dark mode never flashes light; src/utils/theme.js does the same at runtime
-      var root = document.documentElement, saved = localStorage.getItem("omniquery_theme");
+      var root = document.documentElement, start = (window.frappe && window.frappe.omniquery_settings) || {}, saved = localStorage.getItem("omniquery_theme") || start.theme;
       // "auto" (System) follows the device; anything unknown is light
       var dark = saved === "dark" || (saved === "auto" && !!window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
       root.classList.toggle("dark", dark); root.dataset.theme = dark ? "dark" : "light";
-      root.classList.add("text-scale-" + (localStorage.getItem("omniquery_text_size") || "md"));
+      root.classList.add("text-scale-" + (localStorage.getItem("omniquery_text_size") || start.text_size || "md"));
       document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#020617" : "#15803d");
     } catch (e) {}
   </script>

@@ -14,3 +14,4 @@ omniquery.patches.v1_0.backfill_gps_status
 omniquery.patches.v1_0.report_unchecked_comparison_rules # again on 2026-12-27, for date rules
 omniquery.patches.v1_0.scope_access_by_workspace
 omniquery.patches.v1_0.fill_workspace_titles
+omniquery.patches.v1_0.settings_that_work

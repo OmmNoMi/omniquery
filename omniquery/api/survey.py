@@ -10,7 +10,13 @@ from frappe.query_builder import functions as fn
 from frappe.utils import cstr
 from frappe.utils.html_utils import sanitize_html
 
-from omniquery.permissions import can_view_project, has_template_permission, is_super_user, is_unassigned
+from omniquery.permissions import (
+	can_view_project,
+	has_template_permission,
+	is_super_user,
+	is_unassigned,
+	template_workspace,
+)
 
 from .limits import READS, hourly_limit
 
@@ -102,15 +108,17 @@ def get_current_user_info():
 PROJECT_HELP_FIELDS = ("support_email", "helpline_phone", "sop_sections")
 
 
-def project_help(proj) -> dict:
-	"""The project's helpline and SOPs as the PWA shows them, with the SOP HTML sanitized.
+def project_help(proj, w_meta=None) -> dict:
+	"""The project's helpline and SOPs as the PWA shows them, with the SOP HTML sanitized. A helpline
+	the project leaves empty is its workspace's.
 
 	Frappe sanitizes a Text Editor on save, but db_set, data import and SQL skip that, and the PWA
 	renders the SOPs as HTML.
 	"""
+	w_meta = w_meta or {}
 	return {
-		"support_email": proj.get("support_email") or "",
-		"helpline_phone": proj.get("helpline_phone") or "",
+		"support_email": proj.get("support_email") or w_meta.get("support_email") or "",
+		"helpline_phone": proj.get("helpline_phone") or w_meta.get("helpline_phone") or "",
 		"sop_sections": sanitize_html(proj.get("sop_sections") or "", always_sanitize=True),
 	}
 
@@ -137,14 +145,22 @@ def fetch_project_workspace_meta(project_ids):
 
 
 def fetch_workspace_meta(ws_ids) -> dict:
-	"""The workspaces' names and titles, by workspace id. Empty ids are skipped."""
+	"""What the PWA needs of each workspace, by workspace id. Empty ids are skipped."""
 	ws_ids = [ws for ws in ws_ids if ws]
 	if not ws_ids:
 		return {}
 	workspaces = frappe.get_all(
 		"OmniQuery Workspace",
 		filters={"name": ["in", ws_ids]},
-		fields=["name", "workspace_name", "workspace_title"],
+		fields=[
+			"name",
+			"workspace_name",
+			"workspace_title",
+			"support_email",
+			"helpline_phone",
+			"allow_recording",
+			"max_audio_duration_mins",
+		],
 	)
 	return {w.name: w for w in workspaces}
 
@@ -153,6 +169,14 @@ def workspace_title(w_meta) -> str:
 	"""The workspace as the PWA names it: its title, else its name, never its raw id (#16)."""
 	w_meta = w_meta or {}
 	return w_meta.get("workspace_title") or w_meta.get("workspace_name") or ""
+
+
+def recording_rules(w_meta) -> dict:
+	"""The workspace's own recording rules. They travel inside the survey, so they follow the survey that is
+	open, also offline, on a device that serves several workspaces. The PWA keeps the platform's rules on top."""
+	if not w_meta:
+		return {}
+	return {"allowed": w_meta.allow_recording, "minutes": w_meta.max_audio_duration_mins}
 
 
 def enrich_template_meta(tmpl, p_map, w_map):
@@ -167,7 +191,7 @@ def enrich_template_meta(tmpl, p_map, w_map):
 	tmpl["workspace"] = ws_id
 	tmpl["workspace_title"] = workspace_title(w_meta)
 	# cached with the template, so the helpline and SOPs still show offline (#14)
-	tmpl.update(project_help(p_meta))
+	tmpl.update(project_help(p_meta, w_meta))
 	return tmpl
 
 
@@ -224,6 +248,9 @@ def get_schema(template_name, version=None):
 	if not template.compiled_schema_json:
 		template.save(ignore_permissions=True)
 
+	workspace = template_workspace(template.name)
+	schema = json.loads(template.compiled_schema_json) if template.compiled_schema_json else {}
+	schema["recording"] = recording_rules(fetch_workspace_meta([workspace]).get(workspace))
 	return {
 		"template_name": template.name,
 		"title": template.title,
@@ -231,7 +258,7 @@ def get_schema(template_name, version=None):
 		"version": template.version,
 		"status": template.status,
 		"schema_hash_sha256": template.schema_hash_sha256,
-		"schema": json.loads(template.compiled_schema_json) if template.compiled_schema_json else {},
+		"schema": schema,
 	}
 
 
@@ -583,6 +610,7 @@ def get_bootstrap_data():
 	for t in authorized_raw:
 		enriched = enrich_template_meta(t, p_map, w_map)
 		schema_data = json.loads(t.compiled_schema_json) if t.compiled_schema_json else {}
+		schema_data["recording"] = recording_rules(w_map.get(enriched.get("workspace")))
 		authorized.append(
 			{
 				"name": t.name,
@@ -594,7 +622,7 @@ def get_bootstrap_data():
 				"project_status": enriched.get("project_status") or "",
 				"workspace": enriched.get("workspace") or "",
 				"workspace_title": enriched.get("workspace_title") or "",
-				**project_help(enriched),
+				**{field: enriched[field] for field in PROJECT_HELP_FIELDS},
 				"version": t.version,
 				"target_category": t.target_category,
 				"schema_hash_sha256": t.schema_hash_sha256,
@@ -680,9 +708,10 @@ def get_project_details(project_id=None):
 	if not proj or not can_view_project(proj.name, frappe.session.user):
 		return {}
 
-	proj.update(project_help(proj))
+	w_meta = fetch_workspace_meta([proj.workspace]).get(proj.workspace)
+	proj.update(project_help(proj, w_meta))
 	proj["description"] = project_description(proj)
-	proj["workspace_title"] = workspace_title(fetch_workspace_meta([proj.workspace]).get(proj.workspace))
+	proj["workspace_title"] = workspace_title(w_meta)
 	return {"project": proj}
 
 
