@@ -9,6 +9,7 @@ from frappe.query_builder import functions as fn
 from omniquery.permissions import (
 	EXPORT_PROJECT_ROLES,
 	READ_PROJECT_ROLES,
+	get_managed_workspaces,
 	get_reachable_projects,
 	is_site_wide_reviewer,
 	permitted_projects,
@@ -26,6 +27,8 @@ def get_surveys() -> list[dict]:
 	A project viewer cannot open the Project or Survey lists, so a Link field on the page would find nothing.
 	"""
 	frappe.has_permission(RESPONSE, "read", throw=True)
+	if _runs_an_empty_workspace(frappe.session.user):
+		return []
 	projects = permitted_projects(None, READ_PROJECT_ROLES, _("Not permitted to view these results"))
 	filters = {"docstatus": ["!=", 0], **({} if projects is None else {"project": ["in", projects]})}
 	surveys = frappe.get_all(
@@ -52,6 +55,11 @@ def get_results(
 		**survey_results(survey_template, schema, status=status, from_date=from_date, to_date=to_date),
 		"can_export": _can_export(project),
 	}
+
+
+def _runs_an_empty_workspace(user: str) -> bool:
+	"""The sidebar offers Results to whoever runs a workspace, also before its first project."""
+	return not is_site_wide_reviewer(user) and not get_reachable_projects(user) and bool(get_managed_workspaces(user))
 
 
 def _readable_project(survey_template) -> str | None:

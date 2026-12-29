@@ -232,11 +232,11 @@ LAYOUTS |= {
 		"description": "The survey's questions, in the order they are asked.",
 		"columns": [
 			(_("Question"), None, [("label_en", {})]),
-			(_("Answer type"), None, [("field_type", {"css_classes": "indicator-pill blue no-indicator-dot"})]),
-			(_("Section"), WIDE, [("section_code", {"css_classes": MUTED})]),
 			(_("Choices"), WIDEST, [("options_json", {"css_classes": MUTED})]),
+			(_("Answer type"), None, [("field_type", {"new_line": 1, "css_classes": "indicator-pill blue no-indicator-dot"})]),
 		],
-		"options": FORM_ROWS,
+		# An OmniDesk without row groups ignores it and shows one list
+		"options": {**FORM_ROWS, "group_rows_by": "section_code"},
 	},
 	"OmniQuery Section": {
 		"view_name": "Sections",

@@ -204,7 +204,11 @@ Done by hand on the test site: invite people, make a choice list, a question, a 
 - [ ] Words left over from Frappe: "Submit this document to confirm" and "Submitted" on a question, "No rows yet", "Edit Survey Question 4" on a new row, "amend" in the version hint.
 - [ ] Project labels "Target Beneficiaries" and "Geographic Scope & Notes" are too formal.
 - [ ] The survey's activity log lists the stored copy and its fingerprint. Hide those two fields from it.
-- [ ] Not walked yet: Supervisor Audits, error logs, and which admin links each role sees in the sidebar.
+- [x] Sidebar groups follow a project's order (Plan, Collect, Analyse, Manage), checked as a workspace manager, analyst, supervisor and client.
+- [x] A survey's questions stand under their sections, which open and close. An empty section can be filled directly.
+- [ ] **Collect Answers shows to people who cannot collect**, such as a client. Frappe cannot hide a `URL` sidebar link by role. Use a Page with roles, or hide it another way.
+- [ ] A question cannot be dragged into an empty section. Change its Section field, or press the section's add button.
+- [ ] Not walked yet: Supervisor Audits and error logs.
 
 ### Phase 5: Automated Dual-Layer Testing & Verification
 - [ ] Server test suite (`test_survey_versions.py`, `test_question_scope.py`, `test_mandatory_rules.py`, `test_in_flight_sync.py`, `test_permissions.py`).
@@ -235,7 +239,7 @@ Done by hand on the test site: invite people, make a choice list, a question, a 
 - [ ] **Workspace fixture vs `install.py` drift.** `workspace/omniquery/omniquery.json` and `_get_workspace_shortcuts()` / `_build_workspace_content()` hold the same content twice. Generate one from the other, or add a test that they match. (The sidebar half of this drift is gone: PR #105 left one module `Sidebar` file and removed the install code for it.)
 - [ ] **Surveyors still see project admin lists in Desk (follow-up to #53 / PR #105).** OmniQuery User can still read Projects, Templates, Surveyors, Respondents, Supervisor Audits and Sync Audit Logs, so those show in their sidebar if they open `/desk`. Decide which of these a surveyor needs to read for the PWA to work, and scope the rest away.
 - [ ] **Send surveyors to the PWA on login (follow-up to #53).** The Apps screen no longer shows OmniQuery to surveyors. Set `role_home_page` for OmniQuery User to `/omniquery` so they land in the PWA instead of an empty Desk. Until then their "OmniQuery" icon opens the PWA, but only on sites whose Desktop Page is "Desktop Icons": on Frappe's default "Apps" page an app has one entry with one route, which is the office side. Check which page each live site uses.
-- [ ] **Empty sidebar section headers (Frappe upstream candidate).** `resolve_sidebar` keeps a Section Break even when every link under it was filtered out, so a surveyor sees an empty "Settings" header. Report upstream with a small repro, or drop the empty sections in our own sidebar.
+- [x] **Empty sidebar section headers.** Checked on 29 Dec 2026 as an analyst, a surveyor and a client: Frappe does not draw a group whose links were all filtered out.
 - [ ] **`sync.resolve_surveyor` credits responses to someone else (found reviewing PR #109).** When the syncing user has no Surveyor record, it falls back to *any* active Surveyor before creating one, so the response is credited to a stranger and their KPIs. Drop the any-active fallback and call `ensure_surveyor_for_user` for the syncing user.
 - [ ] **A surveyor removed from a project gets no clear message at sync (PR #109).** Their queued responses are now refused by `user_has_template_permission`. The raw payload is kept in the Sync Audit Log, so nothing is lost, but the PWA only shows a generic failure. Return a specific reason and show "You are no longer on this project; ask your supervisor" on the queued item.
 - [ ] **The PWA treats a refused API call like being offline (found verifying PR #109).** On OmniStack sites, a user whose tenant does not subscribe to OmniQuery gets a PermissionError from every endpoint, and the PWA quietly shows the surveys cached in IndexedDB as if nothing were wrong. Tell a refused call apart from a network failure and show a message instead of stale surveys. This also blocked checking the #57 not-assigned card in the browser as archana-local.

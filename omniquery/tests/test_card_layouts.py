@@ -28,7 +28,8 @@ class TestCardLayouts(FrappeTestCase):
 			keys = {f["key"] for f in layout.get("formulas", [])}
 			shown = {row["fieldname"] for row in field_rows(layout["columns"]) if row.get("fieldname")}
 			read = {rule["fieldname"] for rule in layout.get("format_rules", [])}
-			for fieldname in shown | read:
+			grouped = set(filter(None, [layout.get("options", {}).get("group_rows_by")]))
+			for fieldname in shown | read | grouped:
 				self.assertTrue(fieldname in keys or meta.has_field(fieldname), f"{doctype}: {fieldname}")
 			buttons = {f"action:{a['action_label']}" for a in layout.get("actions", [])}
 			self.assertLessEqual({rule["target"] for rule in layout.get("format_rules", [])}, shown | buttons, doctype)
@@ -91,6 +92,12 @@ class TestCardLayouts(FrappeTestCase):
 			rows = field_rows(LAYOUTS[doctype]["columns"])
 			self.assertEqual(rows[1]["fieldname"], "full_name", doctype)
 			self.assertTrue(any((r.get("fieldname") or "").endswith("_role") for r in rows), doctype)
+
+	def test_a_surveys_questions_stand_under_their_sections(self):
+		layout = LAYOUTS["OmniQuery Template Question Reference"]
+		self.assertEqual(layout["options"]["group_rows_by"], "section_code")
+		shown = {row.get("fieldname") for row in field_rows(layout["columns"])}
+		self.assertNotIn("section_code", shown, "the heading already names the section")
 
 	def test_a_site_without_omnidesk_is_left_alone(self):
 		with patch("frappe.get_installed_apps", return_value=["frappe", "omniquery"]), patch("frappe.new_doc") as new_doc:

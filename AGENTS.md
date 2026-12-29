@@ -3,6 +3,12 @@
 Read CONTRIBUTING.md and ARCHITECTURE.md first. This file holds Frappe framework behavior that
 cost real time to learn. Add to it when you learn something new.
 
+## Form tables as OmniDesk cards
+
+- `options` on a layout in `card_layouts.py` may name `group_rows_by`: the survey's questions stand
+  under their sections. An OmniDesk without the field ignores it and shows one list.
+- `grid.update_docfield_property()` does not redraw the table. Call `frm.refresh_field(table)` after it.
+
 ## Frappe 16 Desk sidebar and desktop icon
 
 - The app sidebar is a module-level `Sidebar` doc at `omniquery/omniquery/sidebar/omniquery/omniquery.json`.
@@ -10,8 +16,12 @@ cost real time to learn. Add to it when you learn something new.
   inert archive. It refuses writes outside migrate, so never write to it from install code.
   `frontend/test/guards/one_module_sidebar.test.js` makes sure only one sidebar file exists.
 - `resolve_sidebar(shell, user)` shows each user only the items they can read, so the sidebar
-  needs no role list of its own. One upstream gap: a Section Break whose links were all filtered
-  out still shows as an empty header (upstream candidate).
+  needs no role list of its own. A group whose links were all filtered out is not drawn. A `URL`
+  link (Collect Answers) cannot be filtered this way: everyone who sees the sidebar sees it.
+- A group with `indent: 0` is a plain heading and its links keep their icons. With `indent: 1` Frappe
+  hides the links' icons and gives the group a list icon. Every link needs `child: 1`.
+- The groups follow a project's own order: Plan, Collect, Analyse, then Manage, which starts closed.
+  `test_workspace_fixtures.py` holds the structure.
 - Desktop icon visibility follows the icon's `roles` (Has Role) first. The Apps screen entry
   needs `has_permission` in `add_to_apps_screen`. Both use `DESK_APP_ROLES` from `permissions.py`.
 - The Desktop Icon `link_to` is a Dynamic Link to the Workspace Sidebar archive. A fresh site has
