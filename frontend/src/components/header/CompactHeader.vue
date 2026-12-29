@@ -60,12 +60,12 @@
           v-if="!isGuest && pendingWALCount > 0"
           @click="$emit('open-wal')"
           v-bind="barButtonProps('warning')"
-          class="rounded-full select-none active:scale-95"
+          class="!h-8 !px-2.5 rounded-full select-none active:scale-95"
           :title="`${pendingWALCount} ${__('Pending Offline Responses')} - ${__('Click to view & sync')}`"
           :label="`${pendingWALCount} ${__('Pending Offline Responses')}`"
         >
-          <Zap class="w-3.5 h-3.5 leading-none" />
-          <span class="text-xs-bold leading-none">{{ pendingWALCount }}</span>
+          <template #prefix><Zap class="w-3.5 h-3.5" aria-hidden="true" /></template>
+          <span class="text-xs-bold leading-none tabular-nums">{{ pendingWALCount }}</span>
         </Button>
 
         <!-- Chip 2: Microphone Recording Button (only for logged-in surveyors filling a survey) -->

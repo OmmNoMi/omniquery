@@ -8,10 +8,10 @@
     </div>
     <div>
       <h2 class="text-2xl sm:text-3xl sm:font-extrabold font-extrabold text-slate-900 dark:text-white">
-        {{ s.submissionRefusal ? __('Interview not accepted') : s.isGuest ? __('Thank you') : __('Survey submitted') }}
+        {{ s.submissionRefusal ? __('Interview not accepted') : s.isServerFault ? __('Saved on this device') : s.isGuest ? __('Thank you') : __('Survey submitted') }}
       </h2>
       <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto mt-1">
-        {{ s.submissionRefusal ? __('The server refused this interview. All the answers are still on this device.') : s.isGuest ? __('Thank you for taking the time to complete this survey. Your response has been submitted successfully.') : __('Response recorded successfully in offline queue.') }}
+        {{ s.submissionRefusal ? __('The server refused this interview. All the answers are still on this device.') : s.isServerFault ? __('We will send it when the server is ready.') : s.isGuest ? __('Thank you for taking the time to complete this survey. Your response has been submitted successfully.') : __('Response recorded successfully in offline queue.') }}
       </p>
     </div>
 

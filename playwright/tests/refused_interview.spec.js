@@ -1,5 +1,6 @@
 // An interview the server already holds under someone else's sign-in: the surveyor is told while filling
-// it, the last page gives the reason, and Send again sends it once the server will take it.
+// it, the last page gives the reason, and Send again sends it once the server will take it. And one the
+// server broke on, which is not refused: it waits on the device and goes by itself.
 import { randomUUID } from "node:crypto";
 import { test, expect } from "../../../frappe/playwright/support/index.js";
 import { withApi, createSurvey, removeSurvey } from "../support/omniquery.js";
@@ -93,6 +94,39 @@ test("the surveyor sees the refusal while filling and at the end, and sends it a
     await expect(page.getByRole("heading", { name: "Survey submitted" })).toBeVisible();
     await expect(page.getByText("Synced", { exact: true })).toBeVisible();
     await expect(alert).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test("a server that breaks refuses nothing: the interview waits and is sent", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] }, viewport: { width: 375, height: 812 } });
+  try {
+    const login = await context.request.post("/api/method/login", { form: { usr: SURVEYOR, pwd: password } });
+    expect(login.ok()).toBe(true);
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem("omniquery_lang", "en"));
+
+    let broken = true;
+    await page.route(/omniquery\.api\.sync\.batch_push/, async (route) => {
+      if (!broken) return route.continue();
+      const sent = route.request().postDataJSON().submissions;
+      const submissions = typeof sent === "string" ? JSON.parse(sent) : sent;
+      await route.fulfill({ json: { message: { results: submissions.map((s) => ({ idempotency_key: s.idempotency_key, status: "SERVER_ERROR" })) } } });
+    });
+
+    await page.goto(`/omniquery/${template}`);
+    await page.getByRole("textbox", { name: /Remarks/ }).fill("Shop was open");
+    await page.getByRole("button", { name: /^Submit/ }).last().click();
+    await expect(page.getByRole("heading", { name: "Saved on this device" })).toBeVisible();
+    await expect(page.getByText("We will send it when the server is ready.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Interview not accepted" })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    broken = false;
+    // nobody presses anything: the queue's own pass sends it, after the 30 second back off
+    await expect(page.getByRole("heading", { name: "Survey submitted" })).toBeVisible({ timeout: 60000 });
+    await expect(page.getByText("Synced", { exact: true })).toBeVisible();
   } finally {
     await context.close();
   }

@@ -9,6 +9,8 @@ import { booted, cookieUser, deviceUser } from "./useSession";
 import { useTranslation } from "./useTranslation";
 
 const SERVER_BACKOFF_MS = 30000;
+// batch_push's status for an interview the server broke on, as opposed to one it refused
+const SERVER_ERROR = "SERVER_ERROR";
 const AUTH_EXC_TYPES = ["AuthenticationError", "SessionExpired", "CSRFTokenError"];
 
 const acknowledged = (result) => result.status === "SUCCESS" || result.status === "DUPLICATE_SKIPPED";
@@ -165,12 +167,18 @@ export function createWAL() {
     try {
       const res = await syncCall("omniquery.api.sync.batch_push", { submissions: [...chunk.values()].map((c) => c.submission) });
       needsLogin.value = false;
-      return { results: resultsOf(res) };
+      const results = resultsOf(res);
+      // broken on every one of them: the server is down for all, not tripping over one interview
+      if (results.length && results.every((r) => r.status === SERVER_ERROR)) serverBackoffUntil = Date.now() + SERVER_BACKOFF_MS;
+      return { results };
     } catch (err) {
       // a citizen has no session to sign in to: a refusal is a failed attempt, quarantined at the fifth (#127)
       const kind = failureKind(err) === "auth" && booted("user") === "Guest" ? "client" : failureKind(err);
       if (kind === "auth") needsLogin.value = true;
-      if (kind === "server") serverBackoffUntil = Date.now() + SERVER_BACKOFF_MS;
+      if (kind === "server") {
+        serverBackoffUntil = Date.now() + SERVER_BACKOFF_MS;
+        return { results: [...chunk.keys()].map((key) => ({ idempotency_key: key, status: SERVER_ERROR })), error: kind };
+      }
       if (kind !== "client") return { results: [], error: kind };
       if (chunk.size === 1) {
         const [key] = chunk.keys();
@@ -188,8 +196,10 @@ export function createWAL() {
   }
 
   // An acknowledged entry leaves the queue and its response is marked synced; its audio stays for
-  // syncPendingAudio to upload. Any other answer is a failed attempt, quarantined at the fifth or
-  // when the server rejects it. An entry with no answer at all stays pending as it was (#87).
+  // syncPendingAudio to upload. A fault of the server is no failed attempt: the entry stays pending,
+  // marked so the surveyor is told, until the server is ready. Any other answer is a failed attempt,
+  // quarantined at the fifth or when the server rejects it. An entry with no answer at all stays
+  // pending as it was (#87).
   async function markSynced(results, chunk) {
     for (const r of results) {
       const c = chunk.get(r.idempotency_key);
@@ -198,11 +208,14 @@ export function createWAL() {
         if (acknowledged(r)) {
           await db.wal.delete(c.entry.wal_id);
           await db.responses.where("response_uid").equals(r.idempotency_key).modify({ synced: SYNCED });
+        } else if (r.status === SERVER_ERROR) {
+          await db.wal.update(c.entry.wal_id, { server_fault: true });
         } else {
           const attempts = (c.entry.attempts || 0) + 1;
           const quarantine = attempts >= 5 || r.status === "REJECTED";
           await db.wal.update(c.entry.wal_id, {
             attempts,
+            server_fault: false,
             last_error: r.error || "Sync rejected",
             ...(quarantine && {
               status: "quarantined",
@@ -248,9 +261,11 @@ export function createWAL() {
     return tally;
   }
 
-  async function syncWAL() {
+  // `asked`: someone pressed a button, so try now even while backing off from a failing server
+  async function syncWAL({ asked = false } = {}) {
     if (isSyncing.value || !isOnline.value) return null;
     isSyncing.value = true;
+    if (asked) serverBackoffUntil = 0;
     try {
       const { synced, results } = await pushPendingChunks();
       // syncPendingAudio logs its own failures and leaves the audio queued
@@ -360,6 +375,8 @@ export function createWAL() {
   async function forceSyncAll() {
     if (isSyncing.value) return { status: "IN_PROGRESS", message: __("Sync already in progress") };
     isSyncing.value = true;
+    // someone pressed Sync: a pass skipped for the back off would report that everything is sent
+    serverBackoffUntil = 0;
     const summary = {
       walCount: 0,
       walSynced: 0,
@@ -413,6 +430,7 @@ export function createWAL() {
           status: entry.status,
           timestamp: entry.timestamp,
           attempts: entry.attempts || 0,
+          server_fault: Boolean(entry.server_fault),
           quarantine_reason: entry.quarantine_reason || entry.last_error || "",
           idempotency_key: payload.idempotency_key || entry.wal_id,
           survey_template: payload.survey_template || "",

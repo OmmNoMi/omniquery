@@ -538,6 +538,11 @@ after OmniDesk is installed. Without OmniDesk nothing runs and Frappe's lists st
   backoff, no status the network. Reuse it rather than reading `err.status` again.
 - An acknowledged WAL entry is deleted, not kept as "synced"; its audio stays for
   `syncPendingAudio`. An entry the server did not answer stays pending as it was.
+- `batch_push` tells a refusal from a fault of its own (`is_refusal` in `api/sync.py`, by Frappe's
+  `http_status_code`). A refusal is `FAILED` or `REJECTED` with a reason for the surveyor, and counts
+  towards quarantine. A fault is `SERVER_ERROR` with no text: the exception goes to the Error Log and
+  the audit log, and the device keeps the entry pending with `server_fault` set until it goes through.
+  Never send `str(e)` of an unexpected exception to a device.
 - A project's helpline and SOPs ride on each cached template (`frontend/src/utils/projectHelp.js`, from
   `survey.project_help`). `get_schema` sends no project fields, so `cacheTemplateLocally` merges
   the cached row under the payload rather than replacing it.

@@ -22,7 +22,7 @@ class OmniQuerySyncAuditLog(Document):
 			frappe.throw(_("Only a FAILED sync that kept its raw payload can be replayed"))
 		result = push_submissions([self.replay_payload()], surveyor=self.surveyor)["results"][0]
 		if result.get("status") not in ("SUCCESS", "DUPLICATE_SKIPPED"):
-			return {"status": "FAILED", "error": result.get("error") or _("Replay failed")}
+			return {"status": "FAILED", "error": result.get("error") or self.get_db_value("error_message") or _("Replay failed")}
 		self.mark_replayed(result["status"], result["doc_name"])
 		return {"status": "SUCCESS", "doc_name": result["doc_name"]}
 
