@@ -47,14 +47,16 @@
    "fieldname": "is_active",
    "fieldtype": "Check",
    "in_list_view": 1,
-   "label": "Is Active"
+   "label": "Is Active",
+   "permlevel": 1
   },
   {
    "default": "Pro",
    "fieldname": "billing_plan",
    "fieldtype": "Select",
    "label": "Billing Plan",
-   "options": "Free\nPro\nEnterprise"
+   "options": "Free\nPro\nEnterprise",
+   "permlevel": 1
   },
   {
    "fieldname": "description",
@@ -75,7 +77,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-09-29 13:50:00.000000",
+ "modified": "2026-12-28 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Workspace",
@@ -109,6 +111,34 @@
    "read": 1,
    "role": "OmniQuery Manager",
    "write": 1
+  },
+  {
+   "read": 1,
+   "role": "OmniQuery Workspace Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "OmniQuery Admin",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "OmniQuery Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "OmniQuery Workspace Manager"
   }
  ],
  "sort_field": "creation",

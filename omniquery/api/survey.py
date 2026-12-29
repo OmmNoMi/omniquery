@@ -418,12 +418,10 @@ def save_template_field_translations(template_name, language_code, translations)
 			# Ensure master link exists
 			master_q = q_row.question
 			if not master_q:
-				master_q = frappe.db.get_value(
-					"OmniQuery Question",
-					{"question_code": context},
-					"name",
-					order_by="docstatus desc, question_version desc"
-				)
+				# get_list: the same code may exist in a workspace this user has no part in
+				matches = frappe.get_list("OmniQuery Question", {"question_code": context}, pluck="name", limit=1,
+					order_by="docstatus desc, question_version desc")
+				master_q = matches[0] if matches else None
 			if master_q:
 				# Apply Scope Governance: Copy down or Amend
 				branched_q = branch_or_amend_question(

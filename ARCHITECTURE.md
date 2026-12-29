@@ -174,13 +174,13 @@ Survey inputs in OmniQuery are classified according to their mathematical dimens
 
 ## 5. SaaS Role Governance & Raven-Style In-App Contextual Membership
 
-OmniQuery adopts a clean **Raven-style in-app membership architecture**: instead of polluting Frappe's global role namespace with dozens of granular roles, OmniQuery defines **only 3 global Frappe Roles**, while granular project permissions are governed by built-in Workspace & Project membership tables:
+OmniQuery adopts a clean **Raven-style in-app membership architecture**: an administrator hands out **3 Frappe roles**, and everything narrower follows from the Workspace and Project membership tables. Three more roles (`OmniQuery Workspace Manager`, `OmniQuery Analyst`, `OmniQuery Viewer`) are given and taken by the app as those memberships change; nobody assigns them by hand:
 
 ```mermaid
 flowchart TD
-    subgraph GlobalRoles ["Frappe Global System Roles (3 Only)"]
+    subgraph GlobalRoles ["Frappe roles an administrator assigns"]
         GA["1. OmniQuery Admin<br/>Platform and Site Super-Admin"]
-        GM["2. OmniQuery Manager<br/>Desk Access Role for All Desk Stakeholders"]
+        GM["2. OmniQuery Manager<br/>Site-wide manager and reviewer"]
         GU["3. OmniQuery User<br/>Mobile and PWA Role for Form Fillers"]
     end
 
@@ -200,18 +200,21 @@ flowchart TD
     end
 
     GA -.->|Superuser Override| DeskMemberships
-    GM -->|Accesses Desk| DeskMemberships
+    GM -.->|Sees every workspace| DeskMemberships
     GU -->|Accesses PWA| FieldRole
 ```
 
-### 1. The 3 Global Frappe Roles
+### 1. The 3 roles an administrator assigns
 - **`OmniQuery Admin`**: Platform super-administrator with unrestricted access to settings, platform questions, fixtures, and tenant billing.
-- **`OmniQuery Manager`**: Standard Frappe Desk role assigned to all Desk stakeholders (Workspace Admin, Workspace Manager, Project Admin, Project Manager, Project Analyst, Project Viewer).
+- **`OmniQuery Manager`**: Site-wide. Reviews and manages every workspace, for the people who run the whole platform. Someone who runs one workspace doesn't need it: make them Workspace Admin or Workspace Manager there.
 - **`OmniQuery User`**: Dedicated mobile role for field enumerators filling forms in the PWA (`/omniquery`).
 
 ### 2. In-App Contextual Membership Model
 - **`OmniQuery Workspace Member`**:
-  - `user` (Link: `User`), `workspace_role` (`Workspace Admin`, `Workspace Manager`, `Workspace Member`).
+  - `user` (Link: `User`), `workspace_role`:
+    - **`Workspace Admin`**: Runs the workspace: its projects, surveys, responses, reviews, respondents, surveyors and team. The plan and the active switch stay with the platform.
+    - **`Workspace Manager`**: The same, except the team.
+    - **`Workspace Member`**: Belongs to the workspace, but sees no data until a project adds them.
 - **`OmniQuery Project Member`**:
   - `user` (Link: `User`), `project_role`:
     - **`Project Admin`**: Full technical control; authors questions, configures scripts, tunes validation formulas, and publishes survey versions.
@@ -220,14 +223,14 @@ flowchart TD
     - **`Project Viewer`**: Client executive observer; clean UI watching overall project KPIs, completion stats, and formal milestone reports.
     - **`Project User`**: Field enumerator collecting survey data in PWA.
 
-### 3. Native Frappe Permission Hook Integration
-- **`has_permission(doc, ptype, user)`**:
-  - Automatically grants full access if user is `OmniQuery Admin` or `System Manager`.
-  - For `OmniQuery Template` edits: verifies user has `project_role == "Project Admin"` in `doc.project`.
-  - For `OmniQuery Response` reads/exports: verifies user has `project_role in ["Project Admin", "Project Manager", "Project Analyst", "Project Viewer"]`.
-  - For `OmniQuery Response` draft submissions: verifies user is in `OmniQuery Project Member` with `project_role in ["Project User", "Project Admin"]`.
-- **`permission_query_conditions(user)`**:
-  - Generates SQL conditions for `frappe.get_list` so users only see records belonging to Projects where they hold an active membership.
+### 3. How access is decided
+- A role's DocPerms say **what** a person may do. The two permission hooks, `has_permission` and `permission_query_conditions`, say **where**. Every OmniQuery doctype a scoped role can open has both, in `omniquery/workspace_access.py` (surveys: `omniquery/permissions.py`).
+- `System Manager`, `OmniQuery Admin` and `OmniQuery Manager` pass the hooks. Everyone else reaches a record through a project they belong to or a workspace they run.
+- Memberships are read on each request. No User Permissions are stored, so access ends the moment a membership does.
+- Moving a record needs rights at both ends: the workspace it leaves and the one it joins.
+- **Respondents** belong to a workspace; the same person ID can exist in two. **Surveyors** have one record per person: a workspace sees the surveyors on its team, and can change one only if they work in no other workspace.
+- Platform questions and option sets are readable by every workspace and changed only by site-wide roles.
+- Projects and respondents without a workspace are left to site-wide roles (and, for projects, their members).
 
 ---
 

@@ -1,7 +1,7 @@
 """Issue #62: analysts and viewers read only their projects' responses, through Frappe's own checks.
 
 Every assertion goes through frappe.get_list / frappe.has_permission / the export API, so a
-DocPerm, a missing User Permission or a broken sync fails here, not only a helper.
+DocPerm, an unwired permission hook or a broken sync fails here, not only a helper.
 """
 
 from unittest import mock
@@ -12,7 +12,7 @@ from frappe.tests.utils import FrappeTestCase
 from omniquery.api.export import export_flattened_responses
 from omniquery.api.sync import resolve_surveyor
 from omniquery.patches.v1_0 import sync_analyst_viewer_roles
-from omniquery.permissions import SCOPED_DOCTYPE, sync_user_project_roles
+from omniquery.permissions import sync_member_roles
 from omniquery.services.idempotency import new_key
 from omniquery.tests.utils import delete_test_docs
 
@@ -31,7 +31,7 @@ PROJECTS = {
 	"C": [],
 }
 PROFILE = "Issue62 Profile"
-PROJECT_SYNC = "omniquery.omniquery.doctype.omniquery_project.omniquery_project.sync_user_project_roles"
+MEMBER_SYNC = "omniquery.permissions.sync_member_roles"
 RESPONSE = "OmniQuery Response"
 
 
@@ -121,24 +121,34 @@ class TestIssue62AnalystViewerPermissions(FrappeTestCase):
 		self.assertRaises(frappe.PermissionError, export_flattened_responses, project=self.project["A"], format="json")
 
 	def test_site_wide_manager_is_never_scoped(self):
-		self.assertFalse(frappe.get_all("User Permission", filters={"user": MANAGER}))
 		self.assertTrue({self.resp_a, self.resp_b} <= self.listed(MANAGER))
 
 	def test_removing_or_deleting_membership_revokes_access(self):
 		project = frappe.get_doc(_project_doc("D", [(REVOKED, "Project Analyst")])).insert(ignore_permissions=True)
-		self.assertEqual(_scoped_projects(REVOKED), [project.name])
+		response = _make_response(_make_template(project.name), SURVEYOR, 1)
+		self.assertIn(response, self.listed(REVOKED))
 		project.set("members", [])
 		project.save(ignore_permissions=True)
-		self.assertEqual((_scoped_projects(REVOKED), "OmniQuery Analyst" in frappe.get_roles(REVOKED)), ([], False))
+		self.assertNotIn("OmniQuery Analyst", frappe.get_roles(REVOKED))
+		self.assertFalse(self.can("read", response, REVOKED))
 		project.append("members", {"user": REVOKED, "project_role": "Project Viewer"})
 		project.save(ignore_permissions=True)
-		frappe.delete_doc("OmniQuery Project", project.name, ignore_permissions=True)
-		self.assertEqual((_scoped_projects(REVOKED), "OmniQuery Viewer" in frappe.get_roles(REVOKED)), ([], False))
+		self.assertTrue(self.can("read", response, REVOKED))
+		empty = frappe.get_doc(_project_doc("E", [(REVOKED, "Project Viewer")])).insert(ignore_permissions=True)
+		project.set("members", [])
+		project.save(ignore_permissions=True)
+		frappe.delete_doc("OmniQuery Project", empty.name, ignore_permissions=True)
+		self.assertNotIn("OmniQuery Viewer", frappe.get_roles(REVOKED))
+
+	def test_a_dual_members_own_responses_stay_in_their_list(self):
+		"""DUAL is a viewer on A and also a surveyor: scoping one part must not hide the other."""
+		own = _make_response(_make_template(_make_project("F", [])), DUAL, 3)
+		self.assertIn(own, self.listed(DUAL))
 
 	def test_project_save_syncs_only_members_whose_role_changed(self):
 		project = frappe.get_doc("OmniQuery Project", self.project["A"])
 		project.append("members", {"user": OUTSIDER, "project_role": "Project Viewer"})
-		with mock.patch(PROJECT_SYNC) as sync:
+		with mock.patch(MEMBER_SYNC) as sync:
 			project.save(ignore_permissions=True)
 			project.set("members", [m for m in project.members if m.user != OUTSIDER])
 			project.save(ignore_permissions=True)
@@ -162,7 +172,7 @@ class TestIssue62AnalystViewerPermissions(FrappeTestCase):
 
 	def test_sync_is_idempotent(self):
 		before = frappe.get_doc("User", ANALYST).modified
-		self.assertEqual(sync_user_project_roles(ANALYST), {"OmniQuery Analyst"})
+		self.assertEqual(sync_member_roles(ANALYST), {"OmniQuery Analyst"})
 		self.assertEqual(frappe.get_doc("User", ANALYST).modified, before)
 
 	def test_export_of_empty_project_is_empty_and_zero_is_kept(self):
@@ -207,10 +217,6 @@ def _make_response(template, owner, answer):
 	}).insert(ignore_permissions=True)
 	frappe.set_user("Administrator")
 	return doc.name
-
-
-def _scoped_projects(user):
-	return frappe.get_all("User Permission", filters={"user": user, "applicable_for": SCOPED_DOCTYPE}, pluck="for_value")
 
 
 def _cleanup():

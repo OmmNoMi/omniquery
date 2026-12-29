@@ -4,11 +4,13 @@ from frappe.model.document import Document
 from frappe.model.workflow import apply_workflow
 from frappe.utils import formatdate, now_datetime
 
+from omniquery.permissions import template_workspace
 from omniquery.services.cascading_options import invalid_dependent_answers, response_answers
 from omniquery.services.idempotency import require_key
 from omniquery.services.location import resolve_gps_status
 from omniquery.services.phone import invalid_phone_answers
 from omniquery.services.response_title import answers_from_items, resolve_response_title
+from omniquery.workspace_access import can_review
 
 # written only by sync (with db.set_value), so a form or API save may not change them
 QUALITY_SIGNAL_FIELDS = ("time_spent_seconds", "gps_distance_variance_meters", "is_outlier_flagged", "outlier_reasons")
@@ -38,6 +40,9 @@ class OmniQueryResponse(Document):
 		before = self.get_doc_before_save()
 		if self.survey_status in FIELD_STATES and (not before or before.survey_status in FIELD_STATES):
 			return
+		# the workflow's roles are site-wide; whose response it is decides here
+		if self.has_value_changed("survey_status") and not can_review(self, frappe.session.user):
+			frappe.throw(_("Not permitted to review responses of this project"), frappe.PermissionError)
 		super().validate_workflow()
 
 	def validate(self):
@@ -45,9 +50,16 @@ class OmniQueryResponse(Document):
 		self.title = self.compute_title()
 		self.gps_status = resolve_gps_status(self.gps_latitude, self.gps_longitude, self.gps_status)
 		self._validate_submitted_answers()
+		self._validate_respondent()
 		if self.is_new():
 			return
 		self._guard_quality_signals()
+
+	def _validate_respondent(self):
+		if not self.respondent or not self.has_value_changed("respondent"):
+			return
+		if frappe.db.get_value("OmniQuery Respondent", self.respondent, "workspace") != template_workspace(self.survey_template):
+			frappe.throw(_("Respondent {0} belongs to another workspace").format(self.respondent))
 
 	def _validate_submitted_answers(self):
 		"""Checks a submitted response's answers against its template. A draft may still be half-answered."""

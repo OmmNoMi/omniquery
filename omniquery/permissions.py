@@ -3,18 +3,22 @@ from frappe import _
 
 # Site-wide roles with unrestricted access across all templates and responses
 SUPER_ROLES = {"Administrator", "System Manager", "OmniQuery Admin"}
-# Site-wide reviewer: a User Permission would restrict it, so sync never scopes it
+# Site-wide reviewer: reaches every workspace
 REVIEWER_ROLE = "OmniQuery Manager"
 
 # Desk roles that project membership grants and takes away (#62). Each is site-wide in its
-# DocPerms and scoped to the member's projects by the User Permissions sync keeps beside it.
+# DocPerms; the hooks in workspace_access.py limit it to the member's own projects.
 MEMBER_ROLE_GRANTS = {
 	"Project Admin": "OmniQuery Analyst",
 	"Project Manager": "OmniQuery Analyst",
 	"Project Analyst": "OmniQuery Analyst",
 	"Project Viewer": "OmniQuery Viewer",
 }
-SYNCED_ROLES = set(MEMBER_ROLE_GRANTS.values())
+# The same for a workspace: it runs every project of that workspace, and nothing outside it.
+# A plain Workspace Member gets no data from it, only through the projects they are added to.
+WORKSPACE_ROLE = "OmniQuery Workspace Manager"
+WORKSPACE_MANAGER_ROLES = ("Workspace Admin", "Workspace Manager")
+SYNCED_ROLES = {*MEMBER_ROLE_GRANTS.values(), WORKSPACE_ROLE}
 # who gets the OmniQuery Desk app: its workspace, desktop icon and Apps screen entry (#53).
 # Field surveyors (OmniQuery User) work in the PWA and are left out.
 DESK_APP_ROLES = ("System Manager", "OmniQuery Admin", REVIEWER_ROLE, *sorted(SYNCED_ROLES))
@@ -22,9 +26,6 @@ DESK_APP_ROLES = ("System Manager", "OmniQuery Admin", REVIEWER_ROLE, *sorted(SY
 EXPORT_PROJECT_ROLES = ("Project Admin", "Project Manager", "Project Analyst")
 # project roles that read the project's responses in Desk, and so its analytics (#47)
 READ_PROJECT_ROLES = tuple(MEMBER_ROLE_GRANTS)
-# the scoped doctype: sync owns every User Permission on OmniQuery Project applicable to it
-SCOPED_DOCTYPE = "OmniQuery Response"
-
 TEMPLATE_READ_PTYPES = ("read", "print", "email", "share", "export", "report")
 TEMPLATE_WRITE_PTYPES = ("write", "submit", "amend", "cancel", "delete")
 
@@ -47,12 +48,12 @@ def is_site_wide_reviewer(user: str) -> bool:
 
 def is_unassigned(user: str) -> bool:
 	"""Signed in, but in no project and with no site-wide role: the PWA asks them to see their supervisor (#57)."""
-	return bool(user) and user != "Guest" and not is_site_wide_reviewer(user) and not get_member_projects(user)
+	return bool(user) and user != "Guest" and not is_site_wide_reviewer(user) and not get_reachable_projects(user)
 
 
 def can_view_project(project: str, user: str) -> bool:
-	"""Project details are for its members and site-wide reviewers, or anyone when it runs a public survey (#57)."""
-	if is_site_wide_reviewer(user) or _get_user_project_roles(project, user):
+	"""Project details are for its members, its workspace's managers and site-wide reviewers, or anyone when it runs a public survey (#57)."""
+	if is_site_wide_reviewer(user) or project in get_reachable_projects(user):
 		return True
 	public = {"project": project, "status": "Published", "docstatus": 1}
 	return bool(frappe.get_all("OmniQuery Template", filters=public, or_filters={"is_public": 1, "is_public_citizen_link": 1}, limit=1))
@@ -72,10 +73,12 @@ def has_template_permission(doc, ptype: str = "read", user: str | None = None) -
 def _can_read_template(doc, user: str) -> bool:
 	if getattr(doc, "is_public", 0) or getattr(doc, "is_public_citizen_link", 0):
 		return True
-	return bool(_get_user_project_roles(getattr(doc, "project", None), user))
+	return getattr(doc, "project", None) in get_reachable_projects(user)
 
 
 def _can_write_template(doc, user: str) -> bool:
+	if manages_all(user, linked_values(doc, "project", "OmniQuery Template")):
+		return True
 	return "Project Admin" in _get_user_project_roles(getattr(doc, "project", None), user)
 
 
@@ -103,12 +106,45 @@ def get_member_projects(user: str, project_roles=None) -> list[str]:
 	return frappe.get_all("OmniQuery Project Member", filters=filters, pluck="parent", distinct=True)
 
 
+def get_managed_workspaces(user: str, workspace_roles=WORKSPACE_MANAGER_ROLES) -> list[str]:
+	filters = {"parenttype": "OmniQuery Workspace", "user": user, "workspace_role": ["in", list(workspace_roles)]}
+	return frappe.get_all("OmniQuery Workspace Member", filters=filters, pluck="parent", distinct=True)
+
+
+def get_managed_projects(user: str) -> list[str]:
+	"""Every project of the workspaces the user runs."""
+	workspaces = get_managed_workspaces(user)
+	return frappe.get_all("OmniQuery Project", filters={"workspace": ["in", workspaces]}, pluck="name") if workspaces else []
+
+
+def get_reachable_projects(user: str, project_roles=None) -> list[str]:
+	"""Projects the user works in (optionally only through one of project_roles) or runs through a workspace."""
+	return sorted({*get_member_projects(user, project_roles), *get_managed_projects(user)})
+
+
+def template_workspace(template: str | None) -> str | None:
+	project = template and frappe.db.get_value("OmniQuery Template", template, "project")
+	return (project and frappe.db.get_value("OmniQuery Project", project, "workspace")) or None
+
+
+def linked_values(doc, field: str, doctype: str | None = None) -> set:
+	"""The value being saved and the one stored: moving a record needs rights at both ends."""
+	values = {doc.get(field)}
+	if not doc.get("__islocal"):  # not is_new(): the API also checks plain rows
+		values.add(frappe.db.get_value(doctype or doc.doctype, doc.name, field))
+	return values
+
+
+def manages_all(user: str, projects: set) -> bool:
+	return bool(projects) and projects <= set(get_managed_projects(user))
+
+
 def permitted_projects(project, project_roles, message: str) -> list[str] | None:
-	"""The projects the session user reaches through project_roles; None means every project (site-wide reviewer)."""
+	"""The projects the session user reaches through project_roles or runs through a workspace; None means every project (site-wide reviewer)."""
 	user = frappe.session.user
 	if is_site_wide_reviewer(user):
 		return [project] if project else None
-	allowed = get_member_projects(user, project_roles)
+	allowed = get_reachable_projects(user, project_roles)
 	if not allowed or (project and project not in allowed):
 		frappe.throw(message, frappe.PermissionError)
 	return [project] if project else allowed
@@ -119,27 +155,27 @@ def get_template_query_conditions(user: str | None = None) -> str:
 	if is_super_user(user):
 		return ""
 	public_cond = "(`tabOmniQuery Template`.`is_public` = 1 OR `tabOmniQuery Template`.`is_public_citizen_link` = 1)"
-	projects = get_member_projects(user)
+	projects = get_reachable_projects(user)
 	if not projects:
 		return public_cond
 	escaped = ", ".join(frappe.db.escape(p) for p in projects)
 	return f"({public_cond} OR `tabOmniQuery Template`.`project` IN ({escaped}))"
 
 
-def sync_user_project_roles(user: str) -> set[str]:
-	"""Grant the Desk roles and per-project User Permissions the user's memberships call for (#62).
+def sync_member_roles(user: str) -> set[str]:
+	"""Grant the Desk roles the user's project and workspace memberships call for (#62).
 
-	Only SYNCED_ROLES and the User Permissions sync owns are touched; roles an administrator
-	assigned (OmniQuery Manager, OmniQuery User...) are left alone.
+	Only SYNCED_ROLES are touched; roles an administrator assigned (OmniQuery Manager,
+	OmniQuery User...) are left alone. Which records a role reaches is worked out from the
+	memberships on every request (workspace_access.py), so there is nothing else to sync.
 	"""
 	if not user or user == "Administrator" or not frappe.db.exists("User", user):
 		return set()
-	memberships = frappe.get_all(
-		"OmniQuery Project Member", filters={"parenttype": "OmniQuery Project", "user": user}, fields=["parent", "project_role"]
-	)
-	desired = {MEMBER_ROLE_GRANTS[m.project_role] for m in memberships if m.project_role in MEMBER_ROLE_GRANTS}
+	project_roles = frappe.get_all("OmniQuery Project Member", filters={"parenttype": "OmniQuery Project", "user": user}, pluck="project_role")
+	desired = {MEMBER_ROLE_GRANTS[role] for role in project_roles if role in MEMBER_ROLE_GRANTS}
+	if get_managed_workspaces(user):
+		desired.add(WORKSPACE_ROLE)
 	_sync_roles(user, desired)
-	_sync_user_permissions(user, {m.parent for m in memberships if m.project_role in MEMBER_ROLE_GRANTS})
 	return desired
 
 
@@ -159,32 +195,27 @@ def _warn_if_role_profile_stripped(user_doc, desired: set[str]):
 	missing = desired - {r.role for r in user_doc.roles}
 	if missing:
 		frappe.msgprint(
-			_("{0} has a Role Profile without {1}, so their project access is not active. Add the role to that Role Profile.").format(
+			_("{0} has a Role Profile without {1}, so their access is not active. Add the role to that Role Profile.").format(
 				frappe.bold(user_doc.name), ", ".join(sorted(missing))
 			),
-			title=_("Role Profile blocks project access"),
+			title=_("Role Profile blocks access"),
 			indicator="orange",
 		)
 
 
-def _sync_user_permissions(user: str, projects: set[str]):
-	"""Scope the synced roles to the user's projects; a site-wide reviewer must not be scoped."""
-	if is_site_wide_reviewer(user):
-		projects = set()
-	existing = dict(frappe.get_all("User Permission", filters=_owned_user_permissions(user), fields=["for_value", "name"], as_list=True))
-	for project in projects - set(existing):
-		frappe.permissions.add_user_permission("OmniQuery Project", project, user, ignore_permissions=True, applicable_for=SCOPED_DOCTYPE)
-	for project in set(existing) - projects:
-		frappe.delete_doc("User Permission", existing[project], ignore_permissions=True, force=True)
+def sync_changed_members(doc, role_field: str) -> set[str]:
+	"""on_update of a Project or Workspace: only users whose (user, role) rows changed can need another role."""
+	before = doc.get_doc_before_save()
+	changed = _member_pairs(doc, role_field) ^ (_member_pairs(before, role_field) if before else set())
+	users = {user for user, _role in changed}
+	sync_members(users)
+	return users
 
 
-def remove_project_user_permissions(project: str):
-	"""A project cannot be deleted while a User Permission still points at it."""
-	filters = {**_owned_user_permissions(None), "for_value": project}
-	for name in frappe.get_all("User Permission", filters=filters, pluck="name"):
-		frappe.delete_doc("User Permission", name, ignore_permissions=True, force=True)
+def sync_members(users):
+	for user in filter(None, users):
+		sync_member_roles(user)
 
 
-def _owned_user_permissions(user: str | None) -> dict:
-	filters = {"allow": "OmniQuery Project", "applicable_for": SCOPED_DOCTYPE, "apply_to_all_doctypes": 0}
-	return {**filters, "user": user} if user else filters
+def _member_pairs(doc, role_field: str) -> set[tuple[str, str]]:
+	return {(m.user, m.get(role_field)) for m in doc.members if m.user}

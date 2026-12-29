@@ -291,8 +291,26 @@ fixtures = [
 # ------------------
 permission_query_conditions = {
 	"OmniQuery Template": "omniquery.api.survey.get_template_permission_query_conditions",
+	"OmniQuery Workspace": "omniquery.workspace_access.query_conditions",
+	"OmniQuery Project": "omniquery.workspace_access.query_conditions",
+	"OmniQuery Response": "omniquery.workspace_access.query_conditions",
+	"OmniQuery Supervisor Audit": "omniquery.workspace_access.query_conditions",
+	"OmniQuery Field Error Log": "omniquery.workspace_access.query_conditions",
+	"OmniQuery Question": "omniquery.workspace_access.query_conditions",
+	"OmniQuery Option Set": "omniquery.workspace_access.query_conditions",
+	"OmniQuery Respondent": "omniquery.workspace_access.query_conditions",
+	"OmniQuery Surveyor": "omniquery.workspace_access.query_conditions",
 }
 
 has_permission = {
 	"OmniQuery Template": "omniquery.api.survey.has_template_doc_permission",
+	"OmniQuery Workspace": "omniquery.workspace_access.has_permission",
+	"OmniQuery Project": "omniquery.workspace_access.has_permission",
+	"OmniQuery Response": "omniquery.workspace_access.has_permission",
+	"OmniQuery Supervisor Audit": "omniquery.workspace_access.has_permission",
+	"OmniQuery Field Error Log": "omniquery.workspace_access.has_permission",
+	"OmniQuery Question": "omniquery.workspace_access.has_permission",
+	"OmniQuery Option Set": "omniquery.workspace_access.has_permission",
+	"OmniQuery Respondent": "omniquery.workspace_access.has_permission",
+	"OmniQuery Surveyor": "omniquery.workspace_access.has_permission",
 }

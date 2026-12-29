@@ -575,6 +575,11 @@ Nothing reaches `develop` without a passing retest.
 - A `permission_query_conditions` hook also applies to joins. The Template condition runs whenever
   another list joins Template to show its title, so a broken Template condition also breaks the
   Responses list.
+- A `has_permission` hook can only refuse; a `permission_query_conditions` hook only narrows a list.
+  A doctype needs both, or its list hides what a direct link opens. `tests/test_permissions.py` fails
+  when a role below the site-wide ones gets a DocPerm on a doctype without them.
+- In those hooks compare the stored value with the new one (`linked_values`). Checking only the new
+  one lets a user pull another workspace's record into their own.
 - Frappe does not sanitize Attach, Attach Image, Barcode, Code or JSON fields
   (`frappe/model/base_document.py`). Never build HTML from them in form scripts.
 - `frappe.get_all` ignores permissions. Any whitelisted method that returns records must use

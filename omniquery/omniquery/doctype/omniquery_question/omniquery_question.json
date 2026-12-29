@@ -309,7 +309,7 @@
  "index_web_pages_for_search": 0,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-19 14:00:00.000000",
+ "modified": "2026-12-28 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Question",
@@ -363,6 +363,21 @@
   {
    "read": 1,
    "role": "OmniQuery Analyst"
+  },
+  {
+   "amend": 1,
+   "cancel": 0,
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "OmniQuery Workspace Manager",
+   "share": 0,
+   "submit": 1,
+   "write": 1
   }
  ],
  "sort_field": "creation",

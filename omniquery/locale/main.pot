@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OmniQuery VERSION\n"
 "Report-Msgid-Bugs-To: omniquery@ommnomi.com\n"
-"POT-Creation-Date: 2026-12-28 22:15+0553\n"
-"PO-Revision-Date: 2026-12-28 22:15+0553\n"
+"POT-Creation-Date: 2026-12-29 00:02+0553\n"
+"PO-Revision-Date: 2026-12-29 00:02+0553\n"
 "Last-Translator: omniquery@ommnomi.com\n"
 "Language-Team: omniquery@ommnomi.com\n"
 "MIME-Version: 1.0\n"
@@ -46,7 +46,7 @@ msgstr ""
 msgid "<span class=\"h4\">Review Queue & Activity</span>"
 msgstr ""
 
-#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.py:96
+#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.py:108
 #, python-brace-format
 msgid "A reason is required to move a response to {0}."
 msgstr ""
@@ -121,13 +121,13 @@ msgid "Added On"
 msgstr ""
 
 #. Label of the notes (Small Text) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:177
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:187
 msgid "Additional Notes"
 msgstr ""
 
 #. Label of the age_or_established_year (Int) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:91
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:101
 msgid "Age / Year Established"
 msgstr ""
 
@@ -139,8 +139,8 @@ msgstr ""
 
 #. Option for the 'Target Beneficiary Category' (Select) field in DocType
 #. 'OmniQuery Template'
-#: omniquery/omniquery/doctype/omniquery_template/omniquery_template.json:75
 #: frontend/src/components/dashboard/FilledFormsModal.vue:478
+#: omniquery/omniquery/doctype/omniquery_template/omniquery_template.json:75
 msgid "All"
 msgstr ""
 
@@ -217,7 +217,7 @@ msgstr ""
 msgid "Amended From"
 msgstr ""
 
-#: omniquery/omniquery/doctype/omniquery_question/omniquery_question.py:93
+#: omniquery/omniquery/doctype/omniquery_question/omniquery_question.py:95
 #, python-brace-format
 msgid "Amended question {0} does not exist"
 msgstr ""
@@ -262,7 +262,7 @@ msgstr ""
 msgid "Answered"
 msgstr ""
 
-#: frontend/src/components/header/CompactHeader.vue:260
+#: frontend/src/components/header/CompactHeader.vue:261
 msgid "App language"
 msgstr ""
 
@@ -273,11 +273,11 @@ msgstr ""
 #. Option for the 'Status' (Select) field in DocType 'OmniQuery Response'
 #. Option for the 'Audit Verdict' (Select) field in DocType 'OmniQuery
 #. Supervisor Audit'
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:293
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:108
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response_list.js:5
 #: omniquery/omniquery/doctype/omniquery_supervisor_audit/omniquery_supervisor_audit.json:46
 #: omniquery/omniquery/page/omniquery_analytics/omniquery_analytics.js:152
-#: frontend/src/components/dashboard/SurveyorDashboard.vue:293
 msgid "Approved"
 msgstr ""
 
@@ -287,7 +287,7 @@ msgstr ""
 
 #. Description of the 'Custom Attributes JSON' (Code) field in DocType
 #. 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:158
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:168
 msgid "Arbitrary key-value pairs for domain-specific context (e.g. SHG, Crop type, Revenue)"
 msgstr ""
 
@@ -430,7 +430,7 @@ msgid "Behaviour Script (JavaScript)"
 msgstr ""
 
 #. Label of the billing_plan (Select) field in DocType 'OmniQuery Workspace'
-#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:56
+#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:57
 msgid "Billing Plan"
 msgstr ""
 
@@ -441,7 +441,7 @@ msgid "Block / Tehsil"
 msgstr ""
 
 #. Label of the block (Data) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:107
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:117
 msgid "Block / Ward"
 msgstr ""
 
@@ -471,7 +471,7 @@ msgstr ""
 msgid "Cannot amend draft template. Only submitted templates can be amended."
 msgstr ""
 
-#: omniquery/omniquery/doctype/omniquery_question/omniquery_question.py:104
+#: omniquery/omniquery/doctype/omniquery_question/omniquery_question.py:106
 msgid "Cannot modify active submitted question. Create a new version via Amend."
 msgstr ""
 
@@ -493,14 +493,14 @@ msgstr ""
 
 #. Option for the 'GPS Status' (Select) field in DocType 'OmniQuery Respondent'
 #. Option for the 'GPS Status' (Select) field in DocType 'OmniQuery Response'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:137
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:147
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:123
 msgid "Captured"
 msgstr ""
 
 #. Description of the 'GPS Status' (Select) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:132
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:142
 msgid "Captured when the respondent has a recorded location; set from the coordinates."
 msgstr ""
 
@@ -550,7 +550,7 @@ msgstr ""
 msgid "Choice (Single)"
 msgstr ""
 
-#: frontend/src/components/header/CompactHeader.vue:307
+#: frontend/src/components/header/CompactHeader.vue:308
 msgid "Choice layout"
 msgstr ""
 
@@ -606,8 +606,8 @@ msgid "Clear"
 msgstr ""
 
 #: frontend/src/components/common/FCombobox.vue:70
-#: frontend/src/components/survey/ChoiceField.vue:25 frontend/src/views/Catalog.vue:46
-#: frontend/src/views/Catalog.vue:58
+#: frontend/src/components/survey/ChoiceField.vue:25
+#: frontend/src/views/Catalog.vue:46 frontend/src/views/Catalog.vue:58
 msgid "Clear search"
 msgstr ""
 
@@ -624,10 +624,10 @@ msgstr ""
 msgid "Client IP / Device"
 msgstr ""
 
-#: omniquery/omniquery/doctype/omniquery_response/omniquery_response_list.js:46
 #: frontend/src/components/dashboard/FilledFormsModal.vue:19
 #: frontend/src/components/dashboard/FilledFormsModal.vue:153
 #: frontend/src/components/dashboard/FilledFormsModal.vue:154
+#: omniquery/omniquery/doctype/omniquery_response/omniquery_response_list.js:46
 msgid "Close"
 msgstr ""
 
@@ -663,7 +663,7 @@ msgstr ""
 
 #. Option for the 'Respondent Type' (Select) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:58
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:59
 msgid "Community / Group"
 msgstr ""
 
@@ -679,10 +679,10 @@ msgid "Compiled Schema Payload"
 msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'OmniQuery Project'
-#: omniquery/omniquery/doctype/omniquery_project/omniquery_project.json:66
 #: frontend/src/components/dashboard/SurveyorDashboard.vue:251
 #: frontend/src/components/survey/MatrixQuestionCard.vue:58
 #: frontend/src/components/survey/SectionCard.vue:11
+#: omniquery/omniquery/doctype/omniquery_project/omniquery_project.json:66
 msgid "Completed"
 msgstr ""
 
@@ -715,7 +715,7 @@ msgid "Connect a microphone, then tap the microphone again."
 msgstr ""
 
 #. Label of the phone_number (Data) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:64
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:74
 msgid "Contact Phone Number"
 msgstr ""
 
@@ -728,13 +728,14 @@ msgid "Control Variant"
 msgstr ""
 
 #: frontend/src/components/dashboard/FilledFormsModal.vue:560
-#: frontend/src/components/dashboard/FilledFormsModal.vue:578 frontend/src/views/Success.vue:29
+#: frontend/src/components/dashboard/FilledFormsModal.vue:578
+#: frontend/src/views/Success.vue:29
 msgid "Copied"
 msgstr ""
 
 #. Description of the 'Project' (Link) field in DocType 'OmniQuery Response'
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:65
-msgid "Copied from the template. Analysts and viewers see only responses of their own projects, through the User Permissions project membership keeps."
+msgid "Copied from the template. It decides who can see this response: the project's members and the managers of its workspace."
 msgstr ""
 
 #: frontend/src/components/dashboard/FilledFormsModal.vue:578
@@ -778,9 +779,9 @@ msgstr ""
 #. Question'
 #. Option for the 'Control Variant' (Select) field in DocType 'OmniQuery
 #. Template Question Reference'
+#: frontend/src/utils/questionControl.js:153
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:150
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:131
-#: frontend/src/utils/questionControl.js:153
 msgid "Currency"
 msgstr ""
 
@@ -792,7 +793,7 @@ msgstr ""
 
 #. Label of the custom_attributes_json (Code) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:161
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:171
 msgid "Custom Attributes JSON"
 msgstr ""
 
@@ -818,7 +819,7 @@ msgstr ""
 msgid "Daily Target (Surveys/Day)"
 msgstr ""
 
-#: frontend/src/components/header/CompactHeader.vue:302
+#: frontend/src/components/header/CompactHeader.vue:303
 msgid "Dark"
 msgstr ""
 
@@ -830,11 +831,11 @@ msgstr ""
 #. Question Reference'
 #. Option for the 'Control Variant' (Select) field in DocType 'OmniQuery
 #. Template Question Reference'
+#: frontend/src/utils/questionControl.js:157
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:150
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:195
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:88
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:131
-#: frontend/src/utils/questionControl.js:157
 msgid "Date"
 msgstr ""
 
@@ -882,7 +883,7 @@ msgstr ""
 
 #. Option for the 'GPS Status' (Select) field in DocType 'OmniQuery Respondent'
 #. Option for the 'GPS Status' (Select) field in DocType 'OmniQuery Response'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:137
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:147
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:123
 msgid "Denied"
 msgstr ""
@@ -908,7 +909,7 @@ msgid "Deprecated"
 msgstr ""
 
 #. Label of the description (Small Text) field in DocType 'OmniQuery Workspace'
-#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:62
+#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:64
 msgid "Description"
 msgstr ""
 
@@ -979,13 +980,13 @@ msgid "District"
 msgstr ""
 
 #. Label of the district (Data) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:114
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:124
 msgid "District / County"
 msgstr ""
 
 #. Label of the section_custom (Section Break) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:155
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:165
 msgid "Domain Custom Attributes"
 msgstr ""
 
@@ -1017,6 +1018,8 @@ msgstr ""
 #. Option for the 'Status' (Select) field in DocType 'OmniQuery Question'
 #. Option for the 'Status' (Select) field in DocType 'OmniQuery Response'
 #. Option for the 'Status' (Select) field in DocType 'OmniQuery Template'
+#: frontend/src/components/dashboard/FilledFormsModal.vue:526
+#: frontend/src/components/survey/SurveyCard.vue:14
 #: omniquery/omniquery/doctype/omniquery_option_set/omniquery_option_set.json:46
 #: omniquery/omniquery/doctype/omniquery_project/omniquery_project.json:66
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:73
@@ -1024,8 +1027,6 @@ msgstr ""
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response_list.js:13
 #: omniquery/omniquery/doctype/omniquery_template/omniquery_template.js:149
 #: omniquery/omniquery/doctype/omniquery_template/omniquery_template.json:66
-#: frontend/src/components/dashboard/FilledFormsModal.vue:526
-#: frontend/src/components/survey/SurveyCard.vue:14
 msgid "Draft"
 msgstr ""
 
@@ -1034,7 +1035,7 @@ msgstr ""
 msgid "Drafts"
 msgstr ""
 
-#: frontend/src/components/header/CompactHeader.vue:313
+#: frontend/src/components/header/CompactHeader.vue:314
 #: frontend/src/components/survey/QuestionCard.vue:155
 #: frontend/src/components/survey/QuestionCard.vue:466
 msgid "Dropdown"
@@ -1073,7 +1074,7 @@ msgid "Elevating question to new scope..."
 msgstr ""
 
 #. Label of the email (Data) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:80
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:90
 msgid "Email Address"
 msgstr ""
 
@@ -1100,7 +1101,7 @@ msgstr ""
 msgid "End Date"
 msgstr ""
 
-#: omniquery/api/survey.py:381
+#: omniquery/api/survey.py:383
 msgid "English ('en') is the immutable source language of survey questions and options. Base English definitions can only be altered by Survey Administrators via template versioning, as altering base units (e.g. Monthly vs Yearly) would invalidate historical response data."
 msgstr ""
 
@@ -1133,13 +1134,13 @@ msgstr ""
 
 #. Option for the 'Billing Plan' (Select) field in DocType 'OmniQuery
 #. Workspace'
-#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:57
+#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:58
 msgid "Enterprise"
 msgstr ""
 
 #. Option for the 'Respondent Type' (Select) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:58
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:59
 msgid "Enterprise / Business"
 msgstr ""
 
@@ -1211,19 +1212,19 @@ msgstr ""
 
 #. Option for the 'Respondent Type' (Select) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:58
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:59
 msgid "Farmer / Producer"
 msgstr ""
 
 #. Option for the 'Gender' (Select) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:86
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:96
 msgid "Female"
 msgstr ""
 
 #. Label of a Sidebar Item
 #. Label of a shortcut in the OmniQuery Workspace
 #: omniquery/omniquery/sidebar/omniquery/omniquery.json:45
-#: omniquery/omniquery/workspace/omniquery/omniquery.json:252
+#: omniquery/omniquery/workspace/omniquery/omniquery.json:255
 msgid "Field App (PWA)"
 msgstr ""
 
@@ -1262,7 +1263,7 @@ msgstr ""
 msgid "Field SOPs & Protocols"
 msgstr ""
 
-#: frontend/src/components/header/CompactHeader.vue:233
+#: frontend/src/components/header/CompactHeader.vue:234
 msgid "Field Surveyor"
 msgstr ""
 
@@ -1272,8 +1273,8 @@ msgstr ""
 
 #. Label of the field_type (Select) field in DocType 'OmniQuery Template
 #. Question Reference'
-#: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:87
 #: frontend/src/components/survey/QuestionCard.vue:189
+#: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:87
 msgid "Field Type"
 msgstr ""
 
@@ -1336,7 +1337,7 @@ msgstr ""
 
 #. Option for the 'Billing Plan' (Select) field in DocType 'OmniQuery
 #. Workspace'
-#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:57
+#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:58
 msgid "Free"
 msgstr ""
 
@@ -1381,7 +1382,7 @@ msgstr ""
 
 #. Label of the gps_status (Select) field in DocType 'OmniQuery Respondent'
 #. Label of the gps_status (Select) field in DocType 'OmniQuery Response'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:136
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:146
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:122
 msgid "GPS Status"
 msgstr ""
@@ -1405,7 +1406,7 @@ msgid "GPS Variance vs Village Centroid (m)"
 msgstr ""
 
 #. Label of the gender (Select) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:85
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:95
 msgid "Gender"
 msgstr ""
 
@@ -1463,9 +1464,9 @@ msgstr ""
 #. Question'
 #. Option for the 'Control Variant' (Select) field in DocType 'OmniQuery
 #. Template Question Reference'
+#: frontend/src/components/header/CompactHeader.vue:313
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:150
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:131
-#: frontend/src/components/header/CompactHeader.vue:312
 msgid "Grid"
 msgstr ""
 
@@ -1485,8 +1486,8 @@ msgstr ""
 msgid "Group Title"
 msgstr ""
 
-#: omniquery/api/survey.py:95 omniquery/api/survey.py:608
-#: frontend/src/composables/useSession.js:36
+#: frontend/src/composables/useSession.js:36 omniquery/api/survey.py:97
+#: omniquery/api/survey.py:605
 msgid "Guest Surveyor"
 msgstr ""
 
@@ -1535,7 +1536,7 @@ msgstr ""
 
 #. Option for the 'Respondent Type' (Select) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:58
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:59
 msgid "Household"
 msgstr ""
 
@@ -1587,7 +1588,7 @@ msgstr ""
 
 #. Option for the 'Respondent Type' (Select) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:58
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:59
 msgid "Individual"
 msgstr ""
 
@@ -1731,7 +1732,7 @@ msgstr ""
 
 #. Label of the gps_latitude (Float) field in DocType 'OmniQuery Respondent'
 #. Label of the gps_latitude (Float) field in DocType 'OmniQuery Response'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:143
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:153
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:130
 msgid "Latitude"
 msgstr ""
@@ -1740,7 +1741,7 @@ msgstr ""
 msgid "Lean"
 msgstr ""
 
-#: frontend/src/components/header/CompactHeader.vue:301
+#: frontend/src/components/header/CompactHeader.vue:302
 msgid "Light"
 msgstr ""
 
@@ -1764,7 +1765,7 @@ msgstr ""
 msgid "Loaded survey"
 msgstr ""
 
-#: frontend/index.html:40
+#: frontend/index.html:39 omniquery/www/omniquery.html:41
 msgid "Loading OmniQuery..."
 msgstr ""
 
@@ -1776,8 +1777,8 @@ msgstr ""
 msgid "Loading surveys & workspace..."
 msgstr ""
 
-#: omniquery/omniquery/doctype/omniquery_template/omniquery_template.js:81
 #: frontend/src/components/survey/SurveyCard.vue:59
+#: omniquery/omniquery/doctype/omniquery_template/omniquery_template.js:81
 msgid "Loading..."
 msgstr ""
 
@@ -1789,7 +1790,7 @@ msgstr ""
 
 #. Label of the section_geo (Section Break) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:96
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:106
 msgid "Location & Geography"
 msgstr ""
 
@@ -1819,7 +1820,8 @@ msgstr ""
 msgid "Logged At"
 msgstr ""
 
-#: frontend/src/App.vue:132 frontend/src/components/header/CompactHeader.vue:132
+#: frontend/src/App.vue:132
+#: frontend/src/components/header/CompactHeader.vue:132
 msgid "Login"
 msgstr ""
 
@@ -1831,7 +1833,7 @@ msgstr ""
 
 #. Label of the gps_longitude (Float) field in DocType 'OmniQuery Respondent'
 #. Label of the gps_longitude (Float) field in DocType 'OmniQuery Response'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:149
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:159
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:137
 msgid "Longitude"
 msgstr ""
@@ -1841,7 +1843,7 @@ msgid "Main table question"
 msgstr ""
 
 #. Option for the 'Gender' (Select) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:86
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:96
 msgid "Male"
 msgstr ""
 
@@ -1851,8 +1853,8 @@ msgstr ""
 
 #. Label of the is_mandatory (Check) field in DocType 'OmniQuery Template
 #. Question Reference'
-#: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:58
 #: frontend/src/components/survey/QuestionCard.vue:119
+#: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:58
 msgid "Mandatory"
 msgstr ""
 
@@ -1917,7 +1919,7 @@ msgstr ""
 msgid "Missing response_name or idempotency_key"
 msgstr ""
 
-#: omniquery/api/survey.py:377
+#: omniquery/api/survey.py:379
 msgid "Missing template, language, or translations payload"
 msgstr ""
 
@@ -1976,7 +1978,7 @@ msgstr ""
 
 #. Label of the id_number_encrypted (Password) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:172
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:182
 msgid "National ID / Registration No (Encrypted)"
 msgstr ""
 
@@ -2005,7 +2007,8 @@ msgstr ""
 msgid "Next question on answer"
 msgstr ""
 
-#: frontend/src/utils/answerRows.js:38 frontend/src/utils/questionControl.js:129
+#: frontend/src/utils/answerRows.js:38
+#: frontend/src/utils/questionControl.js:129
 msgid "No"
 msgstr ""
 
@@ -2059,7 +2062,7 @@ msgid "No surveys match \"{0}\""
 msgstr ""
 
 #. Option for the 'Gender' (Select) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:86
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:96
 msgid "Non-Binary"
 msgstr ""
 
@@ -2073,10 +2076,10 @@ msgid "Normalized Answers"
 msgstr ""
 
 #. Option for the 'Gender' (Select) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:86
 #: frontend/src/components/survey/GroupedQuestionCard.vue:118
 #: frontend/src/components/survey/MatrixQuestionCard.vue:232
 #: frontend/src/components/survey/QuestionCard.vue:104
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:96
 msgid "Not Applicable"
 msgstr ""
 
@@ -2087,12 +2090,12 @@ msgstr ""
 
 #. Option for the 'GPS Status' (Select) field in DocType 'OmniQuery Respondent'
 #. Option for the 'GPS Status' (Select) field in DocType 'OmniQuery Response'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:137
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:147
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:123
 msgid "Not captured"
 msgstr ""
 
-#: omniquery/omniquery/doctype/omniquery_question/omniquery_question.py:223
+#: omniquery/omniquery/doctype/omniquery_question/omniquery_question.py:226
 msgid "Not permitted to create Questions"
 msgstr ""
 
@@ -2100,8 +2103,12 @@ msgstr ""
 msgid "Not permitted to export responses for this project"
 msgstr ""
 
-#: omniquery/api/survey.py:373
+#: omniquery/api/survey.py:375
 msgid "Not permitted to manage translations"
+msgstr ""
+
+#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.py:45
+msgid "Not permitted to review responses of this project"
 msgstr ""
 
 #: omniquery/api/analytics.py:19
@@ -2129,9 +2136,9 @@ msgstr ""
 #. Question'
 #. Option for the 'Control Variant' (Select) field in DocType 'OmniQuery
 #. Template Question Reference'
+#: frontend/src/utils/questionControl.js:159
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:150
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:131
-#: frontend/src/utils/questionControl.js:159
 msgid "Number"
 msgstr ""
 
@@ -2183,19 +2190,19 @@ msgid "OmniQuery"
 msgstr ""
 
 #. Name of a role
+#: frontend/src/components/header/CompactHeader.vue:231
 #: omniquery/omniquery/doctype/omniquery_field_error_log/omniquery_field_error_log.json:103
 #: omniquery/omniquery/doctype/omniquery_option_set/omniquery_option_set.json:116
 #: omniquery/omniquery/doctype/omniquery_project/omniquery_project.json:182
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:343
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:209
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:219
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:273
 #: omniquery/omniquery/doctype/omniquery_settings/omniquery_settings.json:146
 #: omniquery/omniquery/doctype/omniquery_supervisor_audit/omniquery_supervisor_audit.json:117
 #: omniquery/omniquery/doctype/omniquery_surveyor/omniquery_surveyor.json:107
 #: omniquery/omniquery/doctype/omniquery_sync_audit_log/omniquery_sync_audit_log.json:117
 #: omniquery/omniquery/doctype/omniquery_template/omniquery_template.json:236
-#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:104
-#: frontend/src/components/header/CompactHeader.vue:231
+#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:106
 msgid "OmniQuery Admin"
 msgstr ""
 
@@ -2217,18 +2224,18 @@ msgid "OmniQuery Field Error Log"
 msgstr ""
 
 #. Name of a role
+#: frontend/src/components/header/CompactHeader.vue:233
 #: omniquery/omniquery/doctype/omniquery_field_error_log/omniquery_field_error_log.json:110
 #: omniquery/omniquery/doctype/omniquery_option_set/omniquery_option_set.json:122
 #: omniquery/omniquery/doctype/omniquery_project/omniquery_project.json:188
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:358
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:221
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:231
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:285
 #: omniquery/omniquery/doctype/omniquery_settings/omniquery_settings.json:156
 #: omniquery/omniquery/doctype/omniquery_supervisor_audit/omniquery_supervisor_audit.json:105
 #: omniquery/omniquery/doctype/omniquery_surveyor/omniquery_surveyor.json:95
 #: omniquery/omniquery/doctype/omniquery_template/omniquery_template.json:247
-#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:110
-#: frontend/src/components/header/CompactHeader.vue:232
+#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:112
 msgid "OmniQuery Manager"
 msgstr ""
 
@@ -2263,7 +2270,7 @@ msgid "OmniQuery Question"
 msgstr ""
 
 #. Name of a DocType
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:185
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:195
 msgid "OmniQuery Respondent"
 msgstr ""
 
@@ -2339,8 +2346,22 @@ msgid "OmniQuery Viewer"
 msgstr ""
 
 #. Name of a DocType
-#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:81
+#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:83
 msgid "OmniQuery Workspace"
+msgstr ""
+
+#. Name of a role
+#: omniquery/omniquery/doctype/omniquery_field_error_log/omniquery_field_error_log.json:120
+#: omniquery/omniquery/doctype/omniquery_option_set/omniquery_option_set.json:131
+#: omniquery/omniquery/doctype/omniquery_project/omniquery_project.json:198
+#: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:377
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:243
+#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:317
+#: omniquery/omniquery/doctype/omniquery_supervisor_audit/omniquery_supervisor_audit.json:129
+#: omniquery/omniquery/doctype/omniquery_surveyor/omniquery_surveyor.json:119
+#: omniquery/omniquery/doctype/omniquery_template/omniquery_template.json:273
+#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:117
+msgid "OmniQuery Workspace Manager"
 msgstr ""
 
 #. Name of a DocType
@@ -2348,7 +2369,7 @@ msgstr ""
 msgid "OmniQuery Workspace Member"
 msgstr ""
 
-#: frontend/index.html:42
+#: frontend/index.html:41 omniquery/www/omniquery.html:43
 msgid "OmniQuery needs JavaScript to run."
 msgstr ""
 
@@ -2465,7 +2486,7 @@ msgstr ""
 
 #. Option for the 'Respondent Type' (Select) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:58
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:59
 msgid "Other"
 msgstr ""
 
@@ -2506,7 +2527,7 @@ msgstr ""
 
 #. Option for the 'Respondent Type' (Select) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:58
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:59
 msgid "Patient / Health Beneficiary"
 msgstr ""
 
@@ -2537,13 +2558,13 @@ msgstr ""
 
 #. Option for the 'Field Type' (Select) field in DocType 'OmniQuery Template
 #. Question Reference'
-#: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:88
 #: frontend/src/utils/questionControl.js:156
+#: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:88
 msgid "Phone"
 msgstr ""
 
 #. Label of the phone_hash (Data) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:70
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:80
 msgid "Phone Search Hash"
 msgstr ""
 
@@ -2554,7 +2575,7 @@ msgid "Photo Upload"
 msgstr ""
 
 #. Label of the pincode (Data) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:124
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:134
 msgid "Pincode / Postal Code"
 msgstr ""
 
@@ -2619,7 +2640,7 @@ msgid "Pre-cache survey questions so you can fill it without internet"
 msgstr ""
 
 #. Option for the 'Gender' (Select) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:86
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:96
 msgid "Prefer not to say"
 msgstr ""
 
@@ -2640,13 +2661,13 @@ msgid "Previous"
 msgstr ""
 
 #. Label of the primary_name (Data) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:48
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:49
 msgid "Primary Name / Organization"
 msgstr ""
 
 #. Option for the 'Billing Plan' (Select) field in DocType 'OmniQuery
 #. Workspace'
-#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:57
+#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:58
 msgid "Pro"
 msgstr ""
 
@@ -2742,7 +2763,7 @@ msgid "Project details and training materials"
 msgstr ""
 
 #: omniquery/omniquery/doctype/omniquery_option_set/omniquery_option_set.py:18
-#: omniquery/omniquery/doctype/omniquery_question/omniquery_question.py:110
+#: omniquery/omniquery/doctype/omniquery_question/omniquery_question.py:112
 msgid "Project is required when Scope is Project"
 msgstr ""
 
@@ -2763,7 +2784,7 @@ msgstr ""
 msgid "Prune Old Synced Data"
 msgstr ""
 
-#: frontend/src/components/header/CompactHeader.vue:234
+#: frontend/src/components/header/CompactHeader.vue:235
 msgid "Public Respondent"
 msgstr ""
 
@@ -2789,7 +2810,7 @@ msgstr ""
 msgid "Quality Score"
 msgstr ""
 
-#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.py:90
+#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.py:102
 #, python-brace-format
 msgid "Quality signals are recorded by sync and cannot be edited: {0}"
 msgstr ""
@@ -2976,9 +2997,10 @@ msgstr ""
 #. Question'
 #. Option for the 'Control Variant' (Select) field in DocType 'OmniQuery
 #. Template Question Reference'
+#: frontend/src/components/common/FRating.vue:5
+#: frontend/src/utils/questionControl.js:152
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:150
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:131
-#: frontend/src/components/common/FRating.vue:5 frontend/src/utils/questionControl.js:152
 msgid "Rating"
 msgstr ""
 
@@ -3116,17 +3138,27 @@ msgstr ""
 
 #. Label of the respondent_type (Select) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:57
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:58
 msgid "Respondent Type"
 msgstr ""
 
 #. Label of the respondent_uid (Data) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:39
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:40
 msgid "Respondent UID"
 msgstr ""
 
-#: omniquery/api/respondent.py:50
+#: omniquery/api/respondent.py:51
 msgid "Respondent UID is mandatory"
+msgstr ""
+
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.py:23
+#, python-brace-format
+msgid "Respondent UID {0} is already registered in this workspace"
+msgstr ""
+
+#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.py:62
+#, python-brace-format
+msgid "Respondent {0} belongs to another workspace"
 msgstr ""
 
 #. Label of a Sidebar Item
@@ -3172,7 +3204,8 @@ msgstr ""
 msgid "Resume editing this saved draft"
 msgstr ""
 
-#: frontend/src/components/dashboard/SurveyorDashboard.vue:43 frontend/src/views/Catalog.vue:114
+#: frontend/src/components/dashboard/SurveyorDashboard.vue:43
+#: frontend/src/views/Catalog.vue:114
 msgid "Resume survey"
 msgstr ""
 
@@ -3198,8 +3231,8 @@ msgstr ""
 msgid "Review the forms your team has submitted."
 msgstr ""
 
-#: omniquery/permissions.py:165
-msgid "Role Profile blocks project access"
+#: omniquery/permissions.py:201
+msgid "Role Profile blocks access"
 msgstr ""
 
 #. Description of the 'Display Order' (Int) field in DocType 'OmniQuery Option
@@ -3225,7 +3258,7 @@ msgstr ""
 
 #. Description of the 'Phone Search Hash' (Data) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:67
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:77
 msgid "SHA-256 for fast offline lookup"
 msgstr ""
 
@@ -3303,7 +3336,8 @@ msgstr ""
 msgid "Season"
 msgstr ""
 
-#: frontend/src/components/survey/SectionCard.vue:7 frontend/src/composables/useSurveyApp.js:391
+#: frontend/src/components/survey/SectionCard.vue:7
+#: frontend/src/composables/useSurveyApp.js:391
 msgid "Section"
 msgstr ""
 
@@ -3328,7 +3362,7 @@ msgstr ""
 
 #. Label of the section_security (Section Break) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:167
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:177
 msgid "Security & Identification"
 msgstr ""
 
@@ -3457,9 +3491,9 @@ msgstr ""
 #. Question'
 #. Option for the 'Control Variant' (Select) field in DocType 'OmniQuery
 #. Template Question Reference'
+#: frontend/src/utils/questionControl.js:151
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:150
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:131
-#: frontend/src/utils/questionControl.js:151
 msgid "Slider"
 msgstr ""
 
@@ -3520,11 +3554,13 @@ msgstr ""
 msgid "Start a fresh blank survey without discarding saved drafts"
 msgstr ""
 
-#: frontend/src/components/survey/SurveyCard.vue:50 frontend/src/views/Catalog.vue:113
+#: frontend/src/components/survey/SurveyCard.vue:50
+#: frontend/src/views/Catalog.vue:113
 msgid "Start new"
 msgstr ""
 
-#: frontend/src/components/survey/SurveyCard.vue:59 frontend/src/views/Catalog.vue:114
+#: frontend/src/components/survey/SurveyCard.vue:59
+#: frontend/src/views/Catalog.vue:114
 msgid "Start survey"
 msgstr ""
 
@@ -3532,7 +3568,7 @@ msgstr ""
 #. Question'
 #. Label of the state (Data) field in DocType 'OmniQuery Respondent'
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:214
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:119
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:129
 msgid "State / Province"
 msgstr ""
 
@@ -3574,7 +3610,7 @@ msgstr ""
 
 #. Option for the 'Respondent Type' (Select) field in DocType 'OmniQuery
 #. Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:58
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:59
 msgid "Student / Learner"
 msgstr ""
 
@@ -3647,7 +3683,7 @@ msgstr ""
 
 #. Label of the survey_response (Link) field in DocType 'OmniQuery Supervisor
 #. Audit'
-#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.py:76
+#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.py:88
 #: omniquery/omniquery/doctype/omniquery_supervisor_audit/omniquery_supervisor_audit.json:23
 msgid "Survey Response"
 msgstr ""
@@ -3670,7 +3706,7 @@ msgid "Survey Template"
 msgstr ""
 
 #: omniquery/omniquery/doctype/omniquery_option_set/omniquery_option_set.py:20
-#: omniquery/omniquery/doctype/omniquery_question/omniquery_question.py:112
+#: omniquery/omniquery/doctype/omniquery_question/omniquery_question.py:114
 msgid "Survey Template is required when Scope is Survey"
 msgstr ""
 
@@ -3687,7 +3723,7 @@ msgstr ""
 msgid "Survey Title"
 msgstr ""
 
-#: frontend/src/components/header/CompactHeader.vue:272
+#: frontend/src/components/header/CompactHeader.vue:273
 msgid "Survey language"
 msgstr ""
 
@@ -3703,7 +3739,8 @@ msgstr ""
 msgid "Survey questions and schema downloaded in device memory"
 msgstr ""
 
-#: frontend/src/components/dashboard/FilledFormsModal.vue:180 frontend/src/views/Success.vue:22
+#: frontend/src/components/dashboard/FilledFormsModal.vue:180
+#: frontend/src/views/Success.vue:22
 msgid "Survey response code"
 msgstr ""
 
@@ -3711,7 +3748,8 @@ msgstr ""
 msgid "Survey submitted"
 msgstr ""
 
-#: frontend/src/composables/useSurveyApp.js:260 frontend/src/composables/useSurveyApp.js:720
+#: frontend/src/composables/useSurveyApp.js:260
+#: frontend/src/composables/useSurveyApp.js:720
 msgid "Survey synced to server successfully!"
 msgstr ""
 
@@ -3801,20 +3839,23 @@ msgstr ""
 
 #: frontend/src/components/dashboard/FilledFormsModal.vue:397
 #: frontend/src/components/dashboard/FilledFormsModal.vue:411
-#: frontend/src/composables/useSurveyApp.js:267 frontend/src/composables/useWAL.js:392
+#: frontend/src/composables/useSurveyApp.js:267
+#: frontend/src/composables/useWAL.js:392
 #, python-brace-format
 msgid "Sync failed: {0}"
 msgstr ""
 
-#: frontend/src/components/dashboard/FilledFormsModal.vue:483 frontend/src/views/Success.vue:110
+#: frontend/src/components/dashboard/FilledFormsModal.vue:483
+#: frontend/src/views/Success.vue:110
 msgid "Synced"
 msgstr ""
 
-#: frontend/src/components/dashboard/FilledFormsModal.vue:47 frontend/src/views/Success.vue:62
+#: frontend/src/components/dashboard/FilledFormsModal.vue:47
+#: frontend/src/views/Success.vue:62
 msgid "Syncing..."
 msgstr ""
 
-#: frontend/src/components/header/CompactHeader.vue:300
+#: frontend/src/components/header/CompactHeader.vue:301
 msgid "System"
 msgstr ""
 
@@ -3823,14 +3864,14 @@ msgstr ""
 #: omniquery/omniquery/doctype/omniquery_option_set/omniquery_option_set.json:104
 #: omniquery/omniquery/doctype/omniquery_project/omniquery_project.json:170
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:328
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:197
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:207
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:259
 #: omniquery/omniquery/doctype/omniquery_settings/omniquery_settings.json:136
 #: omniquery/omniquery/doctype/omniquery_supervisor_audit/omniquery_supervisor_audit.json:93
 #: omniquery/omniquery/doctype/omniquery_surveyor/omniquery_surveyor.json:83
 #: omniquery/omniquery/doctype/omniquery_sync_audit_log/omniquery_sync_audit_log.json:110
 #: omniquery/omniquery/doctype/omniquery_template/omniquery_template.json:221
-#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:92
+#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:94
 msgid "System Manager"
 msgstr ""
 
@@ -3871,7 +3912,7 @@ msgid "Target reached!"
 msgstr ""
 
 #. Label of the members (Table) field in DocType 'OmniQuery Workspace'
-#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:72
+#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:74
 msgid "Team Members"
 msgstr ""
 
@@ -3888,7 +3929,7 @@ msgstr ""
 msgid "Telemetry & Quality Signals"
 msgstr ""
 
-#: omniquery/api/survey.py:210
+#: omniquery/api/survey.py:212
 msgid "Template name is mandatory"
 msgstr ""
 
@@ -3916,10 +3957,10 @@ msgstr ""
 #. Question Reference'
 #. Option for the 'Control Variant' (Select) field in DocType 'OmniQuery
 #. Template Question Reference'
+#: frontend/src/utils/questionControl.js:161
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:150
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:88
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:131
-#: frontend/src/utils/questionControl.js:161
 msgid "Text"
 msgstr ""
 
@@ -3935,7 +3976,7 @@ msgstr ""
 msgid "Text Input"
 msgstr ""
 
-#: frontend/src/components/header/CompactHeader.vue:282
+#: frontend/src/components/header/CompactHeader.vue:283
 msgid "Text size"
 msgstr ""
 
@@ -3983,7 +4024,13 @@ msgstr ""
 msgid "The server refused this interview. All the answers are still on this device."
 msgstr ""
 
-#: frontend/src/components/header/CompactHeader.vue:294
+#. Description of the 'Workspace' (Link) field in DocType 'OmniQuery
+#. Respondent'
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:63
+msgid "The workspace whose surveys this respondent takes. Only its managers see the record."
+msgstr ""
+
+#: frontend/src/components/header/CompactHeader.vue:295
 msgid "Theme"
 msgstr ""
 
@@ -3992,12 +4039,12 @@ msgstr ""
 msgid "There are no choices for {0}."
 msgstr ""
 
-#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.py:68
+#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.py:80
 #, python-brace-format
 msgid "These answers are not 10-digit mobile numbers: {0}"
 msgstr ""
 
-#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.py:64
+#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.py:76
 #, python-brace-format
 msgid "These answers are not among the choices for the answer they depend on: {0}"
 msgstr ""
@@ -4038,7 +4085,7 @@ msgstr ""
 msgid "This survey is not yet downloaded on your device. Please connect to the internet once to download it."
 msgstr ""
 
-#: omniquery/api/survey.py:362
+#: omniquery/api/survey.py:364
 msgid "This text is not part of the survey, so it cannot be translated here."
 msgstr ""
 
@@ -4051,9 +4098,9 @@ msgstr ""
 #. Question'
 #. Option for the 'Field Type' (Select) field in DocType 'OmniQuery Template
 #. Question Reference'
+#: frontend/src/utils/questionControl.js:158
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:195
 #: omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json:88
-#: frontend/src/utils/questionControl.js:158
 msgid "Time"
 msgstr ""
 
@@ -4067,7 +4114,7 @@ msgstr ""
 
 #. Option for the 'GPS Status' (Select) field in DocType 'OmniQuery Respondent'
 #. Option for the 'GPS Status' (Select) field in DocType 'OmniQuery Response'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:137
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:147
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:123
 msgid "Timed out"
 msgstr ""
@@ -4078,7 +4125,7 @@ msgid "Title"
 msgstr ""
 
 #. Label of a shortcut in the OmniQuery Workspace
-#: omniquery/omniquery/workspace/omniquery/omniquery.json:216
+#: omniquery/omniquery/workspace/omniquery/omniquery.json:219
 msgid "To Review"
 msgstr ""
 
@@ -4128,7 +4175,7 @@ msgstr ""
 
 #. Option for the 'GPS Status' (Select) field in DocType 'OmniQuery Respondent'
 #. Option for the 'GPS Status' (Select) field in DocType 'OmniQuery Response'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:137
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:147
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:123
 msgid "Unavailable"
 msgstr ""
@@ -4144,7 +4191,7 @@ msgstr ""
 
 #. Option for the 'GPS Status' (Select) field in DocType 'OmniQuery Respondent'
 #. Option for the 'GPS Status' (Select) field in DocType 'OmniQuery Response'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:137
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:147
 #: omniquery/omniquery/doctype/omniquery_response/omniquery_response.json:123
 msgid "Unsupported"
 msgstr ""
@@ -4212,7 +4259,7 @@ msgid "View saved responses"
 msgstr ""
 
 #. Label of the village_city (Data) field in DocType 'OmniQuery Respondent'
-#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:102
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:112
 msgid "Village / Town / City"
 msgstr ""
 
@@ -4239,11 +4286,13 @@ msgstr ""
 #. Label of the workspace (Link) field in DocType 'OmniQuery Project'
 #. Option for the 'Scope' (Select) field in DocType 'OmniQuery Question'
 #. Label of the workspace (Link) field in DocType 'OmniQuery Question'
+#. Label of the workspace (Link) field in DocType 'OmniQuery Respondent'
 #: omniquery/omniquery/doctype/omniquery_option_set/omniquery_option_set.json:36
 #: omniquery/omniquery/doctype/omniquery_option_set/omniquery_option_set.json:56
 #: omniquery/omniquery/doctype/omniquery_project/omniquery_project.json:42
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:93
 #: omniquery/omniquery/doctype/omniquery_question/omniquery_question.json:103
+#: omniquery/omniquery/doctype/omniquery_respondent/omniquery_respondent.json:67
 msgid "Workspace"
 msgstr ""
 
@@ -4266,7 +4315,7 @@ msgid "Workspace Member"
 msgstr ""
 
 #. Label of the members_tab (Tab Break) field in DocType 'OmniQuery Workspace'
-#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:67
+#: omniquery/omniquery/doctype/omniquery_workspace/omniquery_workspace.json:69
 msgid "Workspace Members"
 msgstr ""
 
@@ -4292,8 +4341,12 @@ msgid "Workspace Title"
 msgstr ""
 
 #: omniquery/omniquery/doctype/omniquery_option_set/omniquery_option_set.py:16
-#: omniquery/omniquery/doctype/omniquery_question/omniquery_question.py:108
+#: omniquery/omniquery/doctype/omniquery_question/omniquery_question.py:110
 msgid "Workspace is required when Scope is Workspace"
+msgstr ""
+
+#: frontend/src/components/header/CompactHeader.vue:232
+msgid "Workspace manager"
 msgstr ""
 
 #. Label of a Sidebar Item
@@ -4318,7 +4371,8 @@ msgstr ""
 msgid "Years"
 msgstr ""
 
-#: frontend/src/utils/answerRows.js:38 frontend/src/utils/questionControl.js:128
+#: frontend/src/utils/answerRows.js:38
+#: frontend/src/utils/questionControl.js:128
 msgid "Yes"
 msgstr ""
 
@@ -4338,7 +4392,7 @@ msgstr ""
 msgid "You are not permitted to access this resource. Login to access"
 msgstr ""
 
-#: omniquery/api/survey.py:216 omniquery/api/survey.py:352
+#: omniquery/api/survey.py:218 omniquery/api/survey.py:354
 #, python-brace-format
 msgid "You do not have permission to access survey template '{0}'"
 msgstr ""
@@ -4380,6 +4434,7 @@ msgid "filled"
 msgstr ""
 
 #: frontend/src/components/dashboard/SurveyorDashboard.vue:319
+#: frontend/src/views/Success.vue:73
 msgid "just now"
 msgstr ""
 
@@ -4393,7 +4448,8 @@ msgid "more"
 msgstr ""
 
 #: frontend/src/components/survey/ChoiceField.vue:31
-#: frontend/src/components/survey/SectionCard.vue:7 frontend/src/composables/useSurveyApp.js:391
+#: frontend/src/components/survey/SectionCard.vue:7
+#: frontend/src/composables/useSurveyApp.js:391
 msgid "of"
 msgstr ""
 
@@ -4416,9 +4472,9 @@ msgstr ""
 msgid "{0} h ago"
 msgstr ""
 
-#: omniquery/permissions.py:162
+#: omniquery/permissions.py:198
 #, python-brace-format
-msgid "{0} has a Role Profile without {1}, so their project access is not active. Add the role to that Role Profile."
+msgid "{0} has a Role Profile without {1}, so their access is not active. Add the role to that Role Profile."
 msgstr ""
 
 #: frontend/src/components/dashboard/SurveyorDashboard.vue:255
@@ -4456,7 +4512,7 @@ msgstr ""
 msgid "{0} unfinished or unsent records from another account are kept on this device. Sign in with that account to see or send them."
 msgstr ""
 
-#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.py:108
+#: omniquery/omniquery/doctype/omniquery_response/omniquery_response.py:120
 #, python-brace-format
 msgid "{0}: {1}"
 msgstr ""

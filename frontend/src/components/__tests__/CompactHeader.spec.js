@@ -48,6 +48,17 @@ describe("CompactHeader", () => {
     wrapper.unmount();
   });
 
+  it("names a workspace's own manager apart from the site-wide one", () => {
+    const label = (roles) => {
+      const wrapper = mountHeader({ roles });
+      const text = wrapper.vm.roleLabel;
+      wrapper.unmount();
+      return text;
+    };
+    expect(label(["OmniQuery Workspace Manager"])).toBe("Workspace manager");
+    expect(label(["OmniQuery Workspace Manager", "OmniQuery Manager"])).toBe("OmniQuery Manager");
+  });
+
   it("computes 'OmniQuery Admin' role label for System Manager / OmniQuery Admin", async () => {
     const wrapper = mountHeader({
       roles: ["OmniQuery Admin", "System Manager"],

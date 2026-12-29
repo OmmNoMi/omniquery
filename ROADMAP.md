@@ -105,16 +105,19 @@ To guarantee **zero data loss under any technical failure** (server downtime, co
 
 ## 🔐 SaaS Role Governance & Raven-Style In-App Contextual Membership
 
-OmniQuery adopts a clean **Raven-style in-app membership architecture**: instead of polluting Frappe's global role namespace with dozens of granular roles, OmniQuery defines **only 3 global Frappe Roles**, while granular project permissions are governed by built-in Workspace & Project membership tables:
+OmniQuery adopts a clean **Raven-style in-app membership architecture**: an administrator hands out **3 Frappe roles**, and everything narrower follows from the Workspace and Project membership tables. Three more roles (`OmniQuery Workspace Manager`, `OmniQuery Analyst`, `OmniQuery Viewer`) are given and taken by the app as those memberships change; nobody assigns them by hand:
 
-### 1. Global Frappe Permissions (`DocPerm` &mdash; 3 Roles Only)
+### 1. Frappe roles an administrator assigns
 - **`OmniQuery Admin`**: Platform super-admin; manages global settings, platform questions, fixtures, and tenant billing.
-- **`OmniQuery Manager`**: Standard Frappe Desk role encompassing all Desk-based stakeholders.
+- **`OmniQuery Manager`**: Site-wide. Reviews and manages every workspace, for the people who run the whole platform. Someone who runs one workspace doesn't need it: make them Workspace Admin or Workspace Manager there.
 - **`OmniQuery User`**: Mobile / Field role assigned to users who fill in survey forms in the PWA (`/omniquery`).
 
 ### 2. In-App Contextual Membership Model
 - **`OmniQuery Workspace Member`**:
-  - `user` (Link: `User`), `workspace_role` (`Workspace Admin`, `Workspace Manager`, `Workspace Member`).
+  - `user` (Link: `User`), `workspace_role`:
+    - **`Workspace Admin`**: Runs the workspace: its projects, surveys, responses, reviews, respondents, surveyors and team. The plan and the active switch stay with the platform.
+    - **`Workspace Manager`**: The same, except the team.
+    - **`Workspace Member`**: Belongs to the workspace, but sees no data until a project adds them.
 - **`OmniQuery Project Member`**:
   - `user` (Link: `User`), `project_role`:
     - **`Project Admin`**: Full technical control; authors questions, configures scripts, tunes validation formulas, and publishes survey versions.
@@ -152,6 +155,19 @@ OmniQuery adopts a clean **Raven-style in-app membership architecture**: instead
 - [ ] High-density review console at `/desk/omniquery-workstation` with live draft monitoring and geospatial map inspection.
 - [ ] Native Frappe Insights tabular mapping for downstream business intelligence.
 
+### Whole-project plan: workspaces, analysis, reporting and AI (planned 28 Dec 2026)
+OmniQuery handles a whole project, from collection to reporting, for customers' workspaces on one site or for a company's departments. The steps go in this order because each one uses the one before it.
+
+- [x] **1. Workspace membership decides access (built 28 Dec 2026, branch `feat/workspace-access`).** Workspace Admins and Managers work inside their own workspace only; a plain Workspace Member sees no data until a project adds them. Respondents belong to a workspace, and surveyors are seen by the workspaces they work in. Worked out live from the memberships by permission hooks (`workspace_access.py`), not User Permissions. `tests/test_workspace_access.py` checks every role with two workspaces.
+  - [ ] A Workspace Admin can add any existing user, so the user picker shows names from other customers. Before selling workspaces to separate customers, invite by email instead.
+  - [ ] The Workspace column in lists shows `OQW-061`, not the name, when Workspace Title is empty. Use Workspace Name as the title.
+  - [ ] A public survey shows on every signed-in surveyor's home, whichever workspace they work for, with its project and workspace name. Fine inside one company. With separate customers, keep the link open to everyone but list it only for its own workspace.
+  - [ ] Projects without a workspace are seen only by site-wide roles and their own members. Put each one in a workspace.
+- [ ] **2. One place that works out results.** One server function counts, averages and compares the answers to a question, filtered by project, survey version, area, surveyor, date and review status. It checks project access itself, and says how many people answered. Charts, reports, Flow and MCP all call it. First use: a Results page showing each question with the chart that suits its type.
+- [ ] **3. Dashboards and reports people share.** Use Frappe's Dashboard, Dashboard Chart and Number Card, with a chart source that calls step 2. A dashboard belongs to a project and is shared with that project's roles. Add a client report as a Print Format, Excel, and an export without the 2,000-row stop.
+- [ ] **4. Ask the data, inside and outside.** Inside: a read-only Flow tool (`flow_tools`) over step 2 and a shipped skill on reading survey data. Outside: Claude and other chats use Frappe's own MCP server (`frappe/mcp`), which calls the same whitelisted method as the signed-in person. A project setting turns AI on; it starts off. The tool gives totals, not names, phone numbers or locations, and leaves out very small groups. Saving a chart to a dashboard needs a person's yes. Note: Frappe's MCP server also offers general document tools, which run with the person's own permissions. The AI switch and the totals-only rule limit our tool, not those; what an outside chat can read is decided by workspace access (step 1).
+- [ ] **5. Layouts through OmniDesk, where it is installed.** Ship Card View layouts for reviewing responses, and let OmniDesk's Flow tool change them. OmniQuery must still work without OmniDesk. Look at Frappe Insights only if step 3 falls short.
+
 ### Phase 5: Automated Dual-Layer Testing & Verification
 - [ ] Server test suite (`test_survey_versions.py`, `test_question_scope.py`, `test_mandatory_rules.py`, `test_in_flight_sync.py`, `test_permissions.py`).
 - [ ] Client test suite via Vitest (`npm test`) covering UI controls, accessibility, audio recorder state transitions, and ZIP generation.
@@ -167,9 +183,9 @@ OmniQuery adopts a clean **Raven-style in-app membership architecture**: instead
 - [x] **OmniQuery Manager still has unscoped export/share/email on OmniQuery Response (found fixing PR #110).** Settled on the PR #112 branch: OmniQuery Manager is the site-wide reviewer by design (`REVIEWER_ROLE`), the invariant now counts it as site-wide, and sync never gives it User Permissions. If managers must ever be limited to their own projects, that is the Manager-rights item above.
 - [ ] **Analyst workspace (follow-up to #62 / PR #112).** Analysts and viewers now see their projects' responses in Desk, but there is no landing page for them. Add a workspace with number cards (responses this week, by status), a chart of responses per day, and links to the Response report and the export. Each card must go through `frappe.get_list` so User Permissions scope it.
 - [ ] **Cypress test for analyst/viewer Desk access (follow-up to PR #112).** Run through `bench run-ui-tests omniquery` as Frappe does. Sign in as a Project Analyst, check the Response list shows only their project, open a response read-only, and export. Sign in as a Project Viewer and check there is no Export in the menu. Cypress is not in the repo yet.
-- [ ] **Known gap (PR #112): Desk Report-view export for mixed members.** A user who is Project Viewer on A and Project Analyst/Admin on B holds the site-wide OmniQuery Analyst role, and their User Permissions cover both projects. So Desk's Report view lets them export A, even though the export API refuses it. Fix by splitting User Permissions per role (Frappe applies them per doctype, not per role), or by blocking Report-view export through a `has_permission` deny on `export` for Viewer-only projects.
-- [ ] **Known gap (PR #112): a mixed member's own responses can disappear from the Desk list.** Project User memberships get no User Permission, so they don't open up the whole project. But a user who is also Analyst/Viewer elsewhere is restricted to those projects, so their own responses in a Project-User-only project drop out of the Desk list. The PWA is unaffected. Fix options: add a User Permission for Project User projects too (and rely on `if_owner` for OmniQuery User), or move the surveyor's own rows to a separate doctype view.
-- [ ] **User Permissions are not recalculated when OmniQuery Manager is removed (PR #112).** Sync skips reviewers. If an administrator later removes OmniQuery Manager from a member, their User Permissions only appear on their next membership change, so until then they can see every project's responses through the Analyst role. Hook `User.on_update` (roles changed) to call `sync_user_project_roles`.
+- [ ] **Known gap (PR #112): Desk Report-view export for mixed members.** Frappe checks export per doctype, not per record. So a user who may export in one project or workspace and only view in another can export both from Desk's Report view; the export API refuses it. Fix by checking the export right per project when the report is exported.
+- [x] **A mixed member's own responses disappeared from the Desk list (PR #112).** Fixed with workspace access: the list adds the surveyor's own responses to those of the projects they view.
+- [x] **User Permissions were not recalculated when OmniQuery Manager was removed (PR #112).** No longer applies: access is read from the memberships on each request, and no User Permissions are kept.
 - [ ] **A Project Admin cannot create templates in their own project (found fixing PR #101).** `_can_create_template` lets a Project Admin create, but membership only grants OmniQuery Analyst, and that role has no create DocPerm on OmniQuery Template. So the DocPerm refuses before the hook runs, and only OmniQuery Manager can create. Either grant the Analyst role create (the hook still limits it to Project Admins), or drop the Project Admin branch and document that templates are the Manager's.
 - [ ] **OmniStack's tenant role guard blocks project membership (found verifying PR #112).** On sites running OmniStack, adding a user whose tenant does not subscribe to the OmniQuery module to a project fails the whole project save with "Cannot assign role OmniQuery Viewer: Module OmniQuery is not subscribed by tenant ...". Catch it in `_sync_roles` and show the same kind of message as the Role Profile warning, so the membership is saved and the admin knows why access is not active.
 - [ ] **The surveyor dashboard hides KPI errors (found fixing PR #100).** `get_surveyor_kpis` now raises on error instead of returning zeros, but `fetchServerMetrics` in `SurveyorDashboard.vue` still ends in an empty `catch (e) {}`, so a failure shows stale or zero counts with no sign anything went wrong. Show a small "Couldn't refresh" note and keep the last good counts.

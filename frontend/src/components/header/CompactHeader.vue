@@ -225,10 +225,11 @@ const { theme } = useTheme();
 const { email: userEmail, displayName: userDisplayName, userInitial } = useSession();
 
 const { isOnline, pendingWALCount, textSize, progressPercent, isRecording, isAudioPaused, canRecord, hasNoQuestions } = useOmniqueryContext();
-const { isGuest, isManager, isSurveyor, isAdmin } = useUserRoles();
+const { isGuest, isManager, isWorkspaceManager, isSurveyor, isAdmin } = useUserRoles();
 
 const roleLabel = computed(() => {
   if (isAdmin.value) return __("OmniQuery Admin");
+  if (isWorkspaceManager.value) return __("Workspace manager");
   if (isManager.value) return __("OmniQuery Manager");
   if (isSurveyor.value) return __("Field Surveyor");
   return __("Public Respondent");

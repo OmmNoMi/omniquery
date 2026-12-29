@@ -16,6 +16,7 @@ from frappe.utils import (
 from frappe.utils.data import convert_utc_to_system_timezone
 
 from omniquery.omniquery.doctype.omniquery_surveyor.omniquery_surveyor import ensure_surveyor_for_user
+from omniquery.permissions import template_workspace
 from omniquery.services.idempotency import canonical_key, invalid_key_message, new_key
 from omniquery.services.location import apply_location, located
 
@@ -117,16 +118,15 @@ def resolve_surveyor(user=None):
 		return "SURV-Administrator"
 
 
-def resolve_respondent(val):
-	"""Returns respondent docname only if it exists in OmniQuery Respondent, otherwise None."""
+def resolve_respondent(val, survey_template):
+	"""The registered respondent a device named by id, UID or name, looked up in the survey's own workspace only."""
+	val = str(val or "").strip()
 	if not val:
 		return None
-	val_str = str(val).strip()
-	if frappe.db.exists("OmniQuery Respondent", val_str):
-		return val_str
-	matched = frappe.db.get_value("OmniQuery Respondent", {"primary_name": val_str}, "name")
-	if matched:
-		return matched
+	workspace = template_workspace(survey_template) or ["is", "not set"]
+	for field in ("name", "respondent_uid", "primary_name"):
+		if name := frappe.db.get_value("OmniQuery Respondent", {field: val, "workspace": workspace}, "name"):
+			return name
 	return None
 
 
@@ -349,7 +349,7 @@ def sync_draft(data=None):
 		resp_doc.surveyor = resolve_surveyor()
 
 	resp_doc.template_version = sub.get("template_version") or 1
-	resp_doc.respondent = resolve_respondent(sub.get("respondent"))
+	resp_doc.respondent = resolve_respondent(sub.get("respondent"), template_name)
 	apply_location(resp_doc, sub)
 	resp_doc.captured_at_local = parse_local_datetime(sub.get("captured_at_local"))
 	resp_doc.synced_at = now_datetime()
@@ -586,7 +586,7 @@ def push_submissions(submissions, surveyor=None, raw_data=None):
 			resp_doc.template_version = sub.get("template_version") or 1
 			resp_doc.survey_status = "Submitted"
 			resp_doc.surveyor = surveyor
-			resp_doc.respondent = resolve_respondent(sub.get("respondent"))
+			resp_doc.respondent = resolve_respondent(sub.get("respondent"), template_name)
 			apply_location(resp_doc, sub)
 			resp_doc.captured_at_local = parse_local_datetime(sub.get("captured_at_local"))
 			if resp_doc.captured_at_local is None:
