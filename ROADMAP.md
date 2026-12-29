@@ -160,13 +160,29 @@ OmniQuery handles a whole project, from collection to reporting, for customers' 
 
 - [x] **1. Workspace membership decides access (built 28 Dec 2026, branch `feat/workspace-access`).** Workspace Admins and Managers work inside their own workspace only; a plain Workspace Member sees no data until a project adds them. Respondents belong to a workspace, and surveyors are seen by the workspaces they work in. Worked out live from the memberships by permission hooks (`workspace_access.py`), not User Permissions. `tests/test_workspace_access.py` checks every role with two workspaces.
   - [ ] A Workspace Admin can add any existing user, so the user picker shows names from other customers. Before selling workspaces to separate customers, invite by email instead.
-  - [ ] The Workspace column in lists shows `OQW-061`, not the name, when Workspace Title is empty. Use Workspace Name as the title.
+  - [x] The Workspace column in lists showed `OQW-061`, not the name, when Workspace Title was empty. Workspace Name is now used as the title, and a patch fills the old ones (29 Dec 2026).
   - [ ] A public survey shows on every signed-in surveyor's home, whichever workspace they work for, with its project and workspace name. Fine inside one company. With separate customers, keep the link open to everyone but list it only for its own workspace.
   - [ ] Projects without a workspace are seen only by site-wide roles and their own members. Put each one in a workspace.
+  - [ ] **Found setting up three real cases on the test site (29 Dec 2026):** a company with two departments, an NGO with two funders, and a research agency with two clients. Each admin saw only their own work. What was hard or missing:
+    - [ ] **Nobody but a System Manager can add a new person.** Neither the platform admin nor a Workspace Admin can create or invite a login. Use Frappe's own User Invitation, from the workspace and project forms. Do this first, together with limiting the user picker (above).
+    - [ ] **Results never show the answers.** Analytics counts submissions and surveyors only, and has no project filter on the page, so an NGO's two funders are added together. This is step 2.
+    - [ ] **A client viewer lands on the surveyor leaderboard.** They see the agency's interviewers by name and how each performs, and nothing about their own results. Give viewers the Results page and hide staff performance from them.
+    - [ ] **No anonymous survey.** An employee survey shows HR who gave each answer. Add an "Anonymous" setting on the survey that does not keep the surveyor, and say so to the person answering.
+    - [ ] **The words fit one kind of project.** "Grantor / Sponsoring Organization" is required on every project, and Target Category lists microenterprise groups. Make the first optional and call it "Client or funder"; make the second an Option Set or remove it.
+    - [ ] The workspace form asks for both "Workspace Name / Slug" and "Workspace Title". One name is enough.
+    - [ ] Team tables show email addresses, not names.
+    - [ ] Analytics shows a Field Quality Index of 100% beside a surveyor Quality Score of 0% for the same unreviewed answers. Show "Not reviewed yet" instead of 0%.
+    - [ ] The field app opens in Hindi for a new English-speaking user. Follow the user's or the site's language.
+    - [ ] **A site-wide OmniQuery Manager cannot list surveys.** `get_template_query_conditions` lets only the platform admin past, so a manager who reviews every answer sees no survey unless they belong to its project. Use the same rule as responses.
+    - [ ] **The main admin cannot approve answers.** The review steps are open to OmniQuery Manager and Workspace Manager only, so OmniQuery Admin sees no Approve button. Decide whether the admin should review, then add the role to the workflow or say so on screen.
 - [ ] **2. One place that works out results.** One server function counts, averages and compares the answers to a question, filtered by project, survey version, area, surveyor, date and review status. It checks project access itself, and says how many people answered. Charts, reports, Flow and MCP all call it. First use: a Results page showing each question with the chart that suits its type.
 - [ ] **3. Dashboards and reports people share.** Use Frappe's Dashboard, Dashboard Chart and Number Card, with a chart source that calls step 2. A dashboard belongs to a project and is shared with that project's roles. Add a client report as a Print Format, Excel, and an export without the 2,000-row stop.
 - [ ] **4. Ask the data, inside and outside.** Inside: a read-only Flow tool (`flow_tools`) over step 2 and a shipped skill on reading survey data. Outside: Claude and other chats use Frappe's own MCP server (`frappe/mcp`), which calls the same whitelisted method as the signed-in person. A project setting turns AI on; it starts off. The tool gives totals, not names, phone numbers or locations, and leaves out very small groups. Saving a chart to a dashboard needs a person's yes. Note: Frappe's MCP server also offers general document tools, which run with the person's own permissions. The AI switch and the totals-only rule limit our tool, not those; what an outside chat can read is decided by workspace access (step 1).
-- [ ] **5. Layouts through OmniDesk, where it is installed.** Ship Card View layouts for reviewing responses, and let OmniDesk's Flow tool change them. OmniQuery must still work without OmniDesk. Look at Frappe Insights only if step 3 falls short.
+- [ ] **5. Layouts through OmniDesk, where it is installed (started early, 29 Dec 2026).**
+  - [x] Workspaces, Projects, Surveys and Answers open as cards with names, totals, what waits for review, and buttons to what is inside. Answers can be approved and played from the list. Layouts are in `card_layouts.py`.
+  - [ ] Cards for Respondents, Surveyors and Supervisor Audits.
+  - [ ] Let OmniDesk's Flow tool change the layouts.
+  - OmniQuery must still work without OmniDesk. Look at Frappe Insights only if step 3 falls short.
 
 ### Phase 5: Automated Dual-Layer Testing & Verification
 - [ ] Server test suite (`test_survey_versions.py`, `test_question_scope.py`, `test_mandatory_rules.py`, `test_in_flight_sync.py`, `test_permissions.py`).

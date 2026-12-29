@@ -1,0 +1,138 @@
+"""OmniDesk cards for OmniQuery's lists, and the totals they show. OmniQuery works without OmniDesk."""
+
+import re
+from unittest.mock import patch
+
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+from omniquery.api.card_details import MAX_CARDS, _progress, get_card_details
+from omniquery.card_layouts import LAYOUTS, field_rows, sync_card_layouts
+from omniquery.patches.v1_0 import fill_workspace_titles
+from omniquery.tests.test_workspace_access import MANAGER, NEWCOMER, RESPONSE, TwoWorkspaces
+
+PROJECT, TEMPLATE, WORKSPACE = "OmniQuery Project", "OmniQuery Template", "OmniQuery Workspace"
+STATUS_FIELDS = {PROJECT: "status", TEMPLATE: "status", RESPONSE: "survey_status"}
+
+
+class TestCardLayouts(FrappeTestCase):
+	def test_every_value_a_card_names_exists(self):
+		for doctype, layout in LAYOUTS.items():
+			meta = frappe.get_meta(doctype)
+			keys = {f["key"] for f in layout.get("formulas", [])}
+			shown = {row["fieldname"] for row in field_rows(layout["columns"]) if row.get("fieldname")}
+			read = {rule["fieldname"] for rule in layout["format_rules"]}
+			for fieldname in shown | read:
+				self.assertTrue(fieldname in keys or meta.has_field(fieldname), f"{doctype}: {fieldname}")
+			buttons = {f"action:{a['action_label']}" for a in layout["actions"]}
+			self.assertLessEqual({rule["target"] for rule in layout["format_rules"]}, shown | buttons, doctype)
+
+	def test_a_button_is_hidden_by_a_rule_not_by_a_field_omnidesk_ignores(self):
+		for doctype, layout in LAYOUTS.items():
+			for action in layout["actions"]:
+				ignored = {"hidden_condition", "disabled_condition", "disabled_message", "roles"} & set(action)
+				self.assertFalse(ignored, f"{doctype}: {action['action_label']}")
+
+	def test_every_status_has_a_colour(self):
+		for doctype, fieldname in STATUS_FIELDS.items():
+			options = set(filter(None, frappe.get_meta(doctype).get_field(fieldname).options.split("\n")))
+			coloured = {rule["value"] for rule in LAYOUTS[doctype]["format_rules"] if rule["fieldname"] == fieldname}
+			self.assertEqual(options, coloured, doctype)
+
+	def test_every_card_link_filters_on_a_real_field(self):
+		slugs = {frappe.scrub(d).replace("_", "-"): d for d in LAYOUTS}
+		for doctype, layout in LAYOUTS.items():
+			for action in layout["actions"]:
+				if action["action_type"] != "URL Route":
+					continue
+				slug, field = re.fullmatch(r"/desk/([\w-]+)\?(\w+)=\{name\}", action["action_payload"]).groups()
+				self.assertEqual(frappe.get_meta(slugs[slug]).get_field(field).options, doctype)
+
+	def test_every_layout_is_the_way_its_list_opens(self):
+		hooks = frappe.get_hooks("omnidesk_card_view", app_name="omniquery")
+		self.assertEqual({d: v["default_layout"] for d, v in _flat(hooks).items()}, {d: v["view_name"] for d, v in LAYOUTS.items()})
+
+	def test_a_site_without_omnidesk_is_left_alone(self):
+		with patch("frappe.get_installed_apps", return_value=["frappe", "omniquery"]), patch("frappe.new_doc") as new_doc:
+			sync_card_layouts()
+		new_doc.assert_not_called()
+
+	def test_syncing_twice_keeps_one_layout_each(self):
+		if "omnidesk" not in frappe.get_installed_apps():
+			self.skipTest("OmniDesk is not installed")
+		sync_card_layouts()
+		sync_card_layouts()
+		for doctype, layout in LAYOUTS.items():
+			filters = {"ref_doctype": doctype, "view_name": layout["view_name"], "is_standard": 1}
+			self.assertEqual(frappe.db.count("Card View Setup", filters), 1)
+
+
+def _flat(hooks) -> dict:
+	return {d: {k: v[-1] if isinstance(v, list) else v for k, v in row.items()} for d, row in hooks.items()}
+
+
+class TestCardDetails(TwoWorkspaces):
+	def names(self, doctype):
+		return {key: self.records[key][doctype] for key in ("A", "B")}
+
+	def test_totals_match_the_lists_the_card_links_to(self):
+		self.as_user(MANAGER)
+		for doctype, field in ((PROJECT, "project"), (TEMPLATE, "survey_template")):
+			name = self.names(doctype)["A"]
+			answers = len(frappe.get_list(RESPONSE, filters={field: name, "survey_status": ["!=", "Draft"]}))
+			self.assertIn(f"{answers} answer", get_card_details(doctype, [name])[name]["totals"])
+
+	def test_a_workspace_manager_gets_nothing_of_another_workspace(self):
+		self.as_user(MANAGER)
+		for doctype in (WORKSPACE, PROJECT, TEMPLATE):
+			names = self.names(doctype)
+			self.assertEqual(set(get_card_details(doctype, list(names.values()))), {names["A"]}, doctype)
+
+	def test_a_client_reads_names_not_ids(self):
+		"""A project viewer may open neither the project nor the interviewer, so Frappe shows them IDs."""
+		project = frappe.get_doc(PROJECT, self.records["A"][PROJECT])
+		project.append("members", {"user": NEWCOMER, "project_role": "Project Viewer"})
+		project.save(ignore_permissions=True)
+		surveyor = frappe.db.get_value(RESPONSE, self.records["A"][RESPONSE], "surveyor")
+		self.as_user(NEWCOMER)
+		self.assertFalse(frappe.has_permission(PROJECT, "read"))
+		names = self.names(RESPONSE)
+		card = get_card_details(RESPONSE, list(names.values()))
+		self.assertEqual(set(card), {names["A"]})
+		self.assertEqual(card[names["A"]], {
+			"project_title": project.project_name,
+			"collected_by": frappe.db.get_value("OmniQuery Surveyor", surveyor, "surveyor_name"),
+		})
+		survey = self.records["A"][TEMPLATE]
+		self.assertEqual(get_card_details(TEMPLATE, [survey])[survey]["project_title"], project.project_name)
+
+	def test_a_card_never_shows_a_link_its_reader_may_not_open(self):
+		readable = {row.parent for row in frappe.get_all("DocPerm", {"role": "OmniQuery Viewer", "read": 1}, "parent")}
+		for doctype in (TEMPLATE, RESPONSE):
+			meta = frappe.get_meta(doctype)
+			for row in field_rows(LAYOUTS[doctype]["columns"]):
+				field = meta.get_field(row.get("fieldname") or "")
+				if field and field.fieldtype == "Link":
+					self.assertIn(field.options, readable, f"{doctype}: {field.fieldname}")
+
+	def test_review_text_tells_no_answers_from_all_reviewed(self):
+		self.assertEqual(_progress([], 0, 0)["to_review"], "")
+		self.assertEqual(_progress([], 3, 0)["to_review"], "All reviewed")
+		self.assertEqual(_progress([], 3, 2)["to_review"], "2 to review")
+
+	def test_a_workspace_is_never_without_a_title(self):
+		workspace = frappe.get_doc(WORKSPACE, self.records["A"][WORKSPACE])
+		workspace.workspace_title = ""
+		workspace.save(ignore_permissions=True)
+		self.assertEqual(workspace.workspace_title, workspace.workspace_name)
+
+		workspace.db_set("workspace_title", None)
+		other = self.records["B"][WORKSPACE]
+		frappe.db.set_value(WORKSPACE, other, "workspace_title", "Kept")
+		fill_workspace_titles.execute()
+		self.assertEqual(frappe.db.get_value(WORKSPACE, workspace.name, "workspace_title"), workspace.workspace_name)
+		self.assertEqual(frappe.db.get_value(WORKSPACE, other, "workspace_title"), "Kept")
+
+	def test_other_doctypes_and_long_lists_are_refused(self):
+		self.assertRaises(frappe.ValidationError, get_card_details, "User", ["Administrator"])
+		self.assertRaises(frappe.ValidationError, get_card_details, PROJECT, ["x"] * (MAX_CARDS + 1))

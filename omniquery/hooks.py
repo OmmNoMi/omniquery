@@ -45,7 +45,12 @@ add_to_apps_screen = [
 
 # include js in doctype views
 # doctype_js = {"doctype" : "public/js/doctype.js"}
-# doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
+doctype_list_js = {
+	"OmniQuery Workspace": "public/js/omniquery_lists.js",
+	"OmniQuery Project": "public/js/omniquery_lists.js",
+	"OmniQuery Template": "public/js/omniquery_lists.js",
+	"OmniQuery Response": "public/js/omniquery_lists.js",
+}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
@@ -88,6 +93,15 @@ add_to_apps_screen = [
 
 after_install = "omniquery.install.after_install"
 after_migrate = "omniquery.install.after_migrate"
+after_app_install = "omniquery.card_layouts.after_app_install"
+
+# How each list opens where OmniDesk is installed; card_layouts.py makes the layouts
+omnidesk_card_view = {
+	"OmniQuery Workspace": {"default_layout": "Workspaces"},
+	"OmniQuery Project": {"default_layout": "Projects"},
+	"OmniQuery Template": {"default_layout": "Surveys"},
+	"OmniQuery Response": {"default_layout": "Answers"},
+}
 
 website_route_rules = [
 	{"from_route": "/omniquery/<path:app_path>", "to_route": "omniquery"},

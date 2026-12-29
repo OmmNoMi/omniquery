@@ -28,6 +28,23 @@ cost real time to learn. Add to it when you learn something new.
   "Apps", the default, ignores them and shows one entry per app from the first `add_to_apps_screen`
   hook, so a surveyor sees no OmniQuery there.
 
+## Lists as OmniDesk cards
+
+`card_layouts.py` holds what each card shows; it is written to `Card View Setup` after every migrate, and
+after OmniDesk is installed. Without OmniDesk nothing runs and Frappe's lists stay.
+
+- A value the record does not hold (a total, a linked name) is a Template formula with a key. The browser
+  fills it through `frappe.listview_settings[doctype].formatters[key]` in `public/js/omniquery_lists.js`,
+  one call per page to `api/card_details.py`. Count with `frappe.get_list`, so a card never counts what its
+  reader cannot open.
+- Do not put a link field on a card if a reader has no read right on what it points to. Frappe shows them
+  the ID. Return the title from `card_details.py` for the records they may list.
+- Hide a button with a format rule (`target: "action:<Label>"`, `style: "Hide"`). `hidden_condition`,
+  `disabled_condition` and `roles` on Card View Action are stored and never used.
+- A doctype's own `_list.js` runs before the files in `doctype_list_js` and assigns the whole settings
+  object. Merge into it, `formatters` included.
+- A button to another list is a URL Route, `/desk/<slug>?<field>={name}`.
+
 ## frappe-ui components and the browser
 
 - A ref on a frappe-ui component holds the component, not its element. The fields expose `focus()`

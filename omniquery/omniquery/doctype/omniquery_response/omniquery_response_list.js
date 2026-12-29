@@ -1,17 +1,19 @@
 frappe.listview_settings["OmniQuery Response"] = {
 	add_fields: ["survey_status", "audio_recording", "gps_latitude", "gps_longitude", "captured_at_local"],
-	get_indicator: function(doc) {
-		if (doc.survey_status === "Approved") {
-			return [__("Approved"), "green", "survey_status,=,Approved"];
-		} else if (doc.survey_status === "Audit Flagged") {
-			return [__("Audit Flagged"), "red", "survey_status,=,Audit Flagged"];
-		} else if (doc.survey_status === "Supervisor Verified") {
-			return [__("Verified"), "blue", "survey_status,=,Supervisor Verified"];
-		} else if (doc.survey_status === "Submitted") {
-			return [__("Submitted"), "orange", "survey_status,=,Submitted"];
-		} else {
-			return [__("Draft"), "gray", "survey_status,=,Draft"];
-		}
+	// OmniDesk's card shows this check as a badge, only where it is set
+	formatters: {
+		is_outlier_flagged: (value) => (cint(value) ? __("Unusual timing or place") : ""),
+	},
+	get_indicator(doc) {
+		const colours = {
+			Approved: "green",
+			"Audit Flagged": "red",
+			Rejected: "red",
+			"Supervisor Verified": "blue",
+			Submitted: "orange",
+		};
+		const status = doc.survey_status || "Draft";
+		return [__(status), colours[status] || "gray", `survey_status,=,${status}`];
 	},
 	button: {
 		show: function(doc) {
@@ -27,16 +29,15 @@ frappe.listview_settings["OmniQuery Response"] = {
 			if (!doc.audio_recording) return;
 
 			const d = new frappe.ui.Dialog({
-				title: __("Interview Audio Preview: {0}", [doc.name]),
+				title: __("Recording of {0}", [frappe.utils.escape_html(doc.title || doc.name)]),
 				fields: [
 					{
 						fieldtype: "HTML",
 						fieldname: "audio_html",
 						options: `
 							<div class="p-3 text-center">
-								<p class="text-muted small mb-2">${doc.survey_template || ""} · ${doc.surveyor || ""}</p>
 								<audio controls autoplay style="width: 100%; height: 44px; border-radius: 8px;">
-									<source src="${doc.audio_recording}">
+									<source src="${frappe.utils.escape_html(doc.audio_recording)}">
 									Your browser does not support audio playback.
 								</audio>
 							</div>
