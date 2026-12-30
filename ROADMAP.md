@@ -205,7 +205,7 @@ Done by hand on the test site: invite people, make a choice list, a question, a 
 - [ ] **A shared link to an old survey version still takes new interviews** and does not say that a newer version exists. It should open the newest one.
 - [ ] Paste many choices into a choice list at once.
 - [ ] Words left over from Frappe: "Submit this document to confirm" and "Submitted" on a question, "No rows yet", "Edit Survey Question 4" on a new row, "amend" in the version hint.
-- [ ] Project labels "Target Beneficiaries" and "Geographic Scope & Notes" are too formal.
+- [ ] Project label "Geographic Scope & Notes" is too formal. ("Target Beneficiaries" is "Target Answers" since the Projects list redesign.)
 - [ ] The survey's activity log lists the stored copy and its fingerprint. Hide those two fields from it.
 - [x] Sidebar groups follow a project's order (Plan, Collect, Analyse, Manage), checked as a workspace manager, analyst, supervisor and client.
 - [x] A survey's questions stand under their sections, which open and close. An empty section can be filled directly.
