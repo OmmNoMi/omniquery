@@ -94,7 +94,9 @@
    "default": "0",
    "fieldname": "target_beneficiaries",
    "fieldtype": "Int",
-   "label": "Target Beneficiaries"
+   "label": "Target Answers",
+   "non_negative": 1,
+   "description": "How many answers the project needs. The Projects list shows how far it is. Leave it at 0 if there is no target."
   },
   {
    "fieldname": "daily_target",
