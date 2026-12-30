@@ -12,7 +12,7 @@ from omniquery.api.results import get_results, get_surveys
 from omniquery.api.survey import get_bootstrap_data, list_active_templates, user_can_fill_in
 from omniquery.api.sync import batch_push, resolve_surveyor, sync_draft
 from omniquery.services.idempotency import new_key
-from omniquery.services.results import question_kind, survey_results
+from omniquery.services.results import _choice, question_kind, survey_results
 from omniquery.tests.test_workspace_access import (
 	ADMIN,
 	DUAL,
@@ -134,7 +134,7 @@ class TestResults(ResultsCase):
 		asked = [q["code"] for q in survey_results(self.survey, SCHEMA)["questions"]]
 		self.assertEqual(asked, ["water", "needs", "treated", "minutes", "happy", "visited", "note"])
 
-	def test_every_offered_choice_is_listed_and_the_rest_is_other(self):
+	def test_everychoice_words_choice_is_listed_and_the_rest_is_other(self):
 		for value in ("Tap", "Tap", "River", "Sea"):
 			self.answer(water=value)
 		self.assertEqual(self.bars("water"), {"Tap": 2, "Well": 0, "River": 1})
@@ -147,6 +147,16 @@ class TestResults(ResultsCase):
 		self.answer(needs=[])
 		self.assertEqual(self.bars("needs"), {"Road": 2, "School": 1})
 		self.assertEqual(self.results()["questions"]["needs"]["answered"], 2)
+
+	def test_a_shared_choice_list_reads_in_words_not_codes(self):
+		question = {
+			"options": ["very_satisfied", "no_opinion"],
+			"options_translations": {"en": ["Very satisfied", "No opinion"], "hi": ["बहुत संतुष्ट", "कोई राय नहीं"]},
+		}
+		self.assertEqual(
+			_choice(question, {("very_satisfied", ""): 2})["bars"],
+			[{"label": "Very satisfied", "count": 2}, {"label": "No opinion", "count": 0}],
+		)
 
 	def test_a_switch_reads_yes_and_no(self):
 		self.answer(treated=True)
@@ -383,6 +393,18 @@ class TestExportIsComplete(ResultsCase):
 		self.assertEqual(
 			(row["needs [needs]"], row["minutes [minutes]"], row["note [note]"]), ("Road; School", "0", "")
 		)
+
+	def test_a_shared_choice_list_is_exported_in_words_of_its_own_survey(self):
+		words = {"needs": {"very_bad": "Very bad", "no_view": "No view"}, "water": {"tap": "Piped water"}}
+		schema = json.loads(json.dumps(SCHEMA))
+		for question in schema["questions"]:
+			if said := words.get(question["question_code"]):
+				question.update(options=list(said), options_translations={"en": list(said.values())})
+		frappe.db.set_value("OmniQuery Template", self.survey, "compiled_schema_json", json.dumps(schema))
+		self.answer(needs=["very_bad", "no_view", "Other: a well"], water="tap")
+		row = next(iter(self.exported()))
+		found = {heading.split("[")[-1]: value for heading, value in row.items()}
+		self.assertEqual((found["needs]"], found["water]"]), ("Very bad; No view; Other: a well", "Piped water"))
 
 	def test_headings_use_the_survey_wording_in_its_order(self):
 		frappe.db.set_value("OmniQuery Template", self.survey, "compiled_schema_json", json.dumps(SCHEMA))

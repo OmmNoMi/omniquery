@@ -24,8 +24,9 @@ export async function createSurvey(api, project, template) {
 }
 
 export async function removeSurvey(api, projectName, templateTitle) {
-  const { data: templates } = await api.get_list("OmniQuery Template", ["name", "docstatus"], [["title", "=", templateTitle]]);
-  for (const t of templates) {
+  const { data: templates } = await api.get_list("OmniQuery Template", ["name", "docstatus", "creation"], [["title", "=", templateTitle]]);
+  // a version links to the one before it, so the newest goes first
+  for (const t of templates.sort((a, b) => (a.creation < b.creation ? 1 : -1))) {
     // answers typed in a spec sync as draft responses, and a linked template cannot be deleted
     const { data: responses } = await api.get_list("OmniQuery Response", ["name", "docstatus"], [["survey_template", "=", t.name]]);
     for (const r of responses) {

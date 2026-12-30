@@ -8,32 +8,39 @@
  "field_order": [
   "title",
   "project",
-  "target_category",
   "column_break_meta",
-  "version",
-  "status",
-  "published_at",
-  "amended_from",
-  "replaces_earlier_version",
+  "target_category",
   "presentation_section",
   "presentation_mode",
   "auto_advance",
   "column_break_presentation",
-  "is_public_citizen_link",
-  "questions_tab",
-  "questions",
+  "interviews_named_by",
+  "version_section",
+  "version",
+  "status",
+  "column_break_version",
+  "published_at",
+  "amended_from",
+  "replaces_earlier_version",
+  "advanced_section",
+  "response_title_format",
+  "schema_hash_sha256",
+  "compiled_schema_json",
   "sections_tab",
   "sections",
+  "questions_tab",
+  "questions",
   "languages_tab",
   "supported_languages",
   "access_tab",
   "is_public",
+  "column_break_access",
+  "is_public_citizen_link",
+  "survey_link",
+  "team_section",
   "allowed_roles",
-  "allowed_users",
-  "compiled_tab",
-  "response_title_format",
-  "schema_hash_sha256",
-  "compiled_schema_json"
+  "column_break_team",
+  "allowed_users"
  ],
  "fields": [
   {
@@ -52,14 +59,51 @@
    "reqd": 1
   },
   {
+   "fieldname": "column_break_meta",
+   "fieldtype": "Column Break"
+  },
+  {
    "fieldname": "target_category",
    "fieldtype": "Select",
    "label": "Who Is Interviewed",
-   "options": "All\nMicro Enterprise\nSmall Business\nSHG Member\nAgriculture & Dairy\nHandicrafts"
+   "options": "All\nMicro Enterprise\nSmall Business\nSHG Member\nAgriculture & Dairy\nHandicrafts",
+   "description": "Shown on the survey in the app, so interviewers pick the right one."
   },
   {
-   "fieldname": "column_break_meta",
+   "fieldname": "presentation_section",
+   "fieldtype": "Section Break",
+   "label": "In the App"
+  },
+  {
+   "default": "Standard Section",
+   "fieldname": "presentation_mode",
+   "fieldtype": "Select",
+   "label": "How Questions Are Shown",
+   "options": "Standard Section\nOne-by-One Focus Popup\nFlexible"
+  },
+  {
+   "default": "1",
+   "fieldname": "auto_advance",
+   "fieldtype": "Check",
+   "label": "Go to the Next Question After a Choice"
+  },
+  {
+   "fieldname": "column_break_presentation",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "interviews_named_by",
+   "fieldtype": "Small Text",
+   "label": "Interviews Are Named By",
+   "is_virtual": 1,
+   "read_only": 1,
+   "description": "Tick \"Part of the Interview's Name\" on a question to choose this."
+  },
+  {
+   "fieldname": "version_section",
+   "fieldtype": "Section Break",
+   "label": "Version",
+   "depends_on": "eval:doc.docstatus || doc.amended_from"
   },
   {
    "default": "1",
@@ -67,8 +111,7 @@
    "fieldtype": "Int",
    "in_list_view": 1,
    "label": "Version",
-   "read_only": 1,
-   "description": "Goes up by one when you amend a published survey."
+   "read_only": 1
   },
   {
    "default": "Draft",
@@ -79,7 +122,12 @@
    "label": "Status",
    "options": "Draft\nPublished\nDeprecated",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "column_break_version",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "published_at",
@@ -106,45 +154,32 @@
    "description": "When this is published, interviewers start new answers on it and no longer see the earlier version. Answers already begun can still be sent."
   },
   {
-   "fieldname": "presentation_section",
+   "fieldname": "advanced_section",
    "fieldtype": "Section Break",
-   "label": "In the App"
+   "label": "Advanced",
+   "collapsible": 1
   },
   {
-   "default": "Standard Section",
-   "fieldname": "presentation_mode",
-   "fieldtype": "Select",
-   "label": "How Questions Are Shown",
-   "options": "Standard Section\nOne-by-One Focus Popup\nFlexible"
+   "description": "Question codes in curly brackets, for example {respondent_name} - {village}. Filled in for you when a question is ticked as part of the name.",
+   "fieldname": "response_title_format",
+   "fieldtype": "Data",
+   "label": "Interview Name, Written by Hand",
+   "read_only_depends_on": "eval:(doc.questions || []).some((row) => row.names_interview)"
   },
   {
-   "default": "1",
-   "fieldname": "auto_advance",
-   "fieldtype": "Check",
-   "label": "Go to the Next Question After a Choice"
+   "fieldname": "schema_hash_sha256",
+   "fieldtype": "Data",
+   "label": "Fingerprint of the Published Survey",
+   "read_only": 1,
+   "hidden": 1
   },
   {
-   "fieldname": "column_break_presentation",
-   "fieldtype": "Column Break"
-  },
-  {
-   "default": "0",
-   "description": "People answer in a browser, without signing in.",
-   "fieldname": "is_public_citizen_link",
-   "fieldtype": "Check",
-   "in_list_view": 1,
-   "label": "Anyone Can Answer by Link"
-  },
-  {
-   "fieldname": "questions_tab",
-   "fieldtype": "Tab Break",
-   "label": "Questions"
-  },
-  {
-   "fieldname": "questions",
-   "fieldtype": "Table",
-   "label": "Questions",
-   "options": "OmniQuery Template Question Reference"
+   "fieldname": "compiled_schema_json",
+   "fieldtype": "Code",
+   "label": "Published Survey as Data",
+   "options": "JSON",
+   "read_only": 1,
+   "hidden": 1
   },
   {
    "fieldname": "sections_tab",
@@ -159,11 +194,23 @@
    "description": "Each section is one page in the app. Leave this empty for a survey on one page."
   },
   {
+   "fieldname": "questions_tab",
+   "fieldtype": "Tab Break",
+   "label": "Questions"
+  },
+  {
+   "fieldname": "questions",
+   "fieldtype": "Table",
+   "label": "Questions",
+   "options": "OmniQuery Template Question Reference"
+  },
+  {
    "fieldname": "languages_tab",
    "fieldtype": "Tab Break",
    "label": "Languages"
   },
   {
+   "description": "Empty means the project's languages, or English and Hindi when the project has none.",
    "fieldname": "supported_languages",
    "fieldtype": "Table",
    "label": "Languages",
@@ -172,7 +219,7 @@
   {
    "fieldname": "access_tab",
    "fieldtype": "Tab Break",
-   "label": "Access"
+   "label": "Who Can Answer"
   },
   {
    "default": "0",
@@ -182,47 +229,59 @@
    "label": "All Interviewers Can Use It"
   },
   {
+   "fieldname": "column_break_access",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "People answer in a browser, without signing in.",
+   "fieldname": "is_public_citizen_link",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Anyone Can Answer by Link"
+  },
+  {
+   "fieldname": "survey_link",
+   "fieldtype": "Data",
+   "options": "URL",
+   "label": "Link to Share",
+   "is_virtual": 1,
+   "read_only": 1,
+   "depends_on": "eval:doc.is_public_citizen_link && doc.docstatus === 1"
+  },
+  {
+   "fieldname": "team_section",
+   "fieldtype": "Section Break",
+   "label": "Only Some of the Project Team",
+   "depends_on": "eval:!doc.is_public && !doc.is_public_citizen_link"
+  },
+  {
    "description": "Role names, separated by commas. Empty: no limit.",
    "fieldname": "allowed_roles",
    "fieldtype": "Small Text",
    "label": "Allowed Roles"
   },
   {
+   "fieldname": "column_break_team",
+   "fieldtype": "Column Break"
+  },
+  {
    "description": "Email addresses, separated by commas. Empty: no limit.",
    "fieldname": "allowed_users",
    "fieldtype": "Small Text",
    "label": "Allowed Users"
-  },
-  {
-   "fieldname": "compiled_tab",
-   "fieldtype": "Tab Break",
-   "label": "Advanced"
-  },
-  {
-   "default": "{respondent_name} - {village_gp} ({enterprise_name})",
-   "description": "Question codes in curly brackets, for example {respondent_name} - {village}.",
-   "fieldname": "response_title_format",
-   "fieldtype": "Data",
-   "label": "Name of Each Answer"
-  },
-  {
-   "fieldname": "schema_hash_sha256",
-   "fieldtype": "Data",
-   "label": "Fingerprint of the Published Survey",
-   "read_only": 1
-  },
-  {
-   "fieldname": "compiled_schema_json",
-   "fieldtype": "Code",
-   "label": "Published Survey as Data",
-   "options": "JSON",
-   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "is_submittable": 1,
- "links": [],
- "modified": "2026-12-29 15:00:00.000000",
+ "links": [
+  {
+   "group": "Interviews",
+   "link_doctype": "OmniQuery Response",
+   "link_fieldname": "survey_template"
+  }
+ ],
+ "modified": "2026-12-30 02:10:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Template",

@@ -144,15 +144,16 @@
    "label": "Languages"
   },
   {
+   "description": "The languages this project's surveys are asked in. A survey can choose its own. Empty means English and Hindi.",
    "fieldname": "supported_languages",
    "fieldtype": "Table",
-   "label": "Sanctioned Project Languages",
+   "label": "Languages",
    "options": "OmniQuery Supported Language"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-29 16:00:00.000000",
+ "modified": "2026-12-30 01:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Project",

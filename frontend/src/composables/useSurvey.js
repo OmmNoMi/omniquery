@@ -5,6 +5,7 @@ import { isAnswered } from "../utils/responsePayload";
 import { PHONE_ERROR, isPhoneQuestion, isValidMobile } from "../utils/phone";
 import { comparisonError } from "../utils/answerComparison";
 import { dateError, startingDate, surveyorAnswers } from "../utils/dateRules";
+import { numberError } from "../utils/numberRules";
 import { gridsByCode, inDisplayOrder } from "../utils/questionLayout";
 import { useTranslation } from "./useTranslation";
 import { REQUIRED_ERROR } from "../utils/requiredMessage";
@@ -451,14 +452,15 @@ export function useSurvey() {
     const logic = question.conditional_logic;
     const parentCode = logic.depends_on || logic.parent_question;
     if (!parentCode) return true;
-    const parentValue = responses.value[parentCode];
+    // a question with several answers counts for each of them
+    const given = [responses.value[parentCode]].flat().map(String);
     if (logic.operator === "equals" || logic.equals !== undefined) {
       const target = logic.equals !== undefined ? logic.equals : logic.value;
-      return String(parentValue) === String(target);
+      return given.includes(String(target));
     }
     if (logic.operator === "in" || Array.isArray(logic.in)) {
       const targetList = logic.in || logic.values || [];
-      return targetList.map(String).includes(String(parentValue));
+      return targetList.some((target) => given.includes(String(target)));
     }
     return true;
   }
@@ -579,6 +581,9 @@ export function useSurvey() {
         isValid = false;
       } else if (isQuestionVisible(q) && dateError(q, val, __)) {
         validationErrors.value[q.question_code] = dateError(q, val, __);
+        isValid = false;
+      } else if (isQuestionVisible(q) && numberError(q, val, __)) {
+        validationErrors.value[q.question_code] = numberError(q, val, __);
         isValid = false;
       }
     }

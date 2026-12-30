@@ -197,9 +197,9 @@ Done by hand on the test site: invite people, make a choice list, a question, a 
 - [x] **Translate opened on the wrong language, and Hindi was missing**, because only languages enabled for Frappe's own screens were offered.
 - [ ] **A surveyor who opens `/desk` sees "Not Permitted".** Send them to the field app when they sign in.
 - [ ] **New Workspace asks for a billing plan** and starts on Pro. Hide it until plans do something.
-- [ ] **Answers all have the same title** in lists. Name them by the person and place answered about.
+- [x] **Answers all have the same title** in lists. Tick the questions that name an interview.
 - [ ] The Respondents list shows more filters than it needs, and has no card layout yet.
-- [ ] A shared link to an old survey version should open the newest one.
+- [ ] **A shared link to an old survey version still takes new interviews** and does not say that a newer version exists. It should open the newest one.
 - [ ] Paste many choices into a choice list at once.
 - [ ] Words left over from Frappe: "Submit this document to confirm" and "Submitted" on a question, "No rows yet", "Edit Survey Question 4" on a new row, "amend" in the version hint.
 - [ ] Project labels "Target Beneficiaries" and "Geographic Scope & Notes" are too formal.
@@ -209,6 +209,26 @@ Done by hand on the test site: invite people, make a choice list, a question, a 
 - [ ] **Collect Answers shows to people who cannot collect**, such as a client. Frappe cannot hide a `URL` sidebar link by role. Use a Page with roles, or hide it another way.
 - [ ] A question cannot be dragged into an empty section. Change its Section field, or press the section's add button.
 - [ ] Not walked yet: Supervisor Audits and error logs.
+
+### Walkthrough of writing a survey (30 Dec 2026)
+Done on the test site as three people: an NGO lead writing a first survey, a research manager who needs limits and "ask only if", and an interviewer on a phone in Hindi and Marathi. The survey had its own questions, library questions and choice lists, and was published twice.
+
+- [x] The question form, the Translate window, and the Details, Sections, Languages and Advanced tabs were redone. The changelog lists what changed.
+- [x] Interviews are named by the questions ticked in the survey.
+- [ ] **Photo and Signature** cannot be answered in the app yet.
+- [ ] A question's card says "Only if" with a stored code when the choices come from the library, and does not name the other question.
+- [ ] A library question's card shows neither its choices, nor that it comes from the library, nor that a newer version exists.
+- [ ] A library question that is still a draft is offered without saying so. Its button says "Submit" where a survey says "Publish".
+- [ ] The library question form still has technical tabs, and does not show its version first.
+- [ ] Comparing two answers, and "ask only if" with several answers, can only be written as JSON.
+- [ ] Saving a new survey jumps back to the first tab.
+- [ ] Interviews of a survey without a ticked question all have the same name.
+- [ ] The success screen shows the English title and a long code, and says "offline queue" even when the interview was sent.
+- [ ] Results: a question that was not asked counts as unanswered, `?survey=` in the address does nothing, and versions 1 and 2 cannot be read together.
+- [ ] Allowed roles and people are typed as lists with commas. Let them be picked.
+- [ ] The Answer form in Desk shows codes and technical fields.
+- [ ] Copying a survey with Menu > Duplicate does not bring its questions' translations.
+- [ ] About 550 texts on the desk screens have no Hindi. The interviewers' app is complete.
 
 ### Phase 5: Automated Dual-Layer Testing & Verification
 - [ ] Server test suite (`test_survey_versions.py`, `test_question_scope.py`, `test_mandatory_rules.py`, `test_in_flight_sync.py`, `test_permissions.py`).

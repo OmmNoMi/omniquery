@@ -951,6 +951,17 @@ describe("a range question answered 0 counts as answered (#21)", () => {
     expect(wrapper.vm.s.progressPercent, "the 0 counts towards progress").toBe(50);
   });
 
+  it("reaches 100% without the questions the answers leave out", async () => {
+    await wrapper.vm.s.selectSurvey("OQS-YEARS", { startNew: true });
+    const asked = wrapper.vm.s.activeTemplate.questions;
+    asked.push({ question_code: "q_why", section_code: asked[0].section_code, field_type: "Data", conditional_logic: { depends_on: "q_village", equals: "Sonpur" } });
+    wrapper.vm.s.setResponse("q_years", 0);
+    wrapper.vm.s.setResponse("q_village", "Rampur");
+    expect(wrapper.vm.s.progressPercent).toBe(100);
+    wrapper.vm.s.setResponse("q_village", "Sonpur");
+    expect(wrapper.vm.s.progressPercent, "now it is asked").toBe(67);
+  });
+
   it("resumes a draft answered 0 past the range question, with the 0 still picked", async () => {
     await saveDraft({ q_years: 0 });
     await wrapper.vm.s.selectSurvey("OQS-YEARS", { draftId: "OQS-DRAFT-YEARS" });

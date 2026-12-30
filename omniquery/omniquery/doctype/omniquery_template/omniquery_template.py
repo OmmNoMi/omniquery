@@ -1,11 +1,14 @@
 import frappe
 from frappe.model.document import Document
-from frappe.utils import now_datetime
+from frappe.utils import get_url, now_datetime
 
+from omniquery.api.translations import carry_translations
 from omniquery.omniquery.doctype.omniquery_supported_language.omniquery_supported_language import ensure_languages
 from omniquery.services.answer_comparisons import validate_comparison_rules
 from omniquery.services.cascading_options import validate_cascading_questions
-from omniquery.services.schema_compiler import compile_template_schema, put_rows_in_display_order
+from omniquery.services.question_rules import validate_question_rules
+from omniquery.services.response_title import DEFAULT_RESPONSE_TITLE_FORMAT
+from omniquery.services.schema_compiler import compile_template_schema, put_rows_in_display_order, survey_context
 from omniquery.services.survey_codes import fill_in_survey_codes
 
 
@@ -38,7 +41,19 @@ class OmniQueryTemplate(Document):
 		if self.docstatus == 0 and self.status == "Published":
 			frappe.throw(frappe._("A template with status 'Published' must have docstatus 1. Use Submit to publish."))
 
+	def after_rename(self, old, new, merge=False):
+		self._carry_translations(old)
+
+	def _carry_translations(self, original):
+		"""A new version, and a survey given another name, keep the translations of its wording."""
+		contexts = {original: self.name}
+		for row in self.questions:
+			contexts[survey_context(original, row.question_code)] = survey_context(self.name, row.question_code)
+		carry_translations(contexts)
+
 	def before_save(self):
+		if self.is_new() and self.amended_from:
+			self._carry_translations(self.amended_from)
 		self._validate_immutability()
 		self._link_unlinked_questions()
 		self._compile_schema()
@@ -53,6 +68,7 @@ class OmniQueryTemplate(Document):
 		# and check every answer comparison
 		validate_cascading_questions(schema["questions"])
 		validate_comparison_rules(schema)
+		validate_question_rules(schema)
 		self._replace_earlier_version()
 
 	def _replace_earlier_version(self):
@@ -105,8 +121,32 @@ class OmniQueryTemplate(Document):
 		if self.docstatus == 1 and not self.flags.in_submit:
 			frappe.throw(frappe._("Cannot modify published template. Create a new version via Amend."))
 
+	@property
+	def survey_link(self):
+		return get_url(f"/omniquery/{self.name}")
+
+	@property
+	def interviews_named_by(self):
+		naming = [row.custom_label_override or row.label_en or row.question_code for row in self.questions if row.names_interview]
+		written = (self.response_title_format or "").strip()
+		if naming:
+			return "\n".join(naming)
+		if written and written != DEFAULT_RESPONSE_TITLE_FORMAT:
+			return written
+		return frappe._("The person's name, village and business when the survey asks for them, else the survey and the date.")
+
+	def _name_interviews(self):
+		"""The questions ticked as part of the name become the format; one written by hand stays while none is ticked."""
+		naming = [f"{{{row.question_code}}}" for row in self.questions if row.names_interview and row.question_code]
+		earlier = self.get_doc_before_save()
+		if naming:
+			self.response_title_format = " - ".join(naming)
+		elif earlier and any(row.names_interview for row in earlier.questions):
+			self.response_title_format = None
+
 	def _compile_schema(self):
 		# the schema asks sections and questions in the order Desk shows them (#169)
 		put_rows_in_display_order(self, "sections")
 		put_rows_in_display_order(self, "questions")
+		self._name_interviews()
 		return compile_template_schema(self)

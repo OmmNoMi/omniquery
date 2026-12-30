@@ -1,13 +1,19 @@
 import frappe
 from frappe.model.document import Document
 
-from omniquery.services.schema_compiler import put_rows_in_display_order
+from omniquery.api.translations import carry_translations
+from omniquery.omniquery.doctype.omniquery_question.omniquery_question import fill_in_scope_parents
+from omniquery.services.schema_compiler import option_set_context, put_rows_in_display_order
 from omniquery.services.survey_codes import fill_in_option_codes
 
 
 class OmniQueryOptionSet(Document):
 	def before_validate(self):
+		fill_in_scope_parents(self)
 		fill_in_option_codes(self)
+
+	def after_rename(self, old, new, merge=False):
+		carry_translations({option_set_context(old): option_set_context(new)})
 
 	def validate(self):
 		self._validate_scope_constraints()

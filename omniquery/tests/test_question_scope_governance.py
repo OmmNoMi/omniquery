@@ -71,7 +71,7 @@ class TestQuestionScopeGovernance(unittest.TestCase):
 			("OmniQuery Template", {"title": ["in", [self.template_title_1, self.template_title_2]]}),
 			("OmniQuery Question", {"question_code": ["like", "Q_SCOPE_TEST_%"]}),
 			("OmniQuery Project", {"project_name": "Scope Gov Test 2026"}),
-			("Translation", {"context": ["like", "Q_SCOPE_TEST_%"]}),
+			("Translation", {"context": ["like", "%Q_SCOPE_TEST_%"]}),
 		])
 		frappe.db.commit()
 
@@ -138,8 +138,7 @@ class TestQuestionScopeGovernance(unittest.TestCase):
 	def test_immutable_historical_survey_isolation(self):
 		"""
 		Immutable Historical Survey Invariant:
-		When Template 2 modifies/branches a question, older published Template 1
-		must continue pointing to its original question version without retrospective mutation.
+		Translating a question in Template 2 leaves both surveys on the library question they ask.
 		"""
 		# 1. Template 1 points to original Platform question
 		t1_q_ref_before = frappe.db.get_value(
@@ -179,10 +178,9 @@ class TestQuestionScopeGovernance(unittest.TestCase):
 			}],
 		)
 
-		# 4. Verify Template 2 was updated with the new branched/amended question
+		# 4. The wording is kept with the survey, so Template 2 still asks the library question
 		template_2.reload()
-		t2_q_ref = template_2.questions[0].question
-		self.assertNotEqual(t2_q_ref, self.platform_question.name)
+		self.assertEqual(template_2.questions[0].question, self.platform_question.name)
 
 		# 5. CRUCIAL CHECK: Verify Template 1 was NOT mutated and still points to original Platform Question
 		self.template_1.reload()

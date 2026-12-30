@@ -72,8 +72,7 @@ def load_template_translation_map(template_document, target_languages):
 
 	contexts = [template_document.name or ""]
 	for q in (template_document.questions or []):
-		if getattr(q, "question_code", None):
-			contexts.append(q.question_code)
+		contexts += question_contexts(template_document.name, q.question_code, getattr(q, "question", None))
 	contexts += [option_set_context(name) for name in option_sets_of(template_document)]
 	contexts = [c for c in contexts if c]
 
@@ -96,8 +95,25 @@ def load_template_translation_map(template_document, target_languages):
 
 
 def option_set_context(option_set_name):
-	"""Where an Option Set's own translations are kept, apart from any question code of the same name."""
+	"""Where an Option Set's own translations are kept, for every survey that offers it."""
 	return f"Option Set: {option_set_name}"
+
+
+def library_context(question_name):
+	"""Where a library question's own translations are kept, for every survey that asks it."""
+	return f"Question: {question_name}"
+
+
+def survey_context(template_name, question_code):
+	"""Where a survey keeps its translation of one question. Another survey may use the same code."""
+	# as long as Translation.context holds
+	return f"{template_name}: {question_code}"[:140]
+
+
+def question_contexts(template_name, question_code, library_question=None):
+	"""Where a question's translation is looked for: the survey's own wins over the library's."""
+	own = [survey_context(template_name, question_code)] if question_code else []
+	return own + ([library_context(library_question)] if library_question else [])
 
 
 def option_sets_of(template_document):
@@ -201,8 +217,9 @@ def format_question_dictionary(question_row, supported_langs, tr_map, tmpl_name)
 	raw_options = parse_choices(getattr(question_row, "options_json", None))
 	q_code = question_row.question_code or ""
 
-	label_translations = translate_label(label, [q_code, tmpl_name], supported_langs, tr_map)
-	options_translations = translate_choices(raw_options, {}, [q_code], supported_langs, tr_map)
+	contexts = question_contexts(tmpl_name, q_code, getattr(question_row, "question", None))
+	label_translations = translate_label(label, [*contexts, tmpl_name], supported_langs, tr_map)
+	options_translations = translate_choices(raw_options, {}, contexts, supported_langs, tr_map)
 
 	# a blank row value leaves the master question's depends_on_field to fill it
 	depends_on_field = getattr(question_row, "depends_on_field", None) or None
@@ -228,7 +245,7 @@ def format_question_dictionary(question_row, supported_langs, tr_map, tmpl_name)
 		"group_title": getattr(question_row, "group_title", None) or None,
 		"group_code": getattr(question_row, "group_code", None) or None,
 	}
-	return enrich_question_metadata(question_row, question_dictionary, supported_langs, tr_map)
+	return enrich_question_metadata(question_row, question_dictionary, supported_langs, tr_map, contexts)
 
 
 def translate_rule_message(rules):
@@ -236,6 +253,12 @@ def translate_rule_message(rules):
 	if isinstance(rules, dict) and isinstance(rules.get("message"), str):
 		rules["message_translated"] = frappe._(rules["message"])
 	return rules
+
+
+def translate_unit(rules, contexts, supported_langs, tr_map):
+	"""What a number counts, such as litres, in the survey's languages."""
+	if isinstance(rules, dict) and isinstance(rules.get("unit"), str) and rules["unit"]:
+		rules["unit_translations"] = translate_label(rules["unit"], contexts, supported_langs, tr_map)
 
 
 def translate_options(raw_options):
@@ -295,12 +318,16 @@ def refresh_translations(template_document):
 	own_choices = {row.question_code for row in template_document.questions if row.options_json}
 	for question in schema["questions"]:
 		code = question["question_code"]
-		question["label_translations"] = translate_label(question["label"], [code, template_document.name], langs, tr_map)
+		contexts = question_contexts(template_document.name, code, question.get("question"))
+		question["label_translations"] = translate_label(
+			question["label"], [*contexts, template_document.name], langs, tr_map
+		)
+		translate_unit(question.get("validation_rules"), contexts, langs, tr_map)
 		option_set = None if code in own_choices else question.get("options_set")
 		question["options_translations"] = translate_choices(
 			question.get("options"),
 			option_set_wording(option_set),
-			[code, option_set_context(option_set)] if option_set else [code],
+			[*contexts, option_set_context(option_set)] if option_set else contexts,
 			langs,
 			tr_map,
 		)
@@ -316,12 +343,21 @@ def option_set_wording(option_set_name):
 	return {row.option_code: row.label_text or row.option_code for row in rows}
 
 
-def enrich_question_metadata(question_row, question_dictionary, supported_langs, tr_map):
+def enrich_question_metadata(question_row, question_dictionary, supported_langs, tr_map, contexts):
 	"""Enriches question dictionary with control variants, ratings and option sets from master."""
 	q_ref = getattr(question_row, "question", None)
 	metadata = get_master_question_metadata(q_ref)
+	own_choices, own_rules = metadata.pop("options_json", None), metadata.pop("validation_rules_json", None)
+	if not question_dictionary.get("validation_rules"):
+		question_dictionary["validation_rules"] = translate_rule_message(parse_json_value(own_rules))
 	merge_master_metadata(question_dictionary, metadata)
-	resolve_question_options(question_dictionary, metadata, supported_langs, tr_map)
+	resolve_question_options(question_dictionary, metadata, supported_langs, tr_map, contexts)
+	if not question_dictionary.get("options") and own_choices:
+		options = parse_choices(own_choices)
+		question_dictionary["options"] = options
+		question_dictionary["options_translations"] = translate_choices(options, {}, contexts, supported_langs, tr_map)
+		question_dictionary["options_translated"] = question_dictionary["options_translations"].get("hi") or translate_options(options)
+	translate_unit(question_dictionary.get("validation_rules"), contexts, supported_langs, tr_map)
 	resolve_control_variant_and_toggle(question_row, question_dictionary, metadata)
 	return question_dictionary
 
@@ -333,7 +369,8 @@ def get_master_question_metadata(q_ref):
 	fields = [
 		"field_category", "control_variant", "rating_icon", "rating_max",
 		"rating_step", "temporal_granularity", "geographic_granularity",
-		"options_set", "allow_user_toggle", "depends_on_field", "group_title", "group_code"
+		"options_set", "allow_user_toggle", "depends_on_field", "group_title", "group_code",
+		"options_json", "validation_rules_json"
 	]
 	return frappe.db.get_value("OmniQuery Question", q_ref, fields, as_dict=True) or {}
 
@@ -345,7 +382,7 @@ def merge_master_metadata(question_dict, metadata):
 			question_dict[key] = value
 
 
-def resolve_question_options(question_dict, metadata, supported_langs, tr_map):
+def resolve_question_options(question_dict, metadata, supported_langs, tr_map, contexts):
 	"""Populates options from option set if options list is empty."""
 	if not question_dict.get("options") and metadata.get("options_set"):
 		opts = resolve_option_set_items(metadata["options_set"])
@@ -353,7 +390,7 @@ def resolve_question_options(question_dict, metadata, supported_langs, tr_map):
 		question_dict["options_translations"] = translate_choices(
 			opts,
 			option_set_wording(metadata["options_set"]),
-			[question_dict["question_code"], option_set_context(metadata["options_set"])],
+			[*contexts, option_set_context(metadata["options_set"])],
 			supported_langs,
 			tr_map,
 		)

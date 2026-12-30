@@ -149,7 +149,7 @@ def _result(question, given) -> dict:
 def _choice(question, given) -> dict:
 	"""How many people gave each choice, in the order the survey offers them. One person counts once a choice."""
 	counts, other = Counter(), 0
-	offered = _offered(question)
+	offered = choice_words(question)
 	for (text, json), times in given.items():
 		values = {YES_NO.get(str(v), str(v)) for v in _listed(text, json)}
 		known = values & offered.keys()
@@ -162,11 +162,13 @@ def _choice(question, given) -> dict:
 	}
 
 
-def _offered(question) -> dict:
-	offered = {}
-	for option in all_options(question.get("options")):
+def choice_words(question) -> dict:
+	"""{value: words}. A choice from a shared Choice List is stored as its code, such as very_satisfied."""
+	offered, options = {}, all_options(question.get("options"))
+	words = all_options((question.get("options_translations") or {}).get("en"))
+	for option, word in zip(options, words if len(words) == len(options) else options, strict=True):
 		value = option_value(option)
-		label = option.get("label") if isinstance(option, dict) else None
+		label = word.get("label") if isinstance(word, dict) else word if words else None
 		offered.setdefault(YES_NO.get(str(value), str(value)), str(label or YES_NO.get(str(value), value)))
 	return offered or {"Yes": "Yes", "No": "No"}
 

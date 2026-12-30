@@ -36,6 +36,21 @@ export function dependsOnQuestion(question, questionsByCode) {
   return (code && questionsByCode && questionsByCode.get(code)) || null;
 }
 
+// the question that decides whether this one is asked ("Ask Only If" on the survey form)
+export function askedAfterQuestion(question, questionsByCode) {
+  const logic = question?.conditional_logic;
+  return questionsByCode?.get(logic?.depends_on || logic?.parent_question) || null;
+}
+
+// when this question is asked, in the words the interviewer sees: “Is there a toilet?”: Yes
+export function askedOnlyIf({ getQuestionLabel, getOptionLabel }, question, parent) {
+  const logic = question?.conditional_logic;
+  if (!logic || !parent) return "";
+  const answers = [logic.equals ?? logic.value ?? logic.in ?? logic.values ?? []].flat();
+  const { text } = splitQuestionNumber(getQuestionLabel(parent));
+  return `“${text}”: ${answers.map((answer) => getOptionLabel(answerChoice(parent, answer))).join(", ")}`;
+}
+
 // why a dependent question has no choices to offer: "parent" until its parent is answered,
 // "none" when the parent's answer has no choices of its own, null when it has choices
 export function choicesWaitOn(question, parentValue) {

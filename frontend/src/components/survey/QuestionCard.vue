@@ -15,7 +15,7 @@
     @touchend="onTouchEnd"
     @touchcancel="onTouchCancel"
     @contextmenu.prevent="openConfigModal"
-    :class="questionCardClass({ notApplicable, error: errorMessage, focused: isFocused, completed: isCompleted })"
+    :class="questionCardClass({ notApplicable, error: problem, focused: isFocused, completed: isCompleted })"
   >
     <ParentGridCard :grid="parentQuestion" />
 
@@ -63,7 +63,7 @@
         :labelledby="'q_label_' + question.question_code"
         :inputId="'q_input_' + question.question_code"
         :descriptionId="questionDescription ? 'q_desc_' + question.question_code : undefined"
-        :errorId="errorMessage ? 'q_err_' + question.question_code : undefined"
+        :errorId="problem ? 'q_err_' + question.question_code : undefined"
         :displayMode="effectiveMode"
         :rangeFormat="rangeFormat"
         :parentValue="parentValue"
@@ -80,7 +80,7 @@
 
     <!-- Validation Error -->
     <p
-      v-if="errorMessage"
+      v-if="problem"
       :id="'q_err_' + question.question_code"
       role="alert"
       class="mt-2 text-xs-semibold text-rose-600"
@@ -213,9 +213,9 @@
           <div v-if="dependencySummary" class="flex items-center justify-between px-3.5 py-2.5">
             <span class="text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
               <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-              {{ __('Depends On') }}
+              {{ __('Ask Only If') }}
             </span>
-            <span class="font-bold text-amber-700 dark:text-amber-400 truncate max-w-[200px]">
+            <span class="font-bold text-amber-700 dark:text-amber-400 text-right max-w-[200px]">
               {{ dependencySummary }}
             </span>
           </div>
@@ -238,6 +238,10 @@
 </template>
 
 <script setup>
+import { askedOnlyIf } from "../../utils/cascadingOptions";
+import { refDebounced } from "@vueuse/core";
+import { dateError } from "../../utils/dateRules";
+import { limitsInWords, numberError } from "../../utils/numberRules";
 import { ref, computed, onMounted, onUnmounted, nextTick } from "vue";
 import { Badge, Button, Dialog, TabButtons } from "frappe-ui";
 import { DialogDescription } from "reka-ui";
@@ -274,6 +278,11 @@ const props = defineProps({
   parentValue: {
     type: [String, Number, Boolean, Array],
     default: undefined,
+  },
+  // the question whose answer decides whether this one is asked, from askedAfterQuestion
+  askedAfter: {
+    type: Object,
+    default: null,
   },
   // the question named by depends_on_field (District for Block), from dependsOnQuestion
   dependsOn: {
@@ -404,23 +413,9 @@ function onCardKeydown(e) {
   field.value?.typeahead(e);
 }
 
-const validationRuleSummary = computed(() => {
-  const r = props.question.validation_rules;
-  if (!r) return null;
-  if (r.min !== undefined && r.max !== undefined) return `Min: ${r.min}, Max: ${r.max}`;
-  if (r.min !== undefined) return `Min: ${r.min}`;
-  if (r.max !== undefined) return `Max: ${r.max}`;
-  return null;
-});
+const validationRuleSummary = computed(() => limitsInWords(props.question, __));
 
-const dependencySummary = computed(() => {
-  const logic = props.question.conditional_logic;
-  if (!logic) return null;
-  if (typeof logic === "object") {
-    return logic.depends_on || logic.field || logic.parent || __("Conditional Rule");
-  }
-  return String(logic);
-});
+const dependencySummary = computed(() => askedOnlyIf({ getQuestionLabel, getOptionLabel }, props.question, props.askedAfter));
 
 const questionLabel = computed(() => getQuestionLabel(props.question));
 
@@ -473,13 +468,22 @@ function onGlobalChoiceMode(e) {
 }
 
 
+// A number or date outside its limits says so while the person is still there to ask again, not only at
+// Next or Submit. It waits for a pause in the typing: "3" is on its way to 30, and a message that came
+// with the tap on the next question would push that question from under the finger.
+const outsideLimits = computed(() =>
+  props.notApplicable ? "" : dateError(props.question, props.modelValue, __) || numberError(props.question, props.modelValue, __),
+);
+const settledOutsideLimits = refDebounced(outsideLimits, 600);
+const problem = computed(() => props.errorMessage || (outsideLimits.value && settledOutsideLimits.value));
+
 // a required question left empty says what to do: "Choose District", "Enter Entrepreneur Name"
-const shownError = computed(() => errorText(__, props.errorMessage, control.value.action, parsedQuestionMeta.value.text));
+const shownError = computed(() => errorText(__, problem.value, control.value.action, parsedQuestionMeta.value.text));
 
 // one state at a time (#23): an error wins over Answered, so a wrong phone number is not "Answered"
 const cardStatus = computed(() => {
   if (props.notApplicable) return "not-applicable";
-  if (props.errorMessage) return "invalid";
+  if (props.errorMessage || outsideLimits.value) return "invalid";
   return isCompleted.value ? "answered" : "empty";
 });
 

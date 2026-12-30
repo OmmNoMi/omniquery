@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { answerChoice, byQuestionCode, choiceOptions, choicesWaitMessage, choicesWaitOn, dependsOnQuestion, hasOptions, optionsForParent, parentAnswer, staleDependentAnswers } from "../cascadingOptions";
+import { answerChoice, askedAfterQuestion, askedOnlyIf, byQuestionCode, choiceOptions, choicesWaitMessage, choicesWaitOn, dependsOnQuestion, hasOptions, optionsForParent, parentAnswer, staleDependentAnswers } from "../cascadingOptions";
 
 // #24: Block offers only the chosen District's blocks. omniquery/services/cascading_options.py
 // checks the same rules on the server.
@@ -116,5 +116,27 @@ describe("cascading options (#24)", () => {
     expect(staleDependentAnswers([district, multi], { district: "Churu", block: ["Baran"] }, "district"))
       .toStrictEqual({ block: undefined });
     expect(staleDependentAnswers([district, multi], { district: "Churu", block: ["Sujangarh"] }, "district")).toStrictEqual({});
+  });
+});
+
+describe("ask only if, as the interviewer reads it", () => {
+  const toilet = { question_code: "toilet", label: "4. Is there a toilet?", options: ["Yes", "No"], options_translated: ["हाँ", "नहीं"] };
+  const byCode = new Map([["toilet", toilet]]);
+  const words = { getQuestionLabel: (q) => q.label, getOptionLabel: (choice) => choice.compiled || choice.label };
+  const asked = (conditional_logic) => ({ question_code: "used", conditional_logic });
+
+  it("names the question and the answer in the survey's language, not their codes", () => {
+    const question = asked({ depends_on: "toilet", equals: "Yes" });
+    const parent = askedAfterQuestion(question, byCode);
+    expect(parent).toBe(toilet);
+    expect(askedOnlyIf(words, question, parent)).toBe("“Is there a toilet?”: हाँ");
+    expect(askedOnlyIf(words, asked({ parent_question: "toilet", in: ["Yes", "No"] }), toilet)).toBe("“Is there a toilet?”: हाँ, नहीं");
+  });
+
+  it("says nothing about a question everyone is asked, or a parent that is not there", () => {
+    expect(askedAfterQuestion({ question_code: "x" }, byCode)).toBeNull();
+    expect(askedOnlyIf(words, { question_code: "x" }, toilet)).toBe("");
+    expect(askedAfterQuestion(asked({ depends_on: "gone", equals: "Yes" }), byCode)).toBeNull();
+    expect(askedOnlyIf(words, asked({ depends_on: "gone", equals: "Yes" }), null)).toBe("");
   });
 });

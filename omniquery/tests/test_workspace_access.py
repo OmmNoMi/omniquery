@@ -214,6 +214,22 @@ class TestWorkspaceAccess(TwoWorkspaces):
 			self.assertRaises(frappe.PermissionError, frappe.get_doc({**choice_list, "workspace": own, **refused}).insert)
 		self.assertTrue(frappe.get_doc({**choice_list, "workspace": own}).insert().name)
 
+	def test_a_question_or_choice_list_for_a_project_joins_its_workspace(self):
+		"""Someone who runs two workspaces picks only the project: the form has no workspace to show then."""
+		self.as_user(MANAGER)
+		for doctype, words in (
+			("OmniQuery Question", {"label_en": "WsAccess project question", "field_category": "Text Input"}),
+			("OmniQuery Option Set", {"set_name": "WsAccess Project List", "status": "Active"}),
+		):
+			for scope, field, parent in (("Project", "project", "OmniQuery Project"), ("Survey", "survey_template", "OmniQuery Template")):
+				new = {"doctype": doctype, "scope": scope, **words}
+				if "set_name" in words:
+					new["set_name"] += f" {scope}"
+				self.assertRaises(frappe.PermissionError, frappe.get_doc({**new, field: self.records["B"][parent]}).insert)
+				made = frappe.get_doc({**new, field: self.records["A"][parent]}).insert()
+				self.assertEqual(made.workspace, self.records["A"]["OmniQuery Workspace"])
+				made.save()
+
 	def test_only_the_workspace_admin_changes_the_team(self):
 		self.assertTrue(self.can("write", "OmniQuery Workspace", "A", ADMIN))
 		self.assertFalse(self.can("write", "OmniQuery Workspace", "A", MANAGER))

@@ -8,7 +8,7 @@ from frappe.utils.csvutils import escape_formula_injection
 
 from omniquery.permissions import EXPORT_PROJECT_ROLES, permitted_projects
 from omniquery.services.location import located
-from omniquery.services.results import questions_in_order
+from omniquery.services.results import choice_words, questions_in_order
 
 RESPONSE_FIELDS = [
 	"name", "survey_template", "template_version", "survey_status", "surveyor", "captured_at_local",
@@ -59,10 +59,12 @@ def _within(response, from_date, to_date) -> bool:
 
 
 def _flatten(responses):
-	by_parent, labels = {}, _survey_labels(responses)
+	by_parent, (labels, words) = {}, _survey_wording(responses)
 	for batch in create_batch(responses, BATCH):
-		for item in _items([r.name for r in batch]):
-			by_parent.setdefault(item.parent, {})[item.question_code] = _answer(item)
+		survey = {r.name: r.survey_template for r in batch}
+		for item in _items(list(survey)):
+			said = words.get((survey[item.parent], item.question_code), {})
+			by_parent.setdefault(item.parent, {})[item.question_code] = _answer(item, said)
 			labels.setdefault(item.question_code, item.question_label or item.question_code)
 	asked = {code for answers in by_parent.values() for code in answers}
 	codes = [code for code in labels if code in asked]
@@ -75,20 +77,25 @@ def _items(responses):
 	return frappe.get_all("OmniQuery Response Item", filters=filters, fields=ITEM_FIELDS, order_by="idx asc")
 
 
-def _survey_labels(responses) -> dict:
-	"""{question code: its wording}, in the order the surveys ask them. An answer keeps only the code."""
+def _survey_wording(responses) -> tuple[dict, dict]:
+	"""{question code: its wording} in the order the surveys ask them, and {(survey, code): {choice: its words}}.
+
+	An answer keeps only the codes, and one from a shared Choice List reads "very_satisfied"."""
 	surveys = {r.survey_template for r in responses if r.survey_template}
 	compiled = frappe.get_all(
 		"OmniQuery Template",
 		filters={"name": ["in", list(surveys)]},
-		pluck="compiled_schema_json",
+		fields=["name", "compiled_schema_json"],
 		order_by="creation desc",
 	)
-	labels = {}
-	for schema in compiled:
-		for question in questions_in_order(frappe.parse_json(schema) or {}):
-			labels.setdefault(question["question_code"], question.get("label") or question["question_code"])
-	return labels
+	labels, words = {}, {}
+	for survey in compiled:
+		for question in questions_in_order(frappe.parse_json(survey.compiled_schema_json) or {}):
+			code = question["question_code"]
+			labels.setdefault(code, question.get("label") or code)
+			if (question.get("options_translations") or {}).get("en"):
+				words[survey.name, code] = choice_words(question)
+	return labels, words
 
 
 def _row(response, answers, codes):
@@ -102,13 +109,13 @@ def _value(response, field):
 	return "" if response.get(field) is None else response.get(field)
 
 
-def _answer(item):
+def _answer(item, words):
 	"""A list of choices reads as text. value_numeric is 0 for every answer that is not a number, so it comes last."""
 	if item.value_text or not item.value_json:
-		return item.value_text or item.value_numeric or ""
+		return words.get(item.value_text, item.value_text) or item.value_numeric or ""
 	value = frappe.parse_json(item.value_json)
 	if isinstance(value, list) and not any(isinstance(v, (dict, list)) for v in value):
-		return "; ".join(str(v) for v in value)
+		return "; ".join(str(words.get(str(v), v)) for v in value)
 	return item.value_json
 
 

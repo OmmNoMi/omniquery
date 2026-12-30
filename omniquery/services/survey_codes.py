@@ -8,9 +8,19 @@ import re
 import frappe
 from frappe import _
 
+from omniquery.services.question_rules import fill_in_question_rules
 from omniquery.services.schema_compiler import parse_choices
 
 MAX_LENGTH = 40
+# the answer type of a library question, by its control, else by its kind of answer
+LIBRARY_CONTROL_TYPES = {"Slider": "Range (Slider)", "Currency": "Currency (INR)", "Rating": "Rating (1-5)"}
+LIBRARY_ANSWER_TYPES = {
+	"Choice (Single)": "Single Choice (Radio)",
+	"Choice (Multi)": "Multiple Choice (Checkbox)",
+	"Numerical": "Decimal",
+	"Temporal": "Date",
+	"Geographic": "GPS Location",
+}
 
 
 def fill_in_survey_codes(survey):
@@ -20,6 +30,7 @@ def fill_in_survey_codes(survey):
 	_fill_in_question_codes(survey)
 	for row in survey.questions or []:
 		row.options_json = one_choice_per_line(row.options_json)
+	fill_in_question_rules(survey)
 
 
 def fill_in_option_codes(option_set):
@@ -65,10 +76,20 @@ def _fill_in_question_codes(survey):
 		if row.question and not (row.question_code and row.label_en):
 			code, label = frappe.db.get_value("OmniQuery Question", row.question, ["question_code", "label_en"]) or (None, None)
 			row.question_code, row.label_en = row.question_code or code, row.label_en or label
+		if row.question and row.field_type in (None, "", "Text"):
+			row.field_type = _library_answer_type(row.question)
 		if not row.question_code:
 			words = _code_from(row.label_en or row.custom_label_override) or "question"
 			row.question_code = _free_code(words, lambda code: code in taken or _in_use(code))
 		taken.add(row.question_code)
+
+
+def _library_answer_type(question):
+	kind, control, dates = frappe.db.get_value(
+		"OmniQuery Question", question, ["field_category", "control_variant", "temporal_granularity"]) or (None, None, None)
+	if kind == "Temporal" and dates == "Time":
+		return "Time"
+	return (kind == "Numerical" and LIBRARY_CONTROL_TYPES.get(control)) or LIBRARY_ANSWER_TYPES.get(kind, "Text")
 
 
 def _in_use(code):
