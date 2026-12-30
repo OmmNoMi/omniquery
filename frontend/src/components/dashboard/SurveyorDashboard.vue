@@ -300,7 +300,7 @@ const topDraft = computed(() => {
   const tmpl = props.templates.find((t) => (t.name || t.template_name) === draft.template_name);
   return {
     ...draft,
-    title: tmpl?.title || draft.template_name,
+    title: tmpl?.title || draft.title || draft.template_name,
     response_title_format: tmpl?.response_title_format || draft.response_title_format || "{respondent_name} - {village_gp} ({enterprise_name})",
   };
 });

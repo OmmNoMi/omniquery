@@ -1,10 +1,30 @@
 import { describe, it, expect } from "vitest";
-import { controlOptions, controlTypeLabel, displayModeForCount, questionControl, templateDisplayMode } from "../questionControl";
+import { controlOptions, controlTypeLabel, displayModeForCount, keepStandingAlone, questionControl, templateDisplayMode } from "../questionControl";
 
 const kind = (question) => questionControl({ question_code: "q", label_en: "Question", ...question }).kind;
 const words = { __: (text) => text, getOptionLabel: (option) => option.label };
 
+describe("keepStandingAlone", () => {
+  const { standsAlone } = questionControl({ field_type: "Multiple Choice (Checkbox)", options: ["Cow", "Goat", "None"], validation_rules: { stands_alone: "None" } });
+  it.each([
+    ["None clears the others", ["Cow", "Goat"], ["Cow", "Goat", "None"], ["None"]],
+    ["another choice takes None away", ["None"], ["None", "Cow"], ["Cow"]],
+    ["unticking changes nothing else", ["Cow", "Goat"], ["Cow"], ["Cow"]],
+    ["a first tick from no answer", "", ["None"], ["None"]],
+  ])("%s", (_name, before, after, kept) => expect(keepStandingAlone(standsAlone, before, after)).toEqual(kept));
+
+  it("leaves a question without one alone", () => {
+    expect(keepStandingAlone([], ["Cow"], ["Cow", "None"])).toEqual(["Cow", "None"]);
+    expect(keepStandingAlone(undefined, "", "Cow")).toBe("Cow");
+  });
+});
+
 describe("questionControl", () => {
+  it("shows a number's unit, in its languages", () => {
+    const rules = { unit: " acres ", unit_translations: { hi: "एकड़" } };
+    expect(questionControl({ field_type: "Decimal", validation_rules: rules })).toMatchObject({ unit: "acres", unitTranslations: { hi: "एकड़" } });
+  });
+
   it.each([
     ["text", { field_type: "Text" }],
     ["text", {}],

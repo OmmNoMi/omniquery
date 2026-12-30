@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, onTestFinished } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { nextTick } from "vue";
 
@@ -529,12 +529,21 @@ describe("the microphone records for the draft being filled (#37)", () => {
   it("explains a blocked microphone in an alert the surveyor can dismiss by name", async () => {
     navigator.mediaDevices.getUserMedia.mockRejectedValue(micError("NotAllowedError"));
     await openSurvey();
+    const scrolledTo = [];
+    const scrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () { scrolledTo.push(this); };
+    onTestFinished(() => { Element.prototype.scrollIntoView = scrollIntoView; });
     micButton().click();
     await vi.waitFor(() => expect(document.body.textContent).toContain("Microphone access is blocked"));
     expect(document.body.textContent).toContain("Allow microphone access for this site in your browser settings");
+    // the microphone is in the sticky header, the message at the top of a page that may be scrolled away
+    await vi.waitFor(() => expect(scrolledTo.some((el) => el.textContent.includes("Microphone access is blocked"))).toBe(true));
 
     const dismiss = Array.from(document.body.querySelectorAll("main button")).find((b) => b.getAttribute("aria-label") === "Dismiss" || b.textContent.trim() === "Dismiss");
     expect(dismiss, "a Dismiss button with a name").toBeTruthy();
+    // in the corner, as frappe-ui puts its own; the actions slot gives it a line of its own under the text
+    expect(dismiss.closest("[data-slot='actions']"), "not in the row for actions").toBeNull();
+    expect(dismiss.className).toMatch(/\babsolute\b/);
     dismiss.click();
     await nextTick();
     expect(document.body.textContent).not.toContain("Microphone access is blocked");

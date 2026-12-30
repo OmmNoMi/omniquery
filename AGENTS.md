@@ -77,6 +77,12 @@ after OmniDesk is installed. Without OmniDesk nothing runs and Frappe's lists st
 - In a browser spec, move an answer through review with the app's own `apply_response_workflow` and a reason. Frappe's `apply_workflow` is refused for Reject and Flag.
 - Desk runs a page's script in the global scope. Keep its names inside a block, and use `const f = () => {}`: a `function` in a block still becomes global.
 
+### A survey's versions, and choices that were renamed
+- An answer stores the choice's value, never its wording. Renaming a choice keeps the value: `services/renamed_choices.py` turns the row's `renamed_choices` (new words to kept answer) into the schema's `options_translations["en"]`. Read a choice's words from there, never from the stored answer.
+- `earlier_versions(survey)` walks `amended_from` and stops at another project. The newest wording wins, and questions or choices only an earlier version had are added.
+- A question's `asked` counts only the interviews of versions that had it. Don't divide by all interviews.
+- Only people who may export read versions together. Everyone else reads one version at a time. Keep it so.
+
 ### Shared dashboards, the client report and Excel
 
 - `services/shared_results.py` is what people outside the team see: it takes the counts from `results.py` and hides small groups. The chart source, the number card, the print format and Excel all read it. Never show them an unhidden count, and never say how large a hidden one is.
@@ -660,6 +666,7 @@ Nothing reaches `develop` without a passing retest.
   script; set `frappe.local.lang = "en"` first.
 - **Rows are saved in `display_order`.** A row moved on screen goes back unless the move also sets it.
 - **Frappe allows one amendment per record,** so a survey's versions form one line, never branches.
+- **Frappe bug, not fixed upstream (seen in 16.60.2): form tabs never move `aria-selected` or the Tab stop.** `Tab.set_active()` in `form/tab.js` adds the `active` class first, so Bootstrap's own handler sees an active tab and returns early. After any click a screen reader still hears the first tab as the selected one. The fix belongs in OmniDesk or Frappe, for every form. Until then a test asks what the tab shows, not `aria-selected`.
 
 ## Frappe gotchas from the October test pass
 

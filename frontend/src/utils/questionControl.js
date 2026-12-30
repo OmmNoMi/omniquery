@@ -90,9 +90,21 @@ export function questionControl(question) {
     action: ACTIONS[kind] || "enter",
     yesNo: kind === "choice" && isYesNo(question),
     multiple: kind === "choice" && isMultiple(question),
+    standsAlone: kind === "choice" ? [question.validation_rules?.stands_alone ?? []].flat() : [],
     wholeNumber: WHOLE_NUMBER_TYPES.includes(question.field_type),
+    ...(kind === "number" && unitOf(question)),
     ...(kind === "range" && { range: rangeOf(question) }),
   };
+}
+
+// The answer after a tick: a choice that stands alone, such as "None", takes the others with it, and any
+// other choice takes it away.
+export function keepStandingAlone(standsAlone, before, after) {
+  if (!standsAlone?.length || !Array.isArray(after)) return after;
+  const ticked = after.filter((value) => ![before].flat().includes(value));
+  if (!ticked.length) return after;
+  const alone = ticked.find((value) => standsAlone.includes(value));
+  return alone === undefined ? after.filter((value) => !standsAlone.includes(value)) : [alone];
 }
 
 // A matrix column's control. Its type is named outright, so nothing is worked out from its label.
@@ -100,19 +112,23 @@ export function columnControl(column) {
   return { kind: ["number", "currency", "select"].includes(column.type) ? column.type : "text", wholeNumber: true };
 }
 
-// A question's unit is set in its validation rules, as min, max and step are; older questions
-// without one fall back to the label
+// A question's unit is set in its validation rules, as min, max and step are
+function unitOf({ validation_rules: rules }) {
+  return { unit: typeof rules?.unit === "string" ? rules.unit.trim() : "", unitTranslations: rules?.unit_translations };
+}
+
+// an older range without a unit falls back to its label
 function rangeOf(question) {
   const rules = question.validation_rules || {};
   const numbers = listed(question).map(Number).filter((number) => !isNaN(number));
   const label = lower(question.label_en);
-  const unit = typeof rules.unit === "string" ? rules.unit.trim() : "";
+  const { unit, unitTranslations } = unitOf(question);
   return {
     min: Number(rules.min ?? 0),
     max: Number(rules.max ?? (numbers.length ? Math.max(...numbers) : 7)),
     step: Number(rules.step ?? 1),
     unit: unit || (label.includes("year") ? __("Years") : label.includes("month") ? __("Months") : ""),
-    unitTranslations: rules.unit_translations,
+    unitTranslations,
   };
 }
 

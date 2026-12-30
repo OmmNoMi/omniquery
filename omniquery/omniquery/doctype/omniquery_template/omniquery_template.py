@@ -7,6 +7,7 @@ from omniquery.omniquery.doctype.omniquery_supported_language.omniquery_supporte
 from omniquery.services.answer_comparisons import validate_comparison_rules
 from omniquery.services.cascading_options import validate_cascading_questions
 from omniquery.services.question_rules import validate_question_rules
+from omniquery.services.renamed_choices import carry_renamed_translations
 from omniquery.services.response_title import DEFAULT_RESPONSE_TITLE_FORMAT
 from omniquery.services.schema_compiler import compile_template_schema, put_rows_in_display_order, survey_context
 from omniquery.services.survey_codes import fill_in_survey_codes
@@ -54,6 +55,9 @@ class OmniQueryTemplate(Document):
 	def before_save(self):
 		if self.is_new() and self.amended_from:
 			self._carry_translations(self.amended_from)
+		carry_renamed_translations(
+			{row.question_code: survey_context(self.name, row.question_code) for row in self.questions}, self, "questions"
+		)
 		self._validate_immutability()
 		self._link_unlinked_questions()
 		self._compile_schema()

@@ -3755,8 +3755,12 @@ msgid "Response code copied"
 msgstr "प्रतिक्रिया कोड कॉपी हो गया"
 
 #: frontend/src/views/Success.vue:14
-msgid "Response recorded successfully in offline queue."
-msgstr "प्रतिक्रिया ऑफ़लाइन कतार में सफलतापूर्वक दर्ज कर ली गई है।"
+msgid "The interview has reached the server."
+msgstr "साक्षात्कार सर्वर पर पहुँच गया है।"
+
+#: frontend/src/views/Success.vue:14
+msgid "Saved on this device. It is sent once you are online."
+msgstr "इस डिवाइस पर सहेजा गया। ऑनलाइन होते ही यह भेज दिया जाएगा।"
 
 #. Label of a Sidebar Item
 #. Label of a shortcut in the OmniQuery Workspace

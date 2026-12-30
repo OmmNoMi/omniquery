@@ -12,7 +12,7 @@ from omniquery.api.results import get_results, get_surveys
 from omniquery.api.survey import get_bootstrap_data, list_active_templates, user_can_fill_in
 from omniquery.api.sync import batch_push, resolve_surveyor, sync_draft
 from omniquery.services.idempotency import new_key
-from omniquery.services.results import _choice, question_kind, survey_results
+from omniquery.services.results import _choice, earlier_versions, question_kind, survey_results
 from omniquery.tests.test_workspace_access import (
 	ADMIN,
 	DUAL,
@@ -339,6 +339,71 @@ class TestWhoFillsIn(TestWhoSeesResults):
 		frappe.db.set_value("OmniQuery Template", self.survey, "is_public", 1)
 		for user in (FIELD_B, "Guest"):
 			self.assertTrue(user_can_fill_in(self.survey, user), user)
+
+
+class TestVersionsCountedTogether(ResultsCase):
+	"""Version 2 renames Tap, drops Well and the note, and asks one question more."""
+
+	def setUp(self):
+		super().setUp()
+		self.newer = frappe.copy_doc(frappe.get_doc("OmniQuery Template", self.survey))
+		self.newer.update({"docstatus": 0, "status": "Draft", "amended_from": self.survey})
+		self.newer.insert(ignore_permissions=True)
+		self.addCleanup(self.remove_newer)
+		asked = [q for q in QUESTIONS if q["question_code"] != "note"]
+		water = {"options": ["Tap"], "options_translations": {"en": ["Piped"]}}
+		asked = [{**q, **water} if q["question_code"] == "water" else q for q in asked]
+		asked.append({"question_code": "days", "label": "Days of food", "section_code": "end", "field_type": "Number"})
+		for survey, questions in ((self.survey, QUESTIONS), (self.newer.name, asked)):
+			schema = json.dumps({**SCHEMA, "questions": questions})
+			frappe.db.set_value("OmniQuery Template", survey, "compiled_schema_json", schema)
+		frappe.db.set_value("OmniQuery Template", self.newer.name, "docstatus", 1)
+		self.answer(water="Tap", note="ok")
+		self.answer(water="Well")
+		self.answer(survey=self.newer.name, water="Tap", days=3)
+
+	def remove_newer(self):
+		frappe.set_user("Administrator")
+		delete_test_docs([(RESPONSE, {"survey_template": self.newer.name}), ("OmniQuery Template", {"name": self.newer.name})])
+
+	def seen_by(self, user, **filters):
+		self.as_user(user)
+		found = get_results(self.newer.name, **filters)
+		return {**found, "questions": {q["code"]: q for q in found["questions"]}}
+
+	def test_answers_of_every_version_stand_under_the_newest_wording(self):
+		found = self.seen_by(MANAGER, with_earlier=True)
+		self.assertEqual((found["responses"], found["earlier_versions"]), (3, [self.survey]))
+		water = {bar["label"]: bar["count"] for bar in found["questions"]["water"]["bars"]}
+		self.assertEqual((water, found["questions"]["water"]["other"]), ({"Piped": 2, "Well": 1, "River": 0}, 0))
+
+	def test_a_question_counts_only_the_people_who_were_asked(self):
+		found = self.seen_by(MANAGER, with_earlier=True)["questions"]
+		self.assertEqual({code: (found[code]["answered"], found[code]["asked"]) for code in ("water", "days", "note")}, {"water": (3, 3), "days": (1, 1), "note": (1, 2)})
+
+	def test_one_version_alone_is_still_there(self):
+		found = self.seen_by(MANAGER)
+		self.assertEqual((found["responses"], "note" in found["questions"]), (1, False))
+
+	def test_people_outside_the_team_read_one_version_at_a_time(self):
+		with patch("omniquery.api.results._can_export", return_value=False):
+			found = self.seen_by(MANAGER, with_earlier=True)
+		self.assertEqual((found["responses"], found["earlier_versions"]), (1, []))
+
+	def test_a_version_of_another_project_is_not_counted(self):
+		frappe.db.set_value("OmniQuery Template", self.survey, "project", self.records["B"]["OmniQuery Project"])
+		self.assertEqual(earlier_versions(self.newer.name), [])
+
+	def test_the_version_in_use_comes_before_the_one_it_replaced(self):
+		self.as_user(MANAGER)
+		names = [s.name for s in get_surveys()]
+		self.assertLess(names.index(self.newer.name), names.index(self.survey))
+
+	def test_the_export_holds_the_same_answers(self):
+		self.as_user(MANAGER)
+		for with_earlier, rows in ((1, 3), (0, 1)):
+			found = export.export_flattened_responses(template_name=self.newer.name, format="json", with_earlier=with_earlier)
+			self.assertEqual(len(found["rows"]), rows)
 
 
 class TestExportIsComplete(ResultsCase):

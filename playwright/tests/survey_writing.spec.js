@@ -113,7 +113,11 @@ test("each question is translated from its own button, on to the next that needs
 test("a published survey is changed in a new version that keeps its translations", async ({ page }) => {
   await openQuestions(page);
   await page.getByRole("button", { name: "Publish" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Yes" }).click();
+  // what is still open is said before the questions are fixed
+  const check = page.getByRole("dialog", { name: "Publish This Survey?" });
+  await expect(check).toContainText("texts are still in English");
+  await expect(check).toContainText("no surveyors yet");
+  await check.getByRole("button", { name: "Publish Anyway" }).click();
   await page.waitForFunction(() => cur_frm.doc.docstatus === 1);
   await page.getByRole("button", { name: "Edit as New Version" }).click();
   await page.waitForFunction(() => cur_frm.is_new() && cur_frm.doc.amended_from);
@@ -126,4 +130,40 @@ test("a published survey is changed in a new version that keeps its translations
   ]);
   expect(version).toBe(2);
   expect(wording.questions[1].translated_label).toBe("घर लाया पानी");
+
+  // a choice called something else is still the same answer, once the author says so
+  await page.evaluate(() => {
+    const row = cur_frm.doc.questions[0];
+    frappe.model.set_value(row.doctype, row.name, "options_json", "Dug well\nTap");
+    cur_frm.save();
+  });
+  const renamed = page.getByRole("dialog", { name: "New Name or New Choice?" });
+  await renamed.getByRole("button", { name: "Save" }).click();
+  await page.waitForFunction(() => cur_frm.doc.questions[0].renamed_choices && !cur_frm.is_dirty());
+  const [source] = await page.evaluate(() => JSON.parse(cur_frm.doc.compiled_schema_json).questions);
+  expect(source.options).toEqual(["Well", "Tap"]);
+  expect(source.options_translations.en).toEqual(["Dug well", "Tap"]);
+});
+
+test("a question added from the top goes into a section", async ({ page }) => {
+  await openQuestions(page);
+  const section = await page.evaluate(async () => {
+    const row = cur_frm.add_child("questions");
+    await cur_frm.script_manager.trigger("questions_add", row.doctype, row.name);
+    return row.section_code;
+  });
+  expect(section).toBe("SEC_1");
+});
+
+test("the first save of a survey keeps its author on the Questions tab", async ({ page }) => {
+  await openQuestions(page);
+  const project = await page.evaluate(() => cur_frm.doc.project);
+  await page.evaluate((values) => frappe.new_doc("OmniQuery Template", values), { title: TEMPLATE_TITLE, project });
+  await page.waitForFunction((title) => cur_frm.is_new() && cur_frm.doc.title === title, TEMPLATE_TITLE);
+  const tab = page.getByRole("tab", { name: "Questions" });
+  await tab.click();
+  await page.evaluate(() => cur_frm.save());
+  await page.waitForFunction(() => !cur_frm.is_new());
+  // not aria-selected: Frappe leaves it on the first tab (AGENTS.md)
+  await expect(page.locator("[data-fieldname=questions]").getByRole("button", { name: /^Add/ }).last()).toBeVisible();
 });

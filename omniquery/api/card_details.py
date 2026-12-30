@@ -91,6 +91,9 @@ def _survey_details(names):
 			"interviewed": _(s.target_category) if s.target_category not in (None, "", "All") else "",
 			"languages": _first_few(languages.get(n, []), SHOWN_PLACES),
 			"open_to": _open_to(s, collectors),
+			# the form says so before it is published, and leads to the team after
+			"needs_surveyors": "Yes" if s.project and not (collectors or s.is_public or s.is_public_citizen_link) else "",
+			"can_staff": "Yes" if s.project and runs(s.project) else "",
 			"version_text": _("Version {0}").format(s.version or 1),
 			"since": _since(s),
 			"newer": _newer(newer.get(n)),

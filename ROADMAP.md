@@ -224,14 +224,35 @@ Done on the test site as three people: an NGO lead writing a first survey, a res
 - [ ] A library question that is still a draft is offered without saying so. Its button says "Submit" where a survey says "Publish".
 - [ ] The library question form still has technical tabs, and does not show its version first.
 - [ ] Comparing two answers, and "ask only if" with several answers, can only be written as JSON.
-- [ ] Saving a new survey jumps back to the first tab.
+- [x] Saving a new survey jumped back to the first tab.
 - [ ] Interviews of a survey without a ticked question all have the same name.
-- [ ] The success screen shows the English title and a long code, and says "offline queue" even when the interview was sent.
-- [ ] Results: a question that was not asked counts as unanswered, `?survey=` in the address does nothing, and versions 1 and 2 cannot be read together.
+- [ ] The success screen shows the English title and a long code.
+- [x] The success screen said "offline queue" even when the interview was sent.
+- [x] Results read a survey together with the versions it replaced, and a question counts only the interviews whose version had it.
+- [ ] Results: a question skipped by "ask only if" counts as unanswered, and `?survey=` in the address does nothing.
 - [ ] Allowed roles and people are typed as lists with commas. Let them be picked.
 - [ ] The Answer form in Desk shows codes and technical fields.
 - [ ] Copying a survey with Menu > Duplicate does not bring its questions' translations.
 - [ ] About 550 texts on the desk screens have no Hindi. The interviewers' app is complete.
+
+### Walkthrough of a flood survey, from first draft to a third version (30 Dec 2026)
+An NGO has one week to ask farming families in Hindi and Bengali what a flood took. Halfway the funder wants one more question and another name for a crop, while interviews are still open.
+
+- [x] A renamed choice keeps its answers and its translations. Saving asks whether a changed choice is a new name or a new choice.
+- [x] A choice such as "None" can stand alone, so it is never ticked together with others.
+- [x] The Languages tab and the publish check say how many texts are still in English.
+- [x] An unfinished interview of a replaced version can be found and finished.
+- [ ] A new survey shows five equal tabs, with no hint where to begin, and does not ask for its languages at the start.
+- [ ] A survey can be published while its project is still a draft, without a word about it.
+- [ ] A survey's title cannot be translated, so interviewers read it in the language it was written in.
+- [ ] Rewording a question drops its translation without saying so. Choices already ask.
+- [ ] Question cards do not show limits, units or the choice that stands alone.
+- [ ] A library question's card says "Short Text" until the survey is saved.
+- [ ] The Questions tab without questions says "No rows yet" and does not show the sections.
+- [ ] A choice that stands alone can only be set on the survey's own questions. Library questions, and more than one such choice, need JSON.
+- [ ] Shared dashboards and client reports read one version only.
+- [ ] A new version is titled "New Survey" until it is saved.
+- [ ] Screen readers hear the first tab of a form as the selected one, whichever is open. A Frappe bug on every form (`AGENTS.md`), best fixed in OmniDesk.
 
 ### Walkthrough of the Surveys list (30 Dec 2026)
 Seen as an NGO lead, the main admin of several workspaces, a surveyor and a client, on a desktop, on a phone, in dark mode and by keyboard.

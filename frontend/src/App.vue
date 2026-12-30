@@ -28,10 +28,12 @@
     <!-- 2. Main View Container -->
     <main :class="['flex-1 w-full min-w-0 mx-auto p-3 sm:p-6 transition-all', s.activeProjectId ? 'max-w-4xl' : 'max-w-3xl', s.activeSection && !s.hasNoQuestions ? 'pb-0' : 'pb-24']">
       <!-- Why the microphone did not start, or stopped. frappe-ui's own dismiss control is named in English
-           only, so a translated Button in the actions slot takes its place. -->
-      <Alert v-if="s.microphoneAlert" class="mb-4" :theme="s.microphoneAlert.theme || 'red'" :title="s.microphoneAlert.title" :description="s.microphoneAlert.description">
-        <template #actions>
-          <Button variant="ghost" :icon="X" :label="s.__('Dismiss')" :title="s.__('Dismiss')" @click="dismissMicrophoneAlert" />
+           only, so a translated Button takes its place, in the same corner. It sits in the title: the
+           actions slot would put it on a line of its own under the text. -->
+      <Alert v-if="s.microphoneAlert" ref="microphoneMessage" class="mb-4" :theme="s.microphoneAlert.theme || 'red'" :description="s.microphoneAlert.description">
+        <template #title>
+          <span class="block pe-8">{{ s.microphoneAlert.title }}</span>
+          <Button class="absolute end-1.5 top-1.5" variant="ghost" :icon="X" :label="s.__('Dismiss')" :title="s.__('Dismiss')" @click="dismissMicrophoneAlert" />
         </template>
       </Alert>
 
@@ -46,7 +48,7 @@
       <Alert v-if="s.draftRefusalAlert" class="mb-4" theme="red" :title="s.draftRefusalAlert.title" :description="s.draftRefusalAlert.description" />
 
       <!-- The submit could not be stored on the device; the answers are still on screen (#32) -->
-      <Alert v-if="s.submissionError" class="mb-4" theme="red" :title="s.__('Interview not saved')" :description="s.submissionError">
+      <Alert v-if="s.submissionError" ref="submitMessage" class="mb-4" theme="red" :title="s.__('Interview not saved')" :description="s.submissionError">
         <template #actions>
           <Button variant="solid" :label="s.__('Try again')" :loading="s.isSubmitting" @click="s.submitForm()" />
         </template>
@@ -141,11 +143,13 @@
 </template>
 
 <script setup>
-import { useTemplateRef } from "vue";
+import { useTemplateRef, watch } from "vue";
+import { unrefElement } from "@vueuse/core";
 import { Alert, Button, Dialog, FrappeUIProvider } from "frappe-ui";
 import { DialogDescription, DialogTitle } from "reka-ui";
 import { AlertTriangle, ClipboardList, KeyRound, X, Zap } from "lucide-vue-next";
 import { primaryButtonProps } from "./utils/brandButton";
+import { useRevealInPage } from "./composables/useRevealInPage";
 import { provideSurveyApp } from "./composables/useSurveyApp";
 import CompactHeader from "./components/header/CompactHeader.vue";
 import ProjectPage from "./components/project/ProjectPage.vue";
@@ -167,4 +171,13 @@ function dismissMicrophoneAlert() {
   s.dismissMicrophoneAlert();
   header.value?.focusMicrophone();
 }
+
+// These two answer a press on the header or the footer, which stay on screen wherever the page is
+// scrolled to; the messages are at the top of it, so the page comes up to them. A recording that
+// reached its limit, like the messages nobody pressed for, leaves the page where the surveyor is.
+const revealInPage = useRevealInPage();
+const microphoneMessage = useTemplateRef("microphoneMessage");
+const submitMessage = useTemplateRef("submitMessage");
+watch(() => s.microphoneAlert, (alert) => alert && !alert.theme && revealInPage(unrefElement(microphoneMessage)), { flush: "post" });
+watch(() => s.submissionError, (error) => error && revealInPage(unrefElement(submitMessage)), { flush: "post" });
 </script>

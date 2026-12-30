@@ -125,6 +125,7 @@
       variant="outline"
       :class="['[&_input]:text-center', inputClass]"
     />
+    <span v-if="unitText" :id="unitId" v-bind="surveyTextAttrs" class="text-ink-gray-6">{{ unitText }}</span>
     <Button variant="outline" :size="size" :icon="Plus" :label="`${__('Increase')}: ${label}`" tabindex="-1" @click="step(1)" />
   </div>
 
@@ -144,7 +145,9 @@
     :size="size"
     variant="outline"
     :class="inputClass"
-  />
+  >
+    <template #suffix><span v-if="unitText" :id="unitId" v-bind="surveyTextAttrs" class="text-ink-gray-6">{{ unitText }}</span></template>
+  </TextInput>
 
   <!-- Enter starts a new line here, so it does not move on -->
   <Textarea
@@ -190,7 +193,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, useId } from "vue";
 import { Alert, Button, Select, Textarea, TextInput } from "frappe-ui";
 import { Check, Info, MapPin, Minus, Plus } from "lucide-vue-next";
 import { useTranslation } from "../../composables/useTranslation";
@@ -204,7 +207,7 @@ import { choicesWaitMessage } from "../../utils/cascadingOptions";
 import { dateLimits } from "../../utils/dateRules";
 import { formatFix, isFix } from "../../utils/location";
 import { stepOfKey } from "../../utils/numberStep";
-import { controlOptions } from "../../utils/questionControl";
+import { controlOptions, keepStandingAlone } from "../../utils/questionControl";
 
 // Every control a surveyor answers with, set up by `control`: on a card, or `compact` in a group's row
 // and a matrix cell. What surrounds it (label, error, moving between rows) is the card's. Attributes,
@@ -241,18 +244,22 @@ const props = defineProps({
 
 // answered: a choice that finishes the answer, never a keystroke. next: Enter. leave: Escape.
 const emit = defineEmits(["update:modelValue", "answered", "next", "leave", "capture-gps"]);
-const { __, surveyText, getQuestionLabel, getOptionLabel } = useTranslation();
+const { __, surveyText, surveyTextAttrs, getQuestionLabel, getOptionLabel, getUnit } = useTranslation();
 
 const size = computed(() => (props.compact ? "md" : "lg"));
 const required = computed(() => Boolean(props.question.is_mandatory));
 const numberStep = computed(() => (props.control.wholeNumber ? undefined : "any"));
+
+// acres, km: shown in the box, and read with it
+const unitId = useId();
+const unitText = computed(() => props.control.kind === "number" && getUnit(props.control.unit, props.control.unitTranslations));
 
 const inputState = computed(() => ({
   id: props.inputId,
   // a card's label names the box through its text, without the * and the number badge
   "aria-label": props.inputId || !props.labelledby ? props.label : undefined,
   "aria-labelledby": props.inputId ? undefined : props.labelledby,
-  "aria-describedby": props.descriptionId,
+  "aria-describedby": [props.descriptionId, unitText.value && unitId].filter(Boolean).join(" ") || undefined,
   "aria-invalid": Boolean(props.errorId),
   "aria-errormessage": props.errorId,
 }));
@@ -271,7 +278,7 @@ const locationLabel = computed(() => {
 });
 
 function update(value) {
-  emit("update:modelValue", value);
+  emit("update:modelValue", keepStandingAlone(props.control.standsAlone, props.modelValue, value));
 }
 
 function onListChoice(value) {

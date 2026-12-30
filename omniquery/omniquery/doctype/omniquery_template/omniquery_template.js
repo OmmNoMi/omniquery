@@ -17,9 +17,16 @@ frappe.ui.form.on("OmniQuery Template", {
 		frm.doc.published_at = null;
 	},
 
+	// the first save gives the survey its code, and Frappe opens the first tab again
+	before_save(frm) {
+		frm.writing_tab = frm.is_new() ? frm.get_active_tab() : null;
+	},
+
 	refresh(frm) {
 		offer_sections(frm);
 		if (frm.is_new()) return;
+		frm.writing_tab?.set_active();
+		frm.writing_tab = null;
 
 		if (frm.doc.status === "Deprecated") {
 			frm.page.set_indicator(__("Not in use"), "gray");
@@ -39,6 +46,8 @@ frappe.ui.form.on("OmniQuery Template", {
 		show_overview(frm);
 		offer_to_publish(frm);
 	},
+
+	validate: (frm) => omniquery.ask_about_renamed_choices(frm, frm.doc.questions || []),
 
 	sections_add: offer_sections,
 	sections_remove: offer_sections,
@@ -61,6 +70,14 @@ frappe.ui.form.on("OmniQuery Template Question Reference", {
 		frappe.model.set_value(doctype, name, "label_en", message?.label_en || "");
 	},
 	// Frappe's own row form, and OmniDesk's window over the cards
+	// a new question goes where the last one is; beside a section, OmniDesk has already filled that section in
+	questions_add(frm, doctype, name) {
+		const row = locals[doctype][name];
+		if (row.section_code) return;
+		const last = (frm.doc.questions || []).filter((other) => other.name !== name && other.section_code).pop();
+		const first = (frm.doc.sections || []).find((section) => section.section_title);
+		row.section_code = last?.section_code || first?.section_code || first?.section_title;
+	},
 	form_render: (frm, doctype, name) =>
 		shape_question_form(frm, locals[doctype][name], frm.fields_dict.questions.grid.grid_rows_by_docname[name]?.grid_form),
 	card_dialog_render: (frm, doctype, name) => shape_question_form(frm, locals[doctype][name], frm.card_row_dialog),
@@ -70,17 +87,42 @@ frappe.ui.form.on("OmniQuery Template Question Reference", {
 // The survey at a glance, in the words of its card in the list
 async function show_overview(frm) {
 	const { name } = frm.doc;
-	const cards = await frappe.xcall("omniquery.api.card_details.get_card_details", { doctype: frm.doctype, names: [name] });
+	const asked = (frm.overview_asked = {});
+	const [cards, languages] = await Promise.all([
+		frappe.xcall("omniquery.api.card_details.get_card_details", { doctype: frm.doctype, names: [name] }),
+		frappe.xcall("omniquery.api.translations.get_translation_progress", { template_name: name }),
+	]);
 	const card = cards[name];
-	// a slower answer for a survey the reader has already left
-	if (!card || frm.doc.name !== name) return;
+	// a slower answer for a survey the reader has already left, or for an earlier refresh
+	if (!card || frm.doc.name !== name || frm.overview_asked !== asked) return;
+	frm.readiness = { ...card, languages };
+	const untranslated = languages.filter((language) => language.missing);
 	const shown = [
 		[card.totals, "blue"],
 		[card.to_review, card.review_state ? "orange" : "green"],
 		[card.asks, "gray"],
-		[card.open_to, "gray"],
+		[card.open_to, card.needs_surveyors ? "orange" : "gray"],
+		...untranslated.map(({ label, missing }) => [__("{0}: {1} to translate", [label, missing]), "orange"]),
 	];
 	shown.filter(([text]) => text).forEach(([text, colour]) => frm.dashboard.add_indicator(frappe.utils.escape_html(text), colour));
+	const progress = languages.map((language) => `<p class="text-muted small">${frappe.utils.escape_html(translation_state(language))}</p>`);
+	frm.get_field("translation_progress").html(progress.join(""));
+	offer_team(frm, card);
+}
+
+const translation_state = ({ label, missing, total }) =>
+	missing
+		? __("{0}: {1} of {2} texts are still in English.", [label, missing, total])
+		: __("{0}: everything is translated.", [label]);
+
+// What is left to do once a survey is out
+function offer_team(frm, card) {
+	if (frm.doc.status !== "Published" || !card.needs_surveyors) return;
+	const problem = __("Nobody can be sent out with this survey yet: its project has no surveyors.");
+	const link = card.can_staff
+		? ` <a href="${frappe.utils.get_form_link("OmniQuery Project", frm.doc.project)}">${__("Add surveyors")}</a>`
+		: "";
+	frm.set_intro(problem + link, "orange");
 }
 
 // a question picks its section by title; one written just now has no code until the survey is saved
@@ -144,6 +186,11 @@ function shape_question_form(frm, row, form) {
 		// a published survey's question is only read
 		set(fieldname, "options", choices);
 	};
+	// from the choices as they are typed
+	const own_choices = () => {
+		const typed = omniquery.own_choices({ options_json: value("options_json"), renamed_choices: row.renamed_choices });
+		offer("stands_alone", typed.length ? typed : library_questions[value("question")]?.choices || []);
+	};
 	const answers = () => offer("ask_if_answer", choices_of(frm, value("ask_if_question")));
 	const earlier_questions = () => {
 		offer("ask_if_question", questions_with_choices_before(frm, row));
@@ -162,15 +209,18 @@ function shape_question_form(frm, row, form) {
 			].filter(Boolean).join(" · ")
 			: __("A question written before, with its choices and translations.");
 		set("question", "description", frappe.utils.escape_html(description));
+		own_choices();
 	};
 
 	earlier_questions();
 	by_type();
+	own_choices();
 	library();
 	const from_library = (frm.doc.questions || []).filter((other) => other.question && other.idx < row.idx);
 	Promise.all(from_library.map((other) => library_question(other.question))).then(earlier_questions);
 	on_change(fields.field_type, by_type);
 	on_change(fields.question, library);
+	on_change(fields.options_json, own_choices);
 	on_change(fields.ask_if_question, () => {
 		answers();
 		const answer = value("ask_if_answer");
@@ -200,21 +250,10 @@ function questions_with_choices_before(frm, row) {
 function choices_of(frm, code) {
 	const row = (frm.doc.questions || []).find((other) => code && code_of(other) === code);
 	if (!row) return [];
-	const typed = as_choices(row.options_json);
+	const typed = omniquery.own_choices(row);
 	if (typed.length) return typed;
 	if (row.question) return library_questions[row.question]?.choices || [];
-	return row.control_variant === "Switch" && CHOICE_TYPES.includes(row.field_type) ? as_choices("Yes\nNo") : [];
-}
-
-// one per line, or the JSON of surveys made before that
-function as_choices(text) {
-	const kept = frappe.utils.is_json(text) ? JSON.parse(text) : null;
-	let choices = (text || "").split("\n").map((line) => line.trim()).filter(Boolean);
-	if (kept && typeof kept === "object") choices = Array.isArray(kept) ? kept : Object.values(kept).flat();
-	return choices.map((choice) => {
-		const value = String(choice?.value ?? choice?.label ?? choice);
-		return { label: String(choice?.label ?? value), value };
-	});
+	return row.control_variant === "Switch" && CHOICE_TYPES.includes(row.field_type) ? omniquery.own_choices({ options_json: "Yes\nNo" }) : [];
 }
 
 // {name: a library question with its choices}, read once while the page is open
@@ -222,11 +261,11 @@ const library_questions = {};
 
 async function library_question(name) {
 	if (!library_questions[name]) {
-		const { field_category, options_json, options_set } = await frappe.db.get_doc("OmniQuery Question", name);
+		const { field_category, options_json, renamed_choices, options_set } = await frappe.db.get_doc("OmniQuery Question", name);
 		const listed = !options_json && options_set ? await frappe.db.get_doc("OmniQuery Option Set", options_set) : null;
 		const choices = listed
 			? listed.options.map((option) => ({ label: option.label_text || option.option_code, value: option.option_code }))
-			: as_choices(options_json);
+			: omniquery.own_choices({ options_json, renamed_choices });
 		const { message: newer } = await frappe.db.get_value("OmniQuery Question", { amended_from: name, docstatus: 1 }, "label_en");
 		library_questions[name] = { field_category, choices, newer: newer?.label_en };
 	}
@@ -243,6 +282,31 @@ function keep_dragged_order(frm, table) {
 function offer_to_publish(frm) {
 	if (frm.doc.docstatus !== 0 || frm.is_dirty() || !frm.perm[0]?.submit) return;
 	frm.set_intro(__("Only your team sees this draft. Publish it when the questions are ready."), "blue");
-	const question = __("Publish this survey? Its questions stay as they are from then on; later changes go in a new version.");
-	frm.page.set_primary_action(__("Publish"), () => frappe.confirm(question, () => frm.save("Submit")));
+	frm.page.set_primary_action(__("Publish"), () => check_and_publish(frm));
+}
+
+function check_and_publish(frm) {
+	const { languages = [], needs_surveyors } = frm.readiness || {};
+	const untranslated = languages.filter((language) => language.missing);
+	const open_points = untranslated.map(translation_state);
+	if (needs_surveyors) open_points.push(__("The project has no surveyors yet. You can add them after publishing."));
+	const dialog = new frappe.ui.Dialog({
+		title: __("Publish This Survey?"),
+		primary_action_label: open_points.length ? __("Publish Anyway") : __("Publish"),
+		primary_action() {
+			dialog.hide();
+			frm.save("Submit");
+		},
+	});
+	if (untranslated.length) {
+		dialog.set_secondary_action_label(__("Translate"));
+		dialog.set_secondary_action(() => {
+			dialog.hide();
+			omniquery.translate_row(frm, { parentfield: "supported_languages", language: untranslated[0].code });
+		});
+	}
+	dialog.$body.append(`
+		${open_points.length ? `<p>${__("Before you publish:")}</p><ul>${open_points.map((point) => `<li>${frappe.utils.escape_html(point)}</li>`).join("")}</ul>` : ""}
+		<p>${__("Its questions stay as they are from then on. Later changes go in a new version.")}</p>`);
+	dialog.show();
 }

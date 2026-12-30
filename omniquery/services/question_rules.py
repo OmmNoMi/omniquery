@@ -18,8 +18,11 @@ from omniquery.services.cascading_options import all_options, option_value
 CHOICE_TYPES = ("Single Choice (Radio)", "Single Choice (Dropdown)", "Multiple Choice (Checkbox)")
 LIMITED_NUMBER_TYPES = ("Integer", "Decimal", "Currency (INR)", "Range (Slider)")
 ASK_IF_FIELDS = ("ask_if_question", "ask_if_answer")
-LIMIT_FIELDS = ("minimum", "maximum", "step", "unit", "allowed_dates", "earliest_date", "latest_date", "starts_with_today")
-LIMIT_KEYS = ("min", "max", "step", "unit", "default")
+LIMIT_FIELDS = (
+	"minimum", "maximum", "step", "unit", "allowed_dates", "earliest_date", "latest_date", "starts_with_today", "stands_alone"
+)
+LIMIT_KEYS = ("min", "max", "step", "unit", "default", "stands_alone")
+SEVERAL_CHOICES = "Multiple Choice (Checkbox)"
 ANY_DATE, UP_TO_TODAY, FROM_TODAY, BETWEEN = "Any Date", "Today or Earlier", "Today or Later", "Within These Dates"
 
 
@@ -58,6 +61,8 @@ def limit_fields(row):
 	low, high = rules.get("min"), rules.get("max")
 	if row.field_type in LIMITED_NUMBER_TYPES:
 		fields.update(minimum=_text(low), maximum=_text(high), step=_text(rules.get("step")), unit=rules.get("unit"))
+	elif row.field_type == SEVERAL_CHOICES and isinstance(rules.get("stands_alone"), str):
+		fields["stands_alone"] = rules["stands_alone"]
 	fields.update(allowed_dates=ANY_DATE, starts_with_today=0)
 	if row.field_type == "Date":
 		fields["starts_with_today"] = cint(rules.get("default") == "today")
@@ -78,7 +83,7 @@ def question_rule_problems(schema):
 	questions = schema.get("questions") or []
 	place = {q.get("question_code"): (sections.get(q.get("section_code"), -1), i) for i, q in enumerate(questions)}
 	by_code = {q.get("question_code"): q for q in questions}
-	problems = (_choices_problem(q) or _ask_if_problem(q, by_code, place) or _limits_problem(q) for q in questions)
+	problems = (_choices_problem(q) or _stands_alone_problem(q) or _ask_if_problem(q, by_code, place) or _limits_problem(q) for q in questions)
 	return [problem for problem in problems if problem]
 
 
@@ -91,6 +96,15 @@ def validate_question_rules(schema):
 def _choices_problem(question):
 	if question.get("field_type") in CHOICE_TYPES and not question.get("options") and question.get("control_variant") != "Switch":
 		return _("“{0}” has no choices to pick from.").format(_said(question))
+
+
+def _stands_alone_problem(question):
+	rules = question.get("validation_rules")
+	alone = rules.get("stands_alone") if isinstance(rules, dict) else None
+	offered = {cstr(option_value(option)) for option in all_options(question.get("options"))}
+	for answer in [alone] if isinstance(alone, str) else alone or []:
+		if offered and answer not in offered:
+			return _("“{0}” has “{1}” standing alone, which is not one of its choices.").format(_said(question), frappe.utils.escape_html(answer))
 
 
 def _ask_if_problem(question, by_code, place):
@@ -133,6 +147,8 @@ def _write_limits(row):
 	rules = {key: value for key, value in _json(row.validation_rules_json).items() if key not in LIMIT_KEYS}
 	if row.field_type in LIMITED_NUMBER_TYPES:
 		rules.update(min=_number(row, "minimum"), max=_number(row, "maximum"), step=_number(row, "step"), unit=row.unit or None)
+	elif row.field_type == SEVERAL_CHOICES:
+		rules.update(stands_alone=row.get("stands_alone") or None)
 	elif row.field_type == "Date":
 		low, high = {
 			UP_TO_TODAY: (None, "today"),

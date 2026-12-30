@@ -12,7 +12,7 @@ from omniquery.permissions import (
 	is_site_wide_reviewer,
 	permitted_projects,
 )
-from omniquery.services.results import survey_results, without_small_groups
+from omniquery.services.results import earlier_versions, survey_results, without_small_groups
 from omniquery.services.shared_results import can_share, project_dashboard, smallest_group, survey_schema
 
 RESPONSE, TEMPLATE = "OmniQuery Response", "OmniQuery Template"
@@ -32,29 +32,52 @@ def get_surveys() -> list[dict]:
 	surveys = frappe.get_all(
 		TEMPLATE,
 		filters=filters,
-		fields=["name", "title", "version", "project", "project.project_name"],
+		fields=["name", "title", "version", "amended_from", "project", "project.project_name"],
 		order_by="creation desc",
 	)
 	counts = _response_counts([s.name for s in surveys])
 	for survey in surveys:
 		survey.responses = counts.get(survey.name, 0)
-	return sorted(surveys, key=lambda s: -s.responses)
+	return sorted(surveys, key=lambda s: -_with_replaced(s.name, surveys))
+
+
+def _with_replaced(survey, surveys) -> int:
+	"""The answers of a survey and of the versions it replaced, so that the version in use comes first."""
+	by_name, total = {s.name: s for s in surveys}, 0
+	while survey in by_name:
+		found = by_name.pop(survey)
+		total, survey = total + found.responses, found.amended_from
+	return total
 
 
 @frappe.whitelist()
 def get_results(
-	survey_template: str, status: str | None = None, from_date: str | None = None, to_date: str | None = None
+	survey_template: str,
+	status: str | None = None,
+	from_date: str | None = None,
+	to_date: str | None = None,
+	with_earlier: bool = False,
 ) -> dict:
-	"""See services/results.py. status, from_date and to_date narrow the answers counted."""
+	"""See services/results.py. status, from_date and to_date narrow the answers counted.
+
+	with_earlier adds the answers to the versions this one replaced, for the people who may export them.
+	"""
 	frappe.has_permission(RESPONSE, "read", throw=True)
 	project = readable_project(survey_template)
-	results = survey_results(
-		survey_template, survey_schema(survey_template), status=status, from_date=from_date, to_date=to_date
-	)
 	can_export = _can_export(project)
+	earlier = earlier_versions(survey_template) if can_export else []
+	results = survey_results(
+		survey_template,
+		survey_schema(survey_template),
+		status=status,
+		from_date=from_date,
+		to_date=to_date,
+		earlier={name: survey_schema(name) for name in earlier} if with_earlier else None,
+	)
 	return {
 		**(results if can_export else without_small_groups(results, smallest_group(project))),
 		"can_export": can_export,
+		"earlier_versions": earlier,
 		"can_share": can_share(project, frappe.session.user),
 		"dashboard": project_dashboard(project),
 	}

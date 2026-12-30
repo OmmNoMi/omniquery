@@ -3,12 +3,12 @@ import io
 
 import frappe
 from frappe import _
-from frappe.utils import create_batch, getdate
+from frappe.utils import cint, create_batch, getdate
 from frappe.utils.csvutils import escape_formula_injection
 
 from omniquery.permissions import EXPORT_PROJECT_ROLES, permitted_projects
 from omniquery.services.location import located
-from omniquery.services.results import choice_words, questions_in_order
+from omniquery.services.results import choice_words, earlier_versions, questions_in_order
 
 RESPONSE_FIELDS = [
 	"name", "survey_template", "template_version", "survey_status", "surveyor", "captured_at_local",
@@ -26,17 +26,18 @@ BATCH = 1000
 
 @frappe.whitelist()
 def export_flattened_responses(
-	template_name=None, project=None, format="csv", status=None, from_date=None, to_date=None
+	template_name=None, project=None, format="csv", status=None, from_date=None, to_date=None, with_earlier=0
 ):
 	"""Responses flattened to one row each, one column per question, for the projects the user may export.
 
 	status is one status or several with commas between them. The dates are the days services/results.py counts by.
+	with_earlier adds the versions that the survey replaced.
 	"""
 	frappe.has_permission("OmniQuery Response", "export", throw=True)
 	projects = permitted_projects(project, EXPORT_PROJECT_ROLES, _("Not permitted to export responses for this project"))
 	filters = {} if projects is None else {"project": ["in", projects]}
 	if template_name:
-		filters["survey_template"] = template_name
+		filters["survey_template"] = ["in", [template_name, *(earlier_versions(template_name) if cint(with_earlier) else [])]]
 	if status:
 		filters["survey_status"] = ["in", status.split(",")]
 	responses = frappe.get_list(
@@ -85,17 +86,29 @@ def _survey_wording(responses) -> tuple[dict, dict]:
 	compiled = frappe.get_all(
 		"OmniQuery Template",
 		filters={"name": ["in", list(surveys)]},
-		fields=["name", "compiled_schema_json"],
+		fields=["name", "amended_from", "compiled_schema_json"],
 		order_by="creation desc",
 	)
 	labels, words = {}, {}
 	for survey in compiled:
+		newer = _newer_version(survey, compiled)
 		for question in questions_in_order(frappe.parse_json(survey.compiled_schema_json) or {}):
 			code = question["question_code"]
 			labels.setdefault(code, question.get("label") or code)
-			if (question.get("options_translations") or {}).get("en"):
-				words[survey.name, code] = choice_words(question)
+			if question.get("options"):
+				# one column holds the answers of every version, so a renamed choice reads the same in all of them
+				words[survey.name, code] = choice_words(question) | words.get((newer, code), {})
 	return labels, words
+
+
+def _newer_version(survey, exported):
+	"""The next exported version after this one; the ones between them may have no answers."""
+	for later in reversed(exported):
+		earlier = later.amended_from
+		while earlier and earlier != survey.name and earlier not in {other.name for other in exported}:
+			earlier = frappe.db.get_value("OmniQuery Template", earlier, "amended_from")
+		if earlier == survey.name:
+			return later.name
 
 
 def _row(response, answers, codes):

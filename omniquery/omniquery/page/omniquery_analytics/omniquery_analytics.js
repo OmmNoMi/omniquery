@@ -43,7 +43,15 @@
 				status: this.add_field("Select", "status", __("Status"), refresh),
 				from_date: this.add_field("Date", "from_date", __("From Date"), refresh),
 				to_date: this.add_field("Date", "to_date", __("To Date"), refresh),
+				with_earlier: this.add_field(
+					"Check",
+					"with_earlier",
+					__("With earlier versions"),
+					refresh
+				),
 			};
+			this.fields.with_earlier.set_input(1);
+			this.fields.with_earlier.$wrapper.addClass("hidden");
 			this.set_options("status", [
 				{ value: "", label: __("All except rejected") },
 				...STATUSES.map((status) => ({ value: status, label: __(status) })),
@@ -143,6 +151,7 @@
 					status,
 					from_date,
 					to_date,
+					with_earlier: this.value("with_earlier") || 0,
 				}),
 				project
 					? frappe.xcall("omniquery.api.analytics.get_project_analytics", {
@@ -152,6 +161,10 @@
 			]);
 			// a slower answer to an earlier choice must not replace this one
 			if (request !== this.request) return;
+			this.fields.with_earlier.$wrapper.toggleClass("hidden", !results.earlier_versions.length);
+			this.counted = this.value("with_earlier")
+				? [survey, ...results.earlier_versions]
+				: [survey];
 			this.render(survey, status, results, team.leaderboard || []);
 		}
 
@@ -171,7 +184,7 @@
 			this.$body.html(this.totals(results.by_status));
 			if (results.responses) {
 				if (results.over_time.periods.length > 1) this.over_time(results.over_time);
-				this.$body.append(this.questions(survey, results));
+				this.$body.append(this.questions(results));
 			} else {
 				this.$body.append(
 					this.empty(__("No answers to show"), __("Try another survey, status or date."))
@@ -234,6 +247,7 @@
 			const query = new URLSearchParams([
 				["template_name", survey],
 				["status", this.statuses().join(",")],
+				["with_earlier", this.counted.length > 1 ? 1 : 0],
 				...dates,
 			]);
 			window.open(`/api/method/omniquery.api.export.export_flattened_responses?${query}`);
@@ -283,7 +297,7 @@
 			});
 		}
 
-		questions(survey, results) {
+		questions(results) {
 			const several = new Set(results.questions.map((q) => q.section)).size > 1;
 			let section = null;
 			const items = results.questions.map((question) => {
@@ -292,18 +306,18 @@
 						? `<h2>${escape(question.section)}</h2>`
 						: "";
 				section = question.section;
-				return heading + this.question(survey, question, results.responses);
+				return heading + this.question(question);
 			});
 			return `<div class="mt-4">${items.join("")}</div>`;
 		}
 
-		question(survey, question, responses) {
+		question(question) {
 			const many =
 				question.kind === "choices" ? ` · ${__("People could choose more than one")}` : "";
 			const answered =
 				question.answered === null
 					? __("Too few people answered to show this")
-					: __("{0} of {1} answered", [number(question.answered), number(responses)]);
+					: __("{0} of {1} answered", [number(question.answered), number(question.asked)]);
 			return `<section class="result-question">
 				<h3>${escape(question.label)}</h3>
 				<div class="text-muted small">${answered}${many}</div>
@@ -311,7 +325,7 @@
 					question.answered
 						? this.summary(question) +
 						  this.bars(question) +
-						  this.link(survey, question)
+						  this.link(question)
 						: ""
 				}
 			</section>`;
@@ -365,12 +379,12 @@
 		}
 
 		// written answers, tables and files are read one by one in the list
-		link(survey, question) {
+		link(question) {
 			if (question.bars || question.earliest) return "";
 			const [from, to] = [this.value("from_date"), this.value("to_date")];
 			const between = [from || "2000-01-01", to || frappe.datetime.get_today()];
 			const query = new URLSearchParams({
-				survey_template: survey,
+				survey_template: JSON.stringify(["in", this.counted]),
 				survey_status: JSON.stringify(["in", this.statuses()]),
 				...((from || to) && { captured_at_local: JSON.stringify(["Between", between]) }),
 			});

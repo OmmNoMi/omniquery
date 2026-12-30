@@ -3,6 +3,7 @@ from frappe.model.document import Document
 
 from omniquery.api.translations import carry_translations
 from omniquery.permissions import REVIEWER_ROLE, get_managed_workspaces
+from omniquery.services.renamed_choices import carry_renamed_translations, settle_renamed_choices
 from omniquery.services.schema_compiler import library_context
 
 
@@ -74,6 +75,9 @@ class OmniQueryQuestion(Document):
 		else:
 			self.question_code = self.question_code.strip()
 
+	def before_validate(self):
+		settle_renamed_choices([self])
+
 	def before_insert(self):
 		self._sync_version_number()
 		if self.amended_from:
@@ -87,6 +91,9 @@ class OmniQueryQuestion(Document):
 	def after_insert(self):
 		if self.amended_from:
 			carry_translations({library_context(self.amended_from): library_context(self.name)})
+
+	def on_update(self):
+		carry_renamed_translations({self.question_code: library_context(self.name)}, self)
 
 	def after_rename(self, old, new, merge=False):
 		carry_translations({library_context(old): library_context(new)})
