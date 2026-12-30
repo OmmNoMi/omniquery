@@ -28,7 +28,6 @@ const CODE_KEYWORD = /\bcode\b[^;\n]*\.(?:includes|startsWith)\(\s*["'](?:turnov
 // Known and tracked, each with its issue. Once a file is clean the test fails until it is taken
 // off this list, so the list only shrinks.
 const ALLOWED = {
-  "omniquery/hooks.py": "#139 the client's workspace, project and survey ship as fixtures",
   "omniquery/seed_shg_survey.py": "#139 the client's project and survey are seeded from code",
   "frontend/src/utils/matrixLayout.js": "#119 matrix rows and columns come from question codes",
 };

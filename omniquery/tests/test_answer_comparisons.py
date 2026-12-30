@@ -113,8 +113,8 @@ class TestAnswerComparisons(FrappeTestCase):
 		validate_comparison_rules(schema(question("rooms", field_type="Integer", rules={"min": 0, "max": 7})))
 
 	def test_the_rajivika_survey_date_starts_today_and_refuses_a_later_day(self):
-		"""The fixture holds the rule twice: in its row and in the compiled schema the device reads."""
-		with open(frappe.get_app_path("omniquery", "fixtures", "2_omniquery_template.json")) as f:
+		"""The starter survey holds the rule twice: in its row and in the compiled schema the device reads."""
+		with open(frappe.get_app_path("omniquery", "starter", "2_omniquery_template.json")) as f:
 			template = json.load(f)[0]
 		rule = {"default": "today", "max": "today"}
 		compiled = json.loads(template["compiled_schema_json"])
