@@ -5,7 +5,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import frappe
-from frappe.modules.import_file import import_doc
 
 import omniquery
 from omniquery.api.survey import get_bootstrap_data, get_schema
@@ -103,25 +102,9 @@ class TestWorkspaceSettings(TwoWorkspaces):
 		doc.max_audio_duration_mins = 1441
 		self.assertRaises(frappe.ValidationError, doc.save)
 
-	def test_an_update_keeps_the_sites_copy_of_a_shipped_workspace(self):
-		"""Migrate deletes a workspace the app ships and creates it again from its file."""
-		name = self.workspace("A")
-		self.set("A", max_audio_duration_mins=20, workspace_title="Changed here")
-		before = frappe.get_doc(WORKSPACE, name)
-		import_doc(
-			{"doctype": WORKSPACE, "name": name, "workspace_name": before.workspace_name, "workspace_title": "Shipped"},
-			data_import=True,
-		)
-		after = frappe.get_doc(WORKSPACE, name)
-		self.assertEqual((after.max_audio_duration_mins, after.allow_recording), (20, 1))
-		self.assertEqual(after.workspace_title, "Changed here")
-		members = [[(m.user, m.workspace_role) for m in doc.members] for doc in (before, after)]
-		self.assertTrue(members[0])
-		self.assertEqual(*members)
-
 	def test_a_shipped_workspace_starts_with_the_usual_settings(self):
 		"""An import skips the fields' defaults, so a switch that starts on would arrive off."""
-		for shipped in frappe.get_file_json(frappe.get_app_path("omniquery", "fixtures", "0_omniquery_workspace.json")):
+		for shipped in frappe.get_file_json(frappe.get_app_path("omniquery", "starter", "0_omniquery_workspace.json")):
 			for df in self.settings_fields():
 				if df.fieldname not in QUALITY_LIMITS:
 					self.assertEqual(str(shipped.get(df.fieldname) or 0), str(df.default or 0), df.fieldname)

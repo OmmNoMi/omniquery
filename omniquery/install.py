@@ -1,6 +1,8 @@
 import json
+import os
+
 import frappe
-from frappe.modules.import_file import import_file_by_path
+from frappe.modules.import_file import import_doc, import_file_by_path
 from frappe.modules.utils import get_app_level_files
 
 from omniquery.card_layouts import sync_card_layouts
@@ -38,6 +40,17 @@ def ensure_default_surveyor():
 
 def after_install():
 	after_migrate()
+	add_starter_records()
+
+
+def add_starter_records():
+	"""Give a new site its first workspace, project and survey. They are the site's own from then on:
+	updates never load them, and one that is already there is left alone."""
+	folder = frappe.get_app_path("omniquery", "starter")
+	for filename in sorted(os.listdir(folder)):
+		for record in frappe.get_file_json(os.path.join(folder, filename)):
+			if not frappe.db.exists(record["doctype"], record["name"]):
+				import_doc(record, data_import=True)
 
 
 def ensure_roles():

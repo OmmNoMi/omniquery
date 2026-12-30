@@ -131,25 +131,12 @@ website_route_rules = [
 
 # Fixtures
 # --------
+# Every update loads these over the site's copy. A record a site may change belongs in starter/ instead.
 fixture_auto_order = True
 fixtures = [
 	{
 		"doctype": "OmniQuery Option Set",
 		"filters": [["scope", "=", "Platform"]],
-	},
-	{
-		"doctype": "OmniQuery Workspace",
-		"filters": [["name", "in", ["OQW-001"]]],
-	},
-	{
-		"doctype": "OmniQuery Project",
-		"filters": [["name", "in", ["OQP-001-001", "PROJ-SHG Rajasthan Women Entrepreneurs Study"]]],
-	},
-	{
-		"doctype": "OmniQuery Template",
-		"filters": [
-			["name", "in", ["OQS-001-001-001", "TMPL-Study on Performance of SHG-led Women Entrepreneurs in Rajasthan-1"]]
-		],
 	},
 ]
 

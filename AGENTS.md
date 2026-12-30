@@ -562,11 +562,11 @@ after OmniDesk is installed. Without OmniDesk nothing runs and Frappe's lists st
   on the server (`survey.project_description`). It puts a space either side of an inline tag
   (`<strong>micro</strong>-enterprises` gives "micro -enterprises"), so compare its output with
   whitespace collapsed, and keep the field free of mid-word formatting.
-- Fixture sync force-imports, so a record listed in `hooks.fixtures` comes back on every migrate,
-  even after a site deletes it. Never ship a client's own records as fixtures (#139). The import deletes the
-  record and creates it again from the file, so a site's own changes and child rows go too, and it skips field
-  defaults, so a new Check that defaults to 1 arrives as 0. `OmniQueryWorkspace.before_import` keeps the site's
-  copy of a workspace; a shipped project or survey still loses its changes.
+- Fixture sync force-imports: every migrate deletes a record in `fixtures/` and creates it again from the file,
+  so a site's own changes, its child rows and its "Created" date go, and a deleted record comes back. Keep only
+  what the app owns there (`test_starter_records.py` holds the list). A record a site may change goes in
+  `starter/`, which `install.add_starter_records` loads once, on install. An import also skips field defaults, so
+  a new Check that defaults to 1 arrives as 0. Never ship a client's own records (#139).
 - Test sync against frappe-ui's `call()`, mocked with
   `vi.mock("frappe-ui", async (importOriginal) => ({ ...(await importOriginal()), call: vi.fn() }))`,
   and `createWAL()` called outside a component, which starts no listeners or interval.
