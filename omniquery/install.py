@@ -2,6 +2,7 @@ import json
 import os
 
 import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.modules.import_file import import_doc, import_file_by_path
 from frappe.modules.utils import get_app_level_files
 
@@ -14,6 +15,7 @@ def after_migrate():
 	ensure_roles()
 	# The Home workspace and the sidebar are module files, which migrate has imported by now. The
 	# icon links to the sidebar, so it comes after them.
+	ensure_dashboard_project()
 	ensure_number_cards()
 	ensure_desktop_icons()
 	ensure_default_surveyor()
@@ -87,6 +89,21 @@ def ensure_desktop_icons():
 		return
 	for path in get_app_level_files("desktop_icon", "omniquery"):
 		import_file_by_path(path, force=True, ignore_version=True)
+
+
+def ensure_dashboard_project():
+	"""The project a dashboard, chart or number card belongs to. workspace_access.py goes by it."""
+	field = {
+		"fieldname": "omniquery_project",
+		"label": "OmniQuery Project",
+		"fieldtype": "Link",
+		"options": "OmniQuery Project",
+		"read_only": 1,
+		"no_copy": 1,
+		"search_index": 1,
+		"module": "OmniQuery",
+	}
+	create_custom_fields({doctype: [field] for doctype in ("Dashboard", "Dashboard Chart", "Number Card")})
 
 
 def ensure_number_cards():

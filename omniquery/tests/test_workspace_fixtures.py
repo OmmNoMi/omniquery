@@ -36,7 +36,7 @@ class TestWorkspaceFixtures(FrappeTestCase):
 				None: ["Home"],
 				"Plan": ["Projects", "Surveys", "Questions", "Choice Lists"],
 				"Collect": ["Collect Answers", "Surveyors", "Respondents"],
-				"Analyse": ["Answers", "Reviews", "Results"],
+				"Analyse": ["Answers", "Reviews", "Results", "Dashboards"],
 				"Manage": ["Workspaces", "App Errors", "Sync History", "Settings"],
 			},
 		)

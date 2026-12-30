@@ -17,6 +17,16 @@ const ANSWERS = [
 const SURVEYOR = "ui-results-interviewer@example.com";
 let template;
 
+// four answers are few, so small groups are only hidden where a test asks for it
+const smallestGroup = (page, size) =>
+  page.evaluate(
+    async ([project_name, size]) => {
+      const { message } = await frappe.db.get_value("OmniQuery Project", { project_name }, "name");
+      await frappe.db.set_value("OmniQuery Project", message.name, "smallest_group", size);
+    },
+    [PROJECT_NAME, size],
+  );
+
 const removeSurveyor = async (api) => {
   const { data: surveyors } = await api.get_list("OmniQuery Surveyor", ["name"], [["user", "=", SURVEYOR]]);
   for (const s of surveyors) await api.remove_doc("OmniQuery Surveyor", s.name);
@@ -112,4 +122,54 @@ test("the exported file holds the answers on screen", async ({ page }) => {
   expect(file).toContain("Water source");
   expect(file).toContain("Low pressure");
   expect(file).not.toContain("Entered twice");
+});
+
+test("results are shared as a dashboard, a client report and an Excel file", async ({ page }) => {
+  await open(page);
+  await smallestGroup(page, 0);
+  await page.getByRole("button", { name: "Share Results" }).click();
+  const dialog = page.getByRole("dialog", { name: "Share Results" });
+  await dialog.getByRole("checkbox", { name: "Water source" }).check();
+  // a written answer may hold a name, so it is not offered
+  await expect(dialog.getByRole("checkbox", { name: "Remarks" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page).toHaveURL(/dashboard-view/);
+  const chart = page.locator(".dashboard-widget-box").filter({ hasText: "Water source" });
+  await expect(chart.getByText("Tap", { exact: true })).toBeVisible();
+  await expect(chart.getByText("Well", { exact: true })).toBeVisible();
+
+  // opened from a link in an email, it still has OmniQuery's menu
+  await page.goto(`/desk/dashboard-view/${encodeURIComponent(PROJECT_NAME)}`);
+  const report = page.getByRole("button", { name: "Client Report" });
+  await expect(report).toBeVisible();
+  await expect.poll(() => page.evaluate(() => frappe.app.sidebar.current_module)).toBe("OmniQuery");
+
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Excel" }).click()]);
+  expect(download.suggestedFilename()).toMatch(/\.xlsx$/);
+
+  await report.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/print\/Dashboard/);
+  // the report's own data must not end up in the address
+  expect(new URL(page.url()).search).toBe("");
+  const paper = page.frameLocator(".preview-beta-wrapper iframe");
+  await expect(paper.getByText("3 of 3 answered")).toBeVisible();
+  await expect(paper.getByText("2 (67%)")).toBeVisible();
+
+  // on a phone the same buttons are in the page's menu
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(`/desk/dashboard-view/${encodeURIComponent(PROJECT_NAME)}`);
+  await expect(chart).toBeVisible();
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    await page.locator(".menu-more-button:visible").click();
+    await expect(page.getByRole("menuitem", { name: "Client Report" })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(page.getByRole("menuitem", { name: "Excel" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // three people are too few to show, once small groups are hidden
+  await smallestGroup(page, 5);
+  await page.goto(`/desk/dashboard-view/${encodeURIComponent(PROJECT_NAME)}`);
+  await expect(chart).toContainText("Nothing to show yet");
 });
