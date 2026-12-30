@@ -2,8 +2,6 @@ frappe.ui.form.on("OmniQuery Template", {
 	setup(frm) {
 		// Frappe's "Submit this document to confirm" says nothing about a survey: offer_to_publish does
 		frm.show_submit_message = () => {};
-		// interviews are made in the app, never from the survey's form
-		frm.can_make_methods = { "OmniQuery Response": () => false };
 		// a question that a newer version replaced is offered no more; a row that asks it already may keep it
 		frm.set_query("question", "questions", (_doc, doctype, name) =>
 			frappe.get_doc(doctype, name)?.question ? {} : { filters: { status: ["!=", "Inactive"] } });
@@ -23,8 +21,14 @@ frappe.ui.form.on("OmniQuery Template", {
 		offer_sections(frm);
 		if (frm.is_new()) return;
 
-		const open_in_app = frm.doc.docstatus === 0 ? __("Preview") : __("Open in App");
-		frm.add_custom_button(open_in_app, () => window.open(`/omniquery/${encodeURIComponent(frm.doc.name)}`, "_blank"));
+		if (frm.doc.status === "Deprecated") {
+			frm.page.set_indicator(__("Not in use"), "gray");
+		} else {
+			const open_in_app = frm.doc.docstatus === 0 ? __("Preview") : __("Open in App");
+			frm.add_custom_button(open_in_app, () => window.open(`/omniquery/${encodeURIComponent(frm.doc.name)}`, "_blank"));
+		}
+		frm.add_custom_button(__("Answers"), () =>
+			frappe.set_route("List", "OmniQuery Response", { survey_template: frm.doc.name }));
 		frm.add_custom_button(__("Results"), () =>
 			frappe.set_route("omniquery-analytics", { survey_template: frm.doc.name }));
 		frm.add_custom_button(__("Export Answers (CSV)"), () => {
@@ -32,6 +36,7 @@ frappe.ui.form.on("OmniQuery Template", {
 			window.open(`${method}?template_name=${encodeURIComponent(frm.doc.name)}`, "_blank");
 		}, __("Actions"));
 		omniquery.show_versions(frm);
+		show_overview(frm);
 		offer_to_publish(frm);
 	},
 
@@ -61,6 +66,22 @@ frappe.ui.form.on("OmniQuery Template Question Reference", {
 	card_dialog_render: (frm, doctype, name) => shape_question_form(frm, locals[doctype][name], frm.card_row_dialog),
 	questions_move: (frm) => keep_dragged_order(frm, "questions"),
 });
+
+// The survey at a glance, in the words of its card in the list
+async function show_overview(frm) {
+	const { name } = frm.doc;
+	const cards = await frappe.xcall("omniquery.api.card_details.get_card_details", { doctype: frm.doctype, names: [name] });
+	const card = cards[name];
+	// a slower answer for a survey the reader has already left
+	if (!card || frm.doc.name !== name) return;
+	const shown = [
+		[card.totals, "blue"],
+		[card.to_review, card.review_state ? "orange" : "green"],
+		[card.asks, "gray"],
+		[card.open_to, "gray"],
+	];
+	shown.filter(([text]) => text).forEach(([text, colour]) => frm.dashboard.add_indicator(frappe.utils.escape_html(text), colour));
+}
 
 // a question picks its section by title; one written just now has no code until the survey is saved
 function offer_sections(frm) {

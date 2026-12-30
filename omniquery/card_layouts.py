@@ -40,6 +40,18 @@ def _open(label: str, icon: str, slug: str, field: str) -> dict:
 	}
 
 
+def _icon(action: dict) -> dict:
+	"""Without its label, so the next step is the one button that asks to be read."""
+	return {**action, "show_label": 0, "button_style": "Ghost"}
+
+
+def _script(label: str, icon: str, script: str) -> dict:
+	return {
+		"action_label": label, "icon": icon, "show_label": 1, "is_primary": 1, "action_type": "Client Script",
+		"button_style": "Primary", "action_payload": script,
+	}
+
+
 def _step(label: str, icon: str, route: str) -> dict:
 	"""The next step of a project: a button that shows only while `next_step` is its label (_step_rules)."""
 	return {
@@ -96,6 +108,19 @@ PROJECT_STEPS = [
 	_step(_("Review answers"), "list-checks", "omniquery-response?project={name}&survey_status=Submitted"),
 	_step(_("Open dashboard"), "layout-dashboard", "dashboard-view/{dashboard}"),
 	_step(_("See results"), "chart-column", "omniquery-analytics?project={name}"),
+]
+
+COPY_LINK = "omniquery.copy_survey_link(doc)"
+# api/card_details.py (_survey_details) picks one of these for each survey
+SURVEY_STEPS = [
+	_step(_("Write questions"), "pencil", "omniquery-template/{name}"),
+	_step(_("Check and publish"), "send", "omniquery-template/{name}"),
+	_step(_("Add surveyors"), "user-plus", "omniquery-project/{project}"),
+	_step(_("Check the team"), "users", "omniquery-project/{project}"),
+	_script(_("Copy the link"), "link", COPY_LINK),
+	_script(_("Start an interview"), "play", "omniquery.open_survey(doc)"),
+	_step(_("Review answers"), "list-checks", "omniquery-response?survey_template={review_in}&survey_status=Submitted"),
+	_step(_("See results"), "chart-column", "omniquery-analytics?survey_template={name}"),
 ]
 
 LAYOUTS = {
@@ -158,29 +183,64 @@ LAYOUTS = {
 		],
 		"actions": [
 			*PROJECT_STEPS,
-			# icons only, so the next step is the one button that asks to be read
-			{**_open(_("Surveys"), "clipboard-list", "omniquery-template", "project"), "show_label": 0, "button_style": "Ghost"},
-			{**_open(_("Answers"), "inbox", "omniquery-response", "project"), "show_label": 0, "button_style": "Ghost"},
+			_icon(_open(_("Surveys"), "clipboard-list", "omniquery-template", "project")),
+			_icon(_open(_("Answers"), "inbox", "omniquery-response", "project")),
 		],
 	},
 	"OmniQuery Template": {
 		"view_name": "Surveys",
 		"icon": "clipboard-list",
-		"description": "Every survey with its project, version and how many answers are in.",
-		"formulas": [TOTALS, TO_REVIEW, PROJECT_TITLE],
-		"columns": [
-			(_("Survey"), None, [("title", {"css_classes": TITLE}), ("project_title", {"css_classes": MUTED})]),
-			WORK_COLUMN,
-			(_("Published"), WIDEST, [
-				("published_at", {"css_classes": "compact-time"}),
-				("version", {"prefix": _("Version "), "css_classes": MUTED}),
-			]),
-			(_("Status"), None, [("status", {})]),
+		"description": "Every survey: what it asks, who can answer, how the answers come in and what to do next.",
+		"formulas": [
+			TOTALS, TO_REVIEW, PROJECT_TITLE, _computed("next_step", _("Next step")), _computed("review_state", _("Review")),
+			_computed("asks", _("Questions")), _computed("interviewed", _("Who Is Interviewed")),
+			_computed("languages", _("Languages")), _computed("open_to", _("Who Can Answer")),
+			_computed("pace", _("Latest answers")), _computed("approved", _("Approved")),
+			_computed("version_text", _("Version")), _computed("since", _("Since")), _computed("newer", _("Newer version")),
+			_computed("earlier", _("Earlier versions")), _computed("pace_state", _("Pace")),
+			_computed("can_open", _("Can be opened")), _computed("can_share", _("Can be shared")),
+			_computed("can_analyse", _("Has results")), _computed("can_browse", _("Has answers")),
 		],
-		"format_rules": _badges("status", {"Draft": "muted", "Published": "success", "Deprecated": "warning"}),
+		"columns": [
+			(_("Survey"), None, [
+				("title", {"css_classes": TITLE}),
+				("project_title", {"css_classes": f"omnidesk-fx-clamp {MUTED}"}),
+				("asks", {"icon": "list", "css_classes": MUTED}),
+				("languages", {"icon": "languages", "new_line": 0, "css_classes": MUTED}),
+			]),
+			(_("Progress"), None, [
+				("totals", {}),
+				("pace", {"icon": "activity", "css_classes": MUTED}),
+				("to_review", {"css_classes": MUTED}),
+				("approved", {"icon": "check", "new_line": 0, "css_classes": MUTED}),
+				("earlier", {}),
+			]),
+			(_("Version and access"), None, [
+				("version_text", {}),
+				("status", {"new_line": 0}),
+				("newer", {"css_classes": MUTED}),
+				("since", {"icon": "calendar", "css_classes": MUTED}),
+				("open_to", {"icon": "users", "css_classes": MUTED}),
+				("interviewed", {"icon": "contact", "css_classes": MUTED}),
+			]),
+		],
+		"format_rules": [
+			*_badges("status", {"Draft": "muted", "Published": "success", "Deprecated": "muted"}),
+			{"fieldname": "status", "operator": "Is", "value": "Deprecated", "target": "card", "style": "Dim"},
+			{"fieldname": "pace_state", "operator": "Is", "value": "Quiet", "target": "pace", "colour": "warning", "style": "Badge"},
+			{"fieldname": "earlier", "operator": "Is Set", "target": "earlier", "colour": "warning", "style": "Badge"},
+			{"fieldname": "review_state", "operator": "Is", "value": "Waiting", "target": "to_review", "colour": "warning", "style": "Badge"},
+			*_step_rules(SURVEY_STEPS),
+			*({"fieldname": key, "operator": "Is Empty", "target": f"action:{label}", "style": "Hide"} for key, label in (
+				("can_open", _("Open in App")), ("can_share", _("Copy link")), ("can_analyse", _("Results")), ("can_browse", _("Answers")),
+			)),
+		],
 		"actions": [
-			_open(_("Results"), "chart-column", "omniquery-analytics", "survey_template"),
-			_open(_("Answers"), "inbox", "omniquery-response", "survey_template"),
+			*SURVEY_STEPS,
+			_icon(_script(_("Open in App"), "eye", "omniquery.open_survey(doc)")),
+			_icon(_script(_("Copy link"), "link", COPY_LINK)),
+			_icon(_open(_("Results"), "chart-column", "omniquery-analytics", "survey_template")),
+			_icon(_open(_("Answers"), "inbox", "omniquery-response", "survey_template")),
 		],
 	},
 	"OmniQuery Response": {

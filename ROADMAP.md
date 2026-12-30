@@ -233,6 +233,16 @@ Done on the test site as three people: an NGO lead writing a first survey, a res
 - [ ] Copying a survey with Menu > Duplicate does not bring its questions' translations.
 - [ ] About 550 texts on the desk screens have no Hindi. The interviewers' app is complete.
 
+### Walkthrough of the Surveys list (30 Dec 2026)
+Seen as an NGO lead, the main admin of several workspaces, a surveyor and a client, on a desktop, on a phone, in dark mode and by keyboard.
+
+- [x] The list opens on the surveys in use. Each row shows its questions and languages, answers so far, version, who may answer, and one next step for the person looking.
+- [x] Answers left to review in a replaced version show on the version in use.
+- [x] A survey published a week ago or more without answers says so to who runs it.
+- [x] The survey form starts with its answers, reviews, questions and surveyors.
+- [ ] A row does not show which languages still miss translations.
+- [ ] The form shows "Published On" with seconds and a time zone, far down the page.
+
 ### Phase 5: Automated Dual-Layer Testing & Verification
 - [ ] Server test suite (`test_survey_versions.py`, `test_question_scope.py`, `test_mandatory_rules.py`, `test_in_flight_sync.py`, `test_permissions.py`).
 - [ ] Client test suite via Vitest (`npm test`) covering UI controls, accessibility, audio recorder state transitions, and ZIP generation.
