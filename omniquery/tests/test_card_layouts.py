@@ -13,11 +13,17 @@ from omniquery.api.card_details import (
 	MAX_CARDS,
 	ABOUT_LENGTH,
 	ROLE_WORDS,
+	QUIET,
 	SOON,
 	_about,
 	_choices,
 	_dates,
+	_first_answer,
+	_asks,
+	_newer,
 	_next_step,
+	_open_to,
+	_survey_step,
 	_pace,
 	_people,
 	_places,
@@ -28,10 +34,12 @@ from omniquery.api.card_details import (
 	_time_left,
 	get_card_details,
 	get_project_filters,
+	get_survey_filters,
 )
-from omniquery.card_layouts import LAYOUTS, PROJECT_STEPS, field_rows, sync_card_layouts
+from omniquery.card_layouts import LAYOUTS, PROJECT_STEPS, SURVEY_STEPS, field_rows, sync_card_layouts
 from omniquery.patches.v1_0 import fill_workspace_titles
 from omniquery.tests.test_workspace_access import DUAL, MANAGER, NEWCOMER, RESPONSE, SITE, TwoWorkspaces
+from omniquery.tests.utils import delete_test_docs
 
 PROJECT, TEMPLATE, WORKSPACE = "OmniQuery Project", "OmniQuery Template", "OmniQuery Workspace"
 STATUS_FIELDS = {
@@ -53,7 +61,7 @@ class TestCardLayouts(FrappeTestCase):
 			for fieldname in shown | read | grouped:
 				self.assertTrue(fieldname in keys or meta.has_field(fieldname), f"{doctype}: {fieldname}")
 			buttons = {f"action:{a['action_label']}" for a in layout.get("actions", [])}
-			self.assertLessEqual({rule["target"] for rule in layout.get("format_rules", [])}, shown | buttons, doctype)
+			self.assertLessEqual({rule["target"] for rule in layout.get("format_rules", [])}, shown | buttons | {"card"}, doctype)
 
 	def test_a_button_is_hidden_by_a_rule_not_by_a_field_omnidesk_ignores(self):
 		for doctype, layout in LAYOUTS.items():
@@ -85,9 +93,10 @@ class TestCardLayouts(FrappeTestCase):
 				if action["action_type"] != "URL Route":
 					continue
 				payload = action["action_payload"]
-				if payload in ("/desk/omniquery-project/{name}", "/desk/dashboard-view/{dashboard}"):
+				if one := re.fullmatch(r"/desk/([\w-]+)/\{\w+\}", payload):
+					self.assertIn(one[1], {*slugs, "dashboard-view"}, doctype)
 					continue  # one record, not a list
-				slug, field, more = re.fullmatch(r"/desk/([\w-]+)(?:/new)?\?(\w+)=\{name\}((?:&\w+=\w+)*)", payload).groups()
+				slug, field, more = re.fullmatch(r"/desk/([\w-]+)(?:/new)?\?(\w+)=\{(?:name|review_in)\}((?:&\w+=\w+)*)", payload).groups()
 				meta = frappe.get_meta(slugs[slug])
 				self.assertEqual(meta.get_field(field).options, doctype)
 				for name, value in re.findall(r"&(\w+)=(\w+)", more):
@@ -127,13 +136,70 @@ class TestCardLayouts(FrappeTestCase):
 		for change, step in cases:
 			self.assertEqual(_next_step(**{**facts, **change}), step, change)
 
-		labels = {step["action_label"] for step in PROJECT_STEPS}
+		self.assert_each_step_has_its_button(PROJECT, PROJECT_STEPS, cases)
+
+	def assert_each_step_has_its_button(self, doctype, steps, cases):
+		labels = {step["action_label"] for step in steps}
 		self.assertEqual(labels, {step for _change, step in cases if step})
 		hidden = {
-			rule["target"].removeprefix("action:"): (rule["operator"], rule["value"])
-			for rule in LAYOUTS[PROJECT]["format_rules"] if rule["fieldname"] == "next_step"
+			rule["target"].removeprefix("action:"): rule["value"]
+			for rule in LAYOUTS[doctype]["format_rules"] if rule["fieldname"] == "next_step" and rule["operator"] == "Is Not"
 		}
-		self.assertEqual(hidden, {label: ("Is Not", label) for label in labels})
+		self.assertEqual(hidden, {label: label for label in labels})
+
+	def test_a_survey_shows_one_next_step(self):
+		facts = {
+			"draft": False, "published": True, "questions": 4, "link": False, "collectors": 1, "answers": 5, "waiting": False,
+			"writes": True, "reviews": True, "reads": True, "staffs": True,
+			"quiet": False, "collects": True,
+		}
+		draft, old = {"draft": True, "published": False, "answers": 0}, {"published": False}
+		surveyor = dict.fromkeys(("writes", "reviews", "reads", "staffs"), False)
+		cases = [
+			({**draft, "questions": 0}, "Write questions"),
+			(draft, "Check and publish"),
+			({"answers": 0, "collectors": 0}, "Add surveyors"),
+			({"answers": 0, "collectors": 0, "link": True}, "Copy the link"),
+			({"answers": 0}, ""),
+			({"answers": 0, "quiet": True}, "Check the team"),
+			({"answers": 0, "quiet": True, "link": True}, "Copy the link"),
+			({"answers": 0, "quiet": True, "staffs": False}, ""),
+			# a surveyor is here to interview; who runs the survey is not sent to do it
+			({**surveyor}, "Start an interview"),
+			({**surveyor, "collects": False}, ""),
+			({**surveyor, **old}, ""),
+			({"waiting": True}, "Review answers"),
+			({}, "See results"),
+			# answers of an old version still need their review, but nobody is sent to use it
+			({**old, "waiting": True}, "Review answers"),
+			({**old, "answers": 0, "link": True}, ""),
+			# who may not do a step is never sent to it
+			({**draft, "writes": False}, ""),
+			({"answers": 0, "collectors": 0, "staffs": False}, ""),
+			({"waiting": True, "reviews": False}, "See results"),
+			({"waiting": True, "reviews": False, "reads": False}, ""),
+		]
+		for change, step in cases:
+			self.assertEqual(_survey_step(**{**facts, **change}), step, change)
+		self.assert_each_step_has_its_button(TEMPLATE, SURVEY_STEPS, cases)
+
+	def test_a_survey_in_words(self):
+		self.assertEqual([_asks(*n) for n in ((0, 2), (1, 1), (12, 1), (12, 3))], [
+			"No questions yet", "1 question", "12 questions", "12 questions in 3 sections",
+		])
+		survey = lambda **of: frappe._dict(of)
+		self.assertEqual(_open_to(survey(is_public_citizen_link=1, is_public=1), 2), "Anyone with the link")
+		self.assertEqual(_open_to(survey(is_public=1, allowed_users="a@example.com"), 2), "All interviewers")
+		self.assertEqual(_open_to(survey(allowed_roles="OmniQuery User"), 2), "Some of the project team")
+		self.assertEqual([_open_to(survey(), n) for n in (0, 1, 2)], ["No surveyors yet", "1 surveyor", "2 surveyors"])
+		self.assertEqual(_newer(None), "")
+		self.assertEqual(_newer(survey(version=3, docstatus=0)), "Version 3 is being prepared")
+		self.assertEqual(_newer(survey(version=3, docstatus=1)), "Version 3 came after")
+
+	def test_a_quiet_survey_is_noticed(self):
+		self.assertEqual(_first_answer(None), ("Waiting for the first answer", ""))
+		self.assertEqual(_first_answer(add_days(now_datetime(), 1 - QUIET)), ("Waiting for the first answer", ""))
+		self.assertEqual(_first_answer(add_days(now_datetime(), -QUIET)), (f"No answers in {QUIET} days", "Quiet"))
 
 	def test_time_left_in_words(self):
 		today = getdate("2027-03-01")
@@ -265,18 +331,22 @@ class TestCardDetails(TwoWorkspaces):
 			place = get_card_details(PROJECT, [project])[project]["place"]
 			self.assertEqual(title in place, named, user)
 
-	def test_every_value_the_project_card_names_is_filled(self):
+	def test_every_value_a_computed_card_names_is_filled(self):
 		self.as_user(MANAGER)
-		project = self.names(PROJECT)["A"]
-		filled = set(get_card_details(PROJECT, [project])[project])
-		named = {row["fieldname"] for row in field_rows(LAYOUTS[PROJECT]["columns"]) if row.get("fieldname")}
-		own = {field.fieldname for field in frappe.get_meta(PROJECT).fields}
-		self.assertEqual({key.removeprefix("formula:") for key in named} - own - filled, set())
+		for doctype in (PROJECT, TEMPLATE):
+			name, layout = self.names(doctype)["A"], LAYOUTS[doctype]
+			filled = set(get_card_details(doctype, [name])[name])
+			named = {row["fieldname"] for row in field_rows(layout["columns"]) if row.get("fieldname")}
+			named |= {rule["fieldname"] for rule in layout["format_rules"]}
+			linked = {key for action in layout["actions"] for key in re.findall(r"[/=]{(\w+)}", action["action_payload"])}
+			self.assertLessEqual(linked, filled | {"name"}, "a button's record is on the card's row")
+			own = {field.fieldname for field in frappe.get_meta(doctype).fields}
+			self.assertEqual({key.removeprefix("formula:") for key in named} - own - filled, set(), doctype)
 
 	def test_long_text_cannot_push_the_other_columns_away(self):
 		"""Text people write at any length stops after two lines."""
-		rows = {row["fieldname"]: row for row in field_rows(LAYOUTS[PROJECT]["columns"]) if row.get("fieldname")}
-		for key in ("place", "about"):
+		for doctype, key in ((PROJECT, "place"), (PROJECT, "about"), (TEMPLATE, "project_title")):
+			rows = {row["fieldname"]: row for row in field_rows(LAYOUTS[doctype]["columns"]) if row.get("fieldname")}
 			row = rows.get(f"formula:{key}") or rows[key]
 			self.assertIn("omnidesk-fx-clamp", row["css_classes"], key)
 
@@ -299,6 +369,76 @@ class TestCardDetails(TwoWorkspaces):
 		self.as_user(MANAGER)
 		waiting = {f["label"]: f for f in get_project_filters()}["Needs review"]["filters"]["name"][1]
 		self.assertEqual(waiting, [names["A"]], "another workspace's project is never named")
+
+	def test_a_replaced_version_never_hides_its_answers(self):
+		"""The list opens without replaced versions, so the versions after one name what it still has to review."""
+		names, response = self.names(TEMPLATE), self.records["A"][RESPONSE]
+		frappe.db.set_value(TEMPLATE, names["A"], {"status": "Deprecated", "version": 1})
+		frappe.db.set_value(RESPONSE, response, "survey_status", "Submitted")
+		later = [names["A"]]
+		for version in (2, 3):
+			doc = frappe.copy_doc(frappe.get_doc(TEMPLATE, names["A"]))
+			doc.update({"name": f"{names['A']}-v{version}", "amended_from": later[-1], "status": "Draft", "version": version})
+			doc.db_insert()
+			later.append(doc.name)
+		self.as_user(MANAGER)
+		for name in later[1:]:
+			card = get_card_details(TEMPLATE, [name])[name]
+			self.assertEqual(
+				(card["earlier"], card["review_in"], card["next_step"]), ("1 to review in version 1", names["A"], "Review answers"),
+			)
+		frappe.db.set_value(RESPONSE, response, "survey_status", "Approved")
+		self.assertEqual(get_card_details(TEMPLATE, later[2:])[later[2]]["earlier"], "")
+
+	def test_only_who_can_act_is_called_to(self):
+		"""A reader gets the same numbers as a manager, without the badge or the button to review them."""
+		name, project = self.names(TEMPLATE)["A"], self.records["A"][PROJECT]
+		frappe.db.set_value(RESPONSE, self.records["A"][RESPONSE], "survey_status", "Submitted")
+		frappe.db.set_value(TEMPLATE, name, {"status": "Published", "is_public": 1})
+		doc = frappe.get_doc(PROJECT, project)
+		doc.append("members", {"user": NEWCOMER, "project_role": "Project Viewer"})
+		doc.save(ignore_permissions=True)
+		for user, state, step in ((MANAGER, "Waiting", "Review answers"), (NEWCOMER, "", "See results")):
+			self.as_user(user)
+			card = get_card_details(TEMPLATE, [name])[name]
+			self.assertEqual((card["to_review"], card["review_state"], card["next_step"]), ("1 to review", state, step), user)
+			self.assertEqual(card["can_browse"], "" if step == "Review answers" else "Yes", user)
+		# an interviewer sees the answers, and has no page of results to open
+		with patch("omniquery.api.card_details._reads", return_value=lambda project: False):
+			card = get_card_details(TEMPLATE, [name])[name]
+			self.assertEqual((card["can_browse"], card["can_analyse"]), ("Yes", ""))
+		# answers to come: the one who reads results is not sent to interview
+		self.as_user("Administrator")
+		delete_test_docs([("OmniQuery Response", {"survey_template": name})])
+		self.as_user(NEWCOMER)
+		self.assertEqual(get_card_details(TEMPLATE, [name])[name]["next_step"], "")
+
+	def test_no_answers_is_said_only_to_who_would_see_them(self):
+		"""A survey open to all interviewers is listed for people who may not read its answers."""
+		names = self.names(TEMPLATE)
+		delete_test_docs([("OmniQuery Response", {"survey_template": ["in", list(names.values())]})])
+		for name in names.values():
+			frappe.db.set_value(
+				TEMPLATE, name, {"status": "Published", "is_public": 1, "published_at": add_days(now_datetime(), -QUIET)},
+			)
+		self.as_user(MANAGER)
+		cards = get_card_details(TEMPLATE, [names["A"], names["B"]])
+		self.assertEqual((cards[names["A"]]["totals"], cards[names["A"]]["pace_state"]), ("0 answers", "Quiet"))
+		self.assertEqual((cards[names["B"]]["totals"], cards[names["B"]]["pace_state"]), ("", ""))
+		offered = {f["label"]: f for f in get_survey_filters()}["No answers yet"]["filters"]["name"][1]
+		self.assertIn(names["A"], offered)
+		self.assertNotIn(names["B"], offered)
+
+	def test_a_surveys_quick_filter_counts_what_it_shows(self):
+		names = self.names(TEMPLATE)
+		frappe.db.set_value(RESPONSE, {"survey_template": ["in", list(names.values())]}, "survey_status", "Submitted")
+		self.as_user(MANAGER)
+		offered = {f["label"]: f for f in get_survey_filters()}
+		for f in offered.values():
+			self.assertEqual(len(frappe.get_list(TEMPLATE, filters=f["filters"], pluck="name", limit=0)), f["count"], f)
+		waiting = offered["Needs review"]["filters"]["name"][1]
+		self.assertIn(names["A"], waiting)
+		self.assertNotIn(names["B"], waiting, "another workspace's survey is never named")
 
 	def test_a_workspace_manager_gets_nothing_of_another_workspace(self):
 		self.as_user(MANAGER)

@@ -55,7 +55,13 @@ after OmniDesk is installed. Without OmniDesk nothing runs and Frappe's lists st
   object. Merge into it, `formatters` included.
 - A button to another list is a URL Route, `/desk/<slug>?<field>={name}`.
 - A project shows one next step. `_next_step` picks it from the project's stage and what the reader may do,
-  and `PROJECT_STEPS` holds the button for each. A new step goes in both.
+  and `PROJECT_STEPS` holds the button for each. A new step goes in both. Surveys work the same way, with
+  `_survey_step` and `SURVEY_STEPS`.
+- Look at a list as each role before calling it done. A badge or a step is a call to act, so show it only to
+  who can act: a client may read "27 to review", but gets no orange badge and no Review button.
+- One survey is one line of versions. A replaced version is not in use, so its unreviewed answers show on
+  the version that replaced it.
+- A layout takes at most 20 format rules, or migrate stops. Use one yes/empty value per button.
 - The filters above the Projects list come from `get_project_filters`. Leave out one that finds nothing. For
   "on or before a date" use `between`: Frappe's `<=` also returns records without a date.
 

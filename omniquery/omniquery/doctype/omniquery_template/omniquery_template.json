@@ -118,7 +118,6 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "in_list_view": 1,
-   "in_standard_filter": 1,
    "label": "Status",
    "options": "Draft\nPublished\nDeprecated",
    "read_only": 1,
@@ -274,14 +273,8 @@
  ],
  "index_web_pages_for_search": 0,
  "is_submittable": 1,
- "links": [
-  {
-   "group": "Interviews",
-   "link_doctype": "OmniQuery Response",
-   "link_fieldname": "survey_template"
-  }
- ],
- "modified": "2026-12-30 02:10:00.000000",
+ "links": [],
+ "modified": "2026-12-30 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Template",
