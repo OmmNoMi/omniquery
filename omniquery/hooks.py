@@ -41,7 +41,7 @@ add_to_apps_screen = [
 # webform_include_css = {"doctype": "public/css/doctype.css"}
 
 # include js in page
-# page_js = {"page" : "public/js/file.js"}
+page_js = {"dashboard-view": "public/js/omniquery_dashboard.js"}
 
 # include js in doctype views
 doctype_js = {
@@ -59,6 +59,7 @@ doctype_list_js = {
 	"OmniQuery Question": "public/js/omniquery_lists.js",
 	"OmniQuery Option Set": "public/js/omniquery_lists.js",
 	"OmniQuery Supervisor Audit": "public/js/omniquery_lists.js",
+	"Dashboard": "public/js/omniquery_dashboard_list.js",
 }
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
@@ -92,6 +93,7 @@ doctype_list_js = {
 # ----------
 
 # add methods and filters to jinja environment
+jinja = {"methods": ["omniquery.services.shared_results.shared_dashboard"]}
 # jinja = {
 # 	"methods": "omniquery.utils.jinja_methods",
 # 	"filters": "omniquery.utils.jinja_filters"
@@ -308,6 +310,9 @@ permission_query_conditions = {
 	"OmniQuery Option Set": "omniquery.workspace_access.query_conditions",
 	"OmniQuery Respondent": "omniquery.workspace_access.query_conditions",
 	"OmniQuery Surveyor": "omniquery.workspace_access.query_conditions",
+	"Dashboard": "omniquery.workspace_access.query_conditions",
+	"Dashboard Chart": "omniquery.workspace_access.query_conditions",
+	"Number Card": "omniquery.workspace_access.query_conditions",
 }
 
 has_permission = {
@@ -321,4 +326,7 @@ has_permission = {
 	"OmniQuery Option Set": "omniquery.workspace_access.has_permission",
 	"OmniQuery Respondent": "omniquery.workspace_access.has_permission",
 	"OmniQuery Surveyor": "omniquery.workspace_access.has_permission",
+	"Dashboard": "omniquery.workspace_access.has_permission",
+	"Dashboard Chart": "omniquery.workspace_access.has_permission",
+	"Number Card": "omniquery.workspace_access.has_permission",
 }

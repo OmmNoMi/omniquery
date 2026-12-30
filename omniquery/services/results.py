@@ -12,6 +12,7 @@ import statistics
 from collections import Counter
 
 import frappe
+from frappe import _
 from frappe.query_builder import functions as fn
 from frappe.utils import cint, date_diff, flt, getdate
 from frappe.utils.dateutils import get_dates_from_timegrain, get_period_ending
@@ -64,6 +65,57 @@ def survey_results(template: str, schema: dict, status=None, from_date=None, to_
 			_result(question, answers.get(question["question_code"]) or Counter()) for question in questions
 		],
 	}
+
+
+def without_small_groups(results: dict, smallest: int) -> dict:
+	"""The same results for people outside the team: nothing says what fewer than `smallest` people answered.
+
+	A hidden count is None. What stays must not give a hidden count away, so with a small group go the answers
+	nobody gave, the next smallest answer when the hidden ones could be worked out from the total, and the
+	average. tests/test_shared_results.py tries every small tally against this.
+	"""
+	questions = [_without_small_groups(question, smallest) for question in results["questions"]]
+	return {**results, "smallest_group": smallest, "questions": questions}
+
+
+def _without_small_groups(question, smallest) -> dict:
+	if smallest < 2:
+		return question
+	if 0 < question["answered"] < smallest:
+		return {**{key: question[key] for key in ("code", "label", "section", "kind")}, "answered": None}
+	# one person's own answer
+	kept = {key: value for key, value in question.items() if key not in ("lowest", "highest", "earliest", "latest")}
+	if not question.get("bars"):
+		return kept
+	bars = [dict(bar) for bar in question["bars"]]
+	if question.get("other"):
+		bars.append({"label": _("Other"), "count": kept.pop("other")})
+	hidden = _to_hide([bar["count"] for bar in bars], smallest)
+	if hidden:
+		kept.pop("average", None)
+		kept.pop("median", None)
+	if hidden and question["kind"] == "number":
+		# the numbers themselves came from people, so the hidden ones share a line
+		rest = sum(bars[i]["count"] for i in hidden)
+		bars = [bar for i, bar in enumerate(bars) if i not in hidden]
+		return {**kept, "bars": [*bars, {"label": _("Other numbers"), "count": rest}] if bars else []}
+	for i in hidden:
+		bars[i]["count"] = None
+	return {**kept, "bars": bars}
+
+
+def _to_hide(counts, smallest) -> set[int]:
+	if not any(0 < count < smallest for count in counts):
+		return set()
+	hidden = {i for i, count in enumerate(counts) if count < smallest}
+	for next_smallest in sorted({count for count in counts if count >= smallest}):
+		total = sum(counts[i] for i in hidden)
+		# a total that only the largest small group everywhere can add up to names them all
+		if len(hidden) > 1 and total >= smallest and total != len(hidden) * (smallest - 1):
+			break
+		# all of that size: which of them stayed would say something about the others
+		hidden |= {i for i, count in enumerate(counts) if count == next_smallest}
+	return hidden
 
 
 def _responses(template, from_date, to_date):

@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Share results: tick questions on the Results page to put them on the project's dashboard, which everyone in the project can open, with a client report to print and an Excel file.
+- A project's Sharing tab sets which answers are shared and the smallest group to show. Smaller groups are hidden on the dashboard, in the report and in the Excel file.
 - First steps on the home page for a new workspace, and inviting people by email.
 - Translate a survey, a question or a choice list from its own form.
 - Issue and pull request templates, with `scripts/check_pr.py` to check a description before it is opened.

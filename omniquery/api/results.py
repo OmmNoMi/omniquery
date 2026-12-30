@@ -1,7 +1,5 @@
 """The answers to a survey as totals, for the people who may read them."""
 
-import json
-
 import frappe
 from frappe import _
 from frappe.query_builder import functions as fn
@@ -14,8 +12,8 @@ from omniquery.permissions import (
 	is_site_wide_reviewer,
 	permitted_projects,
 )
-from omniquery.services.results import survey_results
-from omniquery.services.schema_compiler import build_schema_dictionary
+from omniquery.services.results import survey_results, without_small_groups
+from omniquery.services.shared_results import can_share, project_dashboard, smallest_group, survey_schema
 
 RESPONSE, TEMPLATE = "OmniQuery Response", "OmniQuery Template"
 
@@ -49,11 +47,16 @@ def get_results(
 ) -> dict:
 	"""See services/results.py. status, from_date and to_date narrow the answers counted."""
 	frappe.has_permission(RESPONSE, "read", throw=True)
-	project = _readable_project(survey_template)
-	schema = _schema(survey_template)
+	project = readable_project(survey_template)
+	results = survey_results(
+		survey_template, survey_schema(survey_template), status=status, from_date=from_date, to_date=to_date
+	)
+	can_export = _can_export(project)
 	return {
-		**survey_results(survey_template, schema, status=status, from_date=from_date, to_date=to_date),
-		"can_export": _can_export(project),
+		**(results if can_export else without_small_groups(results, smallest_group(project))),
+		"can_export": can_export,
+		"can_share": can_share(project, frappe.session.user),
+		"dashboard": project_dashboard(project),
 	}
 
 
@@ -62,7 +65,7 @@ def _runs_an_empty_workspace(user: str) -> bool:
 	return not is_site_wide_reviewer(user) and not get_reachable_projects(user) and bool(get_managed_workspaces(user))
 
 
-def _readable_project(survey_template) -> str | None:
+def readable_project(survey_template) -> str | None:
 	"""The survey's project. A survey with none, or one that does not exist, is for site-wide reviewers only."""
 	project = frappe.db.get_value(TEMPLATE, survey_template, "project")
 	message = _("Not permitted to view these results")
@@ -77,15 +80,6 @@ def _can_export(project) -> bool:
 	user = frappe.session.user
 	allowed = is_site_wide_reviewer(user) or project in get_reachable_projects(user, EXPORT_PROJECT_ROLES)
 	return allowed and bool(frappe.has_permission(RESPONSE, "export"))
-
-
-def _schema(survey_template) -> dict:
-	template = frappe.get_doc(TEMPLATE, survey_template)
-	return (
-		json.loads(template.compiled_schema_json)
-		if template.compiled_schema_json
-		else build_schema_dictionary(template)
-	)
 
 
 def _response_counts(surveys) -> dict:

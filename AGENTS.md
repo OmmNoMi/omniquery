@@ -67,6 +67,16 @@ after OmniDesk is installed. Without OmniDesk nothing runs and Frappe's lists st
 - In a browser spec, move an answer through review with the app's own `apply_response_workflow` and a reason. Frappe's `apply_workflow` is refused for Reject and Flag.
 - Desk runs a page's script in the global scope. Keep its names inside a block, and use `const f = () => {}`: a `function` in a block still becomes global.
 
+### Shared dashboards, the client report and Excel
+
+- `services/shared_results.py` is what people outside the team see: it takes the counts from `results.py` and hides small groups. The chart source, the number card, the print format and Excel all read it. Never show them an unhidden count, and never say how large a hidden one is.
+- Frappe leaves custom charts out of the Dashboard Chart list for everyone but its own managers. A project's people get them through the hooks in `workspace_access.py`.
+- Dashboard and chart names cannot hold `<` or `>`, and Frappe puts a chart's name unescaped into a `title="…"`, so `"` goes too. It cuts a title at 40 or 60 characters; `omniquery_dashboard.js` puts the full one back.
+- `frappe.set_route` writes every entry of `frappe.route_options` into the address as JSON. The print page needs a `frm`, so the one we pass points to itself, as a real form does, and is left out.
+- The print page takes its format from `frm.meta.default_print_format`. After a browser reload it uses the site's default.
+- A dashboard opened by its address is in no menu Frappe knows and lands in the first one. Use `frappe.app.sidebar.select_shell("OmniQuery")` and `refresh_dock()`. Routing to `/desk/omniquery/dashboard-view/…` instead loops, and no chart is drawn.
+- `frappe.format_value` takes no `precision`. Use `fmt_money(value, precision=n)`.
+
 ## frappe-ui components and the browser
 
 - A ref on a frappe-ui component holds the component, not its element. The fields expose `focus()`

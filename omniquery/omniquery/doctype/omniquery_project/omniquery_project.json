@@ -25,7 +25,10 @@
   "members_tab",
   "members",
   "languages_tab",
-  "supported_languages"
+  "supported_languages",
+  "sharing_tab",
+  "shared_answers",
+  "smallest_group"
  ],
  "fields": [
   {
@@ -149,11 +152,32 @@
    "fieldtype": "Table",
    "label": "Languages",
    "options": "OmniQuery Supported Language"
+  },
+  {
+   "fieldname": "sharing_tab",
+   "fieldtype": "Tab Break",
+   "label": "Sharing"
+  },
+  {
+   "fieldname": "shared_answers",
+   "fieldtype": "Select",
+   "label": "Answers to Share",
+   "options": "All except rejected\nApproved only",
+   "default": "All except rejected",
+   "description": "What the project's dashboard and client report count."
+  },
+  {
+   "fieldname": "smallest_group",
+   "fieldtype": "Int",
+   "label": "Smallest Group to Show",
+   "default": "5",
+   "non_negative": 1,
+   "description": "An answer given by fewer people than this is not shown to clients and other viewers, so nobody can be recognised. 0 shows everything."
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-30 01:00:00.000000",
+ "modified": "2026-12-30 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Project",

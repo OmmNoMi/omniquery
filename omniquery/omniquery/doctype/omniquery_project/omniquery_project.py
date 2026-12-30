@@ -4,6 +4,7 @@ from frappe.model.document import Document
 from omniquery.omniquery.doctype.omniquery_supported_language.omniquery_supported_language import ensure_languages
 from omniquery.omniquery.doctype.omniquery_surveyor.omniquery_surveyor import ensure_surveyor_for_user
 from omniquery.permissions import sync_changed_members, sync_members
+from omniquery.services.shared_results import stop_sharing
 
 # the project role of the people who fill surveys in the PWA
 SURVEYOR_PROJECT_ROLE = "Project User"
@@ -30,6 +31,9 @@ class OmniQueryProject(Document):
 		# a new field member can fill surveys straight away; their KPIs and sync credit need the record (#57)
 		for user in users & {m.user for m in self.members if m.user and m.project_role == SURVEYOR_PROJECT_ROLE}:
 			ensure_surveyor_for_user(user)
+
+	def on_trash(self):
+		stop_sharing(self.name)
 
 	def after_delete(self):
 		# the member rows are gone now, so each user is synced without this project

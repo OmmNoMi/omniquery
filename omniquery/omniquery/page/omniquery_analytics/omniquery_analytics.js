@@ -127,6 +127,7 @@
 			const request = (this.request = {});
 			if (!survey) {
 				this.page.clear_primary_action();
+				this.page.clear_inner_toolbar();
 				return this.message(
 					__("No surveys to show yet"),
 					__("Results appear here once a survey you can read is published.")
@@ -160,6 +161,13 @@
 			} else {
 				this.page.clear_primary_action();
 			}
+			this.page.clear_inner_toolbar();
+			if (results.can_share)
+				this.page.add_inner_button(__("Share Results"), () => this.share(survey));
+			if (results.dashboard)
+				this.page.add_inner_button(__("Shared Dashboard"), () =>
+					frappe.set_route("dashboard-view", results.dashboard)
+				);
 			this.$body.html(this.totals(results.by_status));
 			if (results.responses) {
 				if (results.over_time.periods.length > 1) this.over_time(results.over_time);
@@ -170,6 +178,46 @@
 				);
 			}
 			this.$body.append(this.team(team));
+		}
+
+		// ticks what the project's dashboard and client report show of this survey
+		async share(survey) {
+			const items = await frappe.xcall("omniquery.api.dashboards.get_shareable", {
+				survey_template: survey,
+			});
+			const dialog = new frappe.ui.Dialog({
+				title: __("Share Results"),
+				fields: [
+					{
+						fieldname: "items",
+						fieldtype: "MultiCheck",
+						label: __("Show on the project's dashboard and client report"),
+						options: items,
+						columns: 1,
+						select_all: true,
+						sort_options: false,
+					},
+					{
+						fieldname: "note",
+						fieldtype: "HTML",
+						options: `<p class="text-muted small mb-0">${__(
+							"Everyone in the project can open the dashboard. Small groups stay hidden, as set under Sharing in the project."
+						)}</p>`,
+					},
+				],
+				primary_action_label: __("Save"),
+				primary_action: async () => {
+					const dashboard = await frappe.xcall("omniquery.api.dashboards.share", {
+						survey_template: survey,
+						items: dialog.fields_dict.items.get_checked_options(),
+					});
+					dialog.hide();
+					if (dashboard) return frappe.set_route("dashboard-view", dashboard);
+					frappe.show_alert(__("Nothing of this project is shared now"));
+					this.refresh();
+				},
+			});
+			dialog.show();
 		}
 
 		// the statuses on screen: the one picked, or all except rejected
@@ -252,10 +300,10 @@
 		question(survey, question, responses) {
 			const many =
 				question.kind === "choices" ? ` · ${__("People could choose more than one")}` : "";
-			const answered = __("{0} of {1} answered", [
-				number(question.answered),
-				number(responses),
-			]);
+			const answered =
+				question.answered === null
+					? __("Too few people answered to show this")
+					: __("{0} of {1} answered", [number(question.answered), number(responses)]);
 			return `<section class="result-question">
 				<h3>${escape(question.label)}</h3>
 				<div class="text-muted small">${answered}${many}</div>
@@ -279,6 +327,11 @@
 				}</p>`;
 			}
 			if (average === undefined) return "";
+			if (kind === "number" && lowest === undefined)
+				return `<p class="mt-2 mb-0">${__(
+					"Average {0}, middle value {1}",
+					[average, median].map(number)
+				)}</p>`;
 			if (kind === "rating")
 				return `<p class="mt-2 mb-0">${__("Average {0} out of {1}", [
 					number(average),
@@ -295,6 +348,11 @@
 			const rows = other ? [...bars, { label: __("Other"), count: other }] : bars;
 			return `<ul>${rows
 				.map((row) => {
+					// a group too small to show to people outside the team
+					if (row.count === null)
+						return `<li class="result-bar result-bar-text"><span>${bar_label(
+							row
+						)}</span><span class="text-nowrap text-muted">${__("Not shown")}</span></li>`;
 					const share = Math.round((row.count / answered) * 100);
 					return `<li class="result-bar">
 						<div class="result-bar-text"><span>${bar_label(row)}</span><span class="text-nowrap">${number(

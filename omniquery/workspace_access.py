@@ -202,6 +202,23 @@ def _projects_with(user) -> list[str]:
 	return frappe.get_all("OmniQuery Project Member", filters={"parenttype": "OmniQuery Project", "user": user}, pluck="parent")
 
 
+# A project's shared results: Frappe's dashboards, charts and number cards. One with no project is not ours.
+
+
+def _list_shared(doctype):
+	def rule(user):
+		return f"ifnull(`tab{doctype}`.`omniquery_project`, '') = '' OR {_one_of(doctype, 'omniquery_project', get_reachable_projects(user, READ_PROJECT_ROLES))}"
+
+	return rule
+
+
+def _can_shared(doc, ptype, user):
+	projects = linked_values(doc, "omniquery_project") - {None, ""}
+	if ptype in (*READ_PTYPES, "report", "export", "email"):
+		return projects <= set(get_reachable_projects(user, READ_PROJECT_ROLES))
+	return not projects or manages_all(user, projects)
+
+
 # Shared pieces
 
 
@@ -230,6 +247,9 @@ LIST_RULES = {
 	"OmniQuery Option Set": _list_library("OmniQuery Option Set"),
 	"OmniQuery Respondent": _list_respondents,
 	"OmniQuery Surveyor": _list_surveyors,
+	"Dashboard": _list_shared("Dashboard"),
+	"Dashboard Chart": _list_shared("Dashboard Chart"),
+	"Number Card": _list_shared("Number Card"),
 }
 DOCUMENT_RULES = {
 	"OmniQuery Workspace": _can_workspace,
@@ -241,4 +261,7 @@ DOCUMENT_RULES = {
 	"OmniQuery Option Set": _can_library,
 	"OmniQuery Respondent": _can_respondent,
 	"OmniQuery Surveyor": _can_surveyor,
+	"Dashboard": _can_shared,
+	"Dashboard Chart": _can_shared,
+	"Number Card": _can_shared,
 }
