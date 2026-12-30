@@ -76,6 +76,7 @@
             :modelValue="responses[currentQuestion.question_code]"
             :parentValue="parentAnswer(currentQuestion, responses)"
             :dependsOn="dependsOnQuestion(currentQuestion, questionsByCode)"
+            :askedAfter="askedAfterQuestion(currentQuestion, questionsByCode)"
             :errorMessage="validationErrors[currentQuestion.question_code]"
             @update:modelValue="onQuestionInput"
             @answered="onQuestionAnswered"
@@ -118,7 +119,7 @@ import { ArrowLeft, ArrowRight, X } from "lucide-vue-next";
 import { useTranslation } from "../../composables/useTranslation";
 import QuestionCard from "./QuestionCard.vue";
 import ParentGridCard from "./ParentGridCard.vue";
-import { dependsOnQuestion, parentAnswer } from "../../utils/cascadingOptions";
+import { askedAfterQuestion, dependsOnQuestion, parentAnswer } from "../../utils/cascadingOptions";
 import { parentGrid } from "../../utils/questionLayout";
 import MatrixQuestionCard from "./MatrixQuestionCard.vue";
 import { isMatrixQuestion } from "../../utils/questionLayout";

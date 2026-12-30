@@ -13,13 +13,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - First steps on the home page for a new workspace, and inviting people by email.
 - Translate a survey, a question or a choice list from its own form.
 - Issue and pull request templates, with `scripts/check_pr.py` to check a description before it is opened.
+- Limits for numbers and dates, and "Ask Only If", are plain fields on a survey's question. They were JSON before, and rules only JSON can say still work.
+- A Translate button on every question, section and language. The window shows one of them at a time, saves it when you move on, and goes to the next one with a gap.
+- The Translate window says how many texts are still shown in English.
+- Interviews are named by the questions you tick, such as the person and the village.
+- A published survey or a library question in use offers "Edit as New Version", and an old version links to the new one.
+- The unit of a number, such as "litres", can be translated.
 
 ### Changed
 - Workspace managers and OmniQuery Managers can create choice lists.
 - The sidebar and the setup forms use plain words and are grouped by task.
+- The survey form asks in the order the work is done: Details, Sections, Questions, Languages, Access. Technical fields come last.
+- A question's form names the answer types in words people know and offers only the ways to show them that fit. One question can follow another without leaving the window.
+- Results and the export show the words of a choice, not its stored code.
+- What is translated in a survey stays in that survey. A library question stays the library question.
+- Publishing names every question that is not ready, such as a choice question without choices.
 
 ### Fixed
 - Questions moved in a survey keep their new place after saving.
+- A new version of a survey keeps the translations of its section titles, and a renamed choice list keeps its own.
+- A language can be found by its English name.
+- A number of 100 or more is no longer cut off on a phone, and one outside its limits no longer counts as answered.
+- Progress leaves out questions that are not asked.
+- A project manager can write a library question for their own project.
 
 ### Planned & Architecture Specifications
 * **🌊 Survey Versions (Frappe Native Submittable Amendment Lifecycle)**:

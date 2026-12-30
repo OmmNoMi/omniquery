@@ -22,7 +22,7 @@
           {{ __('Not answered') }}
         </span>
         <span v-if="unit && answered" v-bind="surveyTextAttrs" class="text-sm sm:text-base sm:font-black font-black text-emerald-700 dark:text-emerald-400">
-          {{ surveyText(unit) }}
+          {{ unitText }}
         </span>
       </div>
     </div>
@@ -45,7 +45,7 @@
           :aria-valuemin="min"
           :aria-valuemax="max"
           :aria-valuenow="numericValue ?? undefined"
-          :aria-valuetext="answered ? `${modelValue} ${unit ? surveyText(unit) : ''}`.trim() : __('Not answered')"
+          :aria-valuetext="answered ? `${modelValue} ${unitText}`.trim() : __('Not answered')"
           :aria-describedby="ariaDescribedby"
           @update:modelValue="(val) => emit('update:modelValue', Number(val))"
           @click="onSliderClick"
@@ -75,7 +75,8 @@
       :aria-label="ariaLabel || __('Range value')"
       :aria-describedby="ariaDescribedby"
       :aria-required="ariaRequired"
-      class="grid grid-cols-[repeat(auto-fit,minmax(2.75rem,1fr))] gap-1.5 sm:gap-2 pt-1"
+      class="grid grid-cols-[repeat(auto-fit,minmax(var(--value-width),1fr))] gap-1.5 sm:gap-2 pt-1"
+      :style="{ '--value-width': valueWidth }"
     >
       <Button
         v-for="val in steps"
@@ -124,6 +125,11 @@ const props = defineProps({
     type: String,
     default: "",
   },
+  // the unit in the survey's other languages: { [language]: text }
+  unitTranslations: {
+    type: Object,
+    default: undefined,
+  },
   format: {
     type: String,
     default: "buttons", // 'buttons' | 'slider'
@@ -148,7 +154,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update:modelValue", "enter", "esc"]);
-const { __, surveyText, surveyTextAttrs } = useTranslation();
+const { __, getUnit, surveyTextAttrs } = useTranslation();
+const unitText = computed(() => getUnit(props.unit, props.unitTranslations));
 
 // frappe-ui Buttons, not their elements: unrefElement() reads the element where it is used
 const btnRefs = ref({});
@@ -162,6 +169,9 @@ function setBtnRef(val, el) {
 const activeFormat = computed(() => (props.format === "slider" ? "slider" : "buttons"));
 
 // the chosen number, or null while the question is unanswered (#21)
+// wide enough for the longest number, so 100 and 110 never both read "1…"
+const valueWidth = computed(() => `max(2.75rem, ${Math.max(...steps.value.map((val) => String(val).length))}ch + 1.75rem)`);
+
 const numericValue = computed(() => {
   if (!isAnswered(props.modelValue)) return null;
   const v = Number(props.modelValue);

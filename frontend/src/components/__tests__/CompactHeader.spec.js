@@ -83,17 +83,17 @@ describe("CompactHeader", () => {
     wrapper.unmount();
   });
 
-  it("computes 'Public Respondent' for desk users or users without surveyor or manager roles", async () => {
+  it("calls a signed-in person without a surveyor or manager role nothing, not the public", async () => {
     const wrapper = mountHeader({
       roles: ["Desk User"],
       attachTo: document.body,
     });
 
-    expect(wrapper.vm.roleLabel).toBe("Public Respondent");
+    expect(wrapper.vm.roleLabel).toBe("");
     expect(wrapper.vm.isManager).toBe(false);
 
     await wrapper.find("button[aria-label='Settings & Configuration']").trigger("click");
-    expect(document.body.textContent).toContain("Public Respondent");
+    expect(document.body.textContent).not.toContain("Public Respondent");
     expect(document.body.textContent).not.toContain("Field Surveyor");
     wrapper.unmount();
   });

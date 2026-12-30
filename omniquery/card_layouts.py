@@ -40,6 +40,15 @@ def _open(label: str, icon: str, slug: str, field: str) -> dict:
 	}
 
 
+def _translate() -> dict:
+	"""A button on a survey form's row that opens the Translate window at that row."""
+	return {
+		"action_label": _("Translate"), "icon": "languages", "show_label": 1, "is_primary": 1,
+		"action_type": "Client Script", "button_style": "Ghost",
+		"action_payload": "omniquery.translate_row(frm, doc)",
+	}
+
+
 def _team(role: str, *extra) -> dict:
 	"""The people in a workspace's or a project's form. Nobody is in a team twice and the order means nothing."""
 	return {
@@ -231,10 +240,11 @@ LAYOUTS |= {
 		"icon": "circle-question-mark",
 		"description": "The survey's questions, in the order they are asked.",
 		"columns": [
-			(_("Question"), None, [("label_en", {})]),
+			(_("Question"), None, [("label_en", {}), ("ask_if_answer", {"prefix": _("Only if: "), "css_classes": MUTED})]),
 			(_("Choices"), WIDEST, [("options_json", {"css_classes": MUTED})]),
-			(_("Answer type"), None, [("field_type", {"new_line": 1, "css_classes": "indicator-pill blue no-indicator-dot"})]),
+			(_("Answer type"), None, [("field_type", {"new_line": 1, "css_classes": "indicator-pill blue no-indicator-dot"}), ("names_interview", {"css_classes": MUTED})]),
 		],
+		"actions": [_translate()],
 		# An OmniDesk without row groups ignores it and shows one list
 		"options": {**FORM_ROWS, "group_rows_by": "section_code"},
 	},
@@ -246,6 +256,7 @@ LAYOUTS |= {
 			(_("Section"), None, [("section_title", {})]),
 			(_("About"), None, [("description", {"css_classes": MUTED})]),
 		],
+		"actions": [_translate()],
 		"options": FORM_ROWS,
 	},
 	"OmniQuery Supported Language": {
@@ -253,8 +264,14 @@ LAYOUTS |= {
 		"icon": "languages",
 		"description": "The languages the questions can be asked in.",
 		"columns": [
-			(_("Language"), None, [("language_name", {}), ("language", {"new_line": 0, "css_classes": MUTED})]),
-			(_("Default"), None, [("is_default", {"show_label": 1, "css_classes": MUTED})]),
+			(_("Language"), None, [("language_name", {})]),
+			(_("Default"), None, [("is_default", {"css_classes": MUTED})]),
+		],
+		"actions": [_translate()],
+		# surveys are written in English
+		"format_rules": [
+			{"fieldname": "language", "operator": "Is Empty", "target": "action:Translate", "style": "Hide"},
+			{"fieldname": "language", "operator": "Is", "value": "en", "target": "action:Translate", "style": "Hide"},
 		],
 		"options": FORM_ROWS,
 	},

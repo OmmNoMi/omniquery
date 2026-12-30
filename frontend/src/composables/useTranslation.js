@@ -158,6 +158,11 @@ export function useTranslation() {
     return localise(text("message"), text("message_translated"));
   }
 
+  // what a slider's number counts, such as litres
+  function getUnit(unit, translations) {
+    return localise(unit, undefined, translations);
+  }
+
   function getSectionTitle(section) {
     if (!section) return "";
     if (surveyLang.value === "hi" && section.section_title_hi) return section.section_title_hi;
@@ -185,6 +190,7 @@ export function useTranslation() {
     getQuestionLabel,
     getDescription,
     getRuleMessage,
+    getUnit,
     getSectionTitle,
     getOptionLabel,
   };

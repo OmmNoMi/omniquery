@@ -46,9 +46,9 @@ add_to_apps_screen = [
 # include js in doctype views
 doctype_js = {
 	"OmniQuery Workspace": "public/js/omniquery_team.js",
-	"OmniQuery Project": ["public/js/omniquery_team.js", "public/js/omniquery_own_workspace.js"],
-	"OmniQuery Template": "public/js/omniquery_translate.js",
-	"OmniQuery Question": ["public/js/omniquery_translate.js", "public/js/omniquery_own_workspace.js"],
+	"OmniQuery Project": ["public/js/omniquery_team.js", "public/js/omniquery_own_workspace.js", "public/js/omniquery_languages.js"],
+	"OmniQuery Template": ["public/js/omniquery_translate.js", "public/js/omniquery_versions.js", "public/js/omniquery_languages.js"],
+	"OmniQuery Question": ["public/js/omniquery_translate.js", "public/js/omniquery_versions.js", "public/js/omniquery_own_workspace.js"],
 	"OmniQuery Option Set": ["public/js/omniquery_translate.js", "public/js/omniquery_own_workspace.js"],
 }
 doctype_list_js = {

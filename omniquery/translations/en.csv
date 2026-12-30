@@ -20,3 +20,13 @@ Project Analyst,Analyst,OmniQuery Project Member
 OmniQuery Supported Language,Language
 OmniQuery Response Item,Answer to a Question
 Flagged Responses,Flagged Answers
+Single Choice (Radio),One Choice,OmniQuery Template Question Reference
+Single Choice (Dropdown),One Choice From a Long List,OmniQuery Template Question Reference
+Multiple Choice (Checkbox),Several Choices,OmniQuery Template Question Reference
+Integer,Whole Number,OmniQuery Template Question Reference
+Decimal,Number With Decimals,OmniQuery Template Question Reference
+Currency (INR),Amount in Rupees,OmniQuery Template Question Reference
+Range (Slider),Number on a Slider,OmniQuery Template Question Reference
+Text,Short Text,OmniQuery Template Question Reference
+Phone,Mobile Number,OmniQuery Template Question Reference
+Rating (1-5),Rating From 1 to 5,OmniQuery Template Question Reference

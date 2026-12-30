@@ -1,7 +1,9 @@
 import frappe
 from frappe.model.document import Document
 
+from omniquery.api.translations import carry_translations
 from omniquery.permissions import REVIEWER_ROLE, get_managed_workspaces
+from omniquery.services.schema_compiler import library_context
 
 
 def _extract_workspace_sequence(workspace_name: str | None) -> str:
@@ -53,37 +55,49 @@ def get_question_series(question_doc) -> str:
 	return "OQQ-.#####"
 
 
+def fill_in_scope_parents(doc):
+	"""A library question or choice list made for a survey or project belongs to that project's workspace."""
+	if doc.scope == "Survey" and doc.survey_template and not doc.project:
+		doc.project = frappe.db.get_value("OmniQuery Template", doc.survey_template, "project")
+	if doc.scope in ("Project", "Survey") and doc.project and not doc.workspace:
+		doc.workspace = frappe.db.get_value("OmniQuery Project", doc.project, "workspace")
+
+
 class OmniQueryQuestion(Document):
 	def autoname(self):
 		if self.amended_from or (self.name and not self.name.startswith("format:")):
 			return
-		self._cascade_scope_parents()
+		fill_in_scope_parents(self)
 		self.name = frappe.model.naming.make_autoname(get_question_series(self))
 		if not self.question_code:
 			self.question_code = self.name
 		else:
 			self.question_code = self.question_code.strip()
 
-	def _cascade_scope_parents(self):
-		if self.scope == "Survey" and self.survey_template and not self.project:
-			self.project = frappe.db.get_value("OmniQuery Template", self.survey_template, "project")
-		if self.scope in ("Project", "Survey") and self.project and not self.workspace:
-			self.workspace = frappe.db.get_value("OmniQuery Project", self.project, "workspace")
-
 	def before_insert(self):
 		self._sync_version_number()
+		if self.amended_from:
+			self.status = "Draft"
 
 	def before_save(self):
 		self._sync_version_number()
 		self._validate_scope_relations()
 		self._validate_immutability()
 
+	def after_insert(self):
+		if self.amended_from:
+			carry_translations({library_context(self.amended_from): library_context(self.name)})
+
+	def after_rename(self, old, new, merge=False):
+		carry_translations({library_context(old): library_context(new)})
+
 	def before_submit(self):
 		self.status = "Active"
 
 	def on_submit(self):
-		self.status = "Active"
-
+		"""Surveys keep the version they ask; new questions are offered this one."""
+		if self.amended_from:
+			frappe.db.set_value(self.doctype, {"name": self.amended_from, "status": "Active"}, "status", "Inactive")
 
 	def on_cancel(self):
 		self.status = "Inactive"
@@ -229,6 +243,7 @@ def elevate_question(
 	elevated_document = frappe.copy_doc(source_document)
 	_prepare_elevated_document(elevated_document, target_scope, target_workspace, target_project)
 	elevated_document.insert()
+	carry_translations({library_context(source_document.name): library_context(elevated_document.name)})
 	return {"name": elevated_document.name, "scope": elevated_document.scope}
 
 

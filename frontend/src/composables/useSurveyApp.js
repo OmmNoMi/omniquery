@@ -315,7 +315,8 @@ export function useSurveyApp() {
 
   const progressPercent = computed(() => {
     if (!activeTemplate.value) return 0;
-    const questions = activeTemplate.value.questions || [];
+    // a question the answers so far leave out is not waiting for one
+    const questions = (activeTemplate.value.questions || []).filter(isQuestionVisible);
     if (!questions.length) return 0;
     let filled = 0;
     for (const q of questions) {

@@ -1,5 +1,13 @@
 frappe.ui.form.on("OmniQuery Question", {
+	onload(frm) {
+		if (!frm.is_new() || !frm.doc.amended_from) return;
+		// the server counts versions and clears the status; this only keeps the earlier ones out of sight
+		frm.doc.question_version = cint(frm.doc.question_version) + 1;
+		frm.doc.status = "Draft";
+	},
+
 	refresh(frm) {
+		omniquery.show_versions(frm);
 		if (!frm.is_new() && frm.doc.scope !== "Platform") {
 			frm.add_custom_button(__("Share More Widely"), () => {
 				open_elevate_scope_dialog(frm);

@@ -324,7 +324,7 @@
  "index_web_pages_for_search": 0,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-29 16:00:00.000000",
+ "modified": "2026-12-29 23:55:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Question",
@@ -401,7 +401,7 @@
  "naming_rule": "By script",
  "title_field": "label_en",
  "show_title_field_in_link": 1,
- "search_fields": "question_code,label_en",
+ "search_fields": "field_category,question_code,label_en",
  "states": [
   {
    "color": "Gray",

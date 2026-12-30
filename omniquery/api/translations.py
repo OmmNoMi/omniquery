@@ -6,9 +6,10 @@ A survey's own translations are in omniquery.api.survey: they win over these.
 from collections import Counter
 
 import frappe
+from babel import Locale
 from frappe import _
 
-from omniquery.services.schema_compiler import choice_wording, option_set_context, refresh_translations
+from omniquery.services.schema_compiler import choice_wording, library_context, option_set_context, refresh_translations
 
 
 @frappe.whitelist()
@@ -22,6 +23,21 @@ def get_languages():
 	used = Counter(frappe.get_all("OmniQuery Supported Language", rows, pluck="language")) or Counter(["hi"])
 	languages = frappe.get_all("Language", {"name": ["!=", "en"]}, ["name as code", "language_name as label"], order_by="language_name")
 	return sorted(languages, key=lambda language: -used[language.code])
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def search_languages(doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict | None = None):
+	"""The Link search for a survey's language: Frappe's own offers only the languages of the app's
+	screens, and knows Hindi only as हिन्दी."""
+	english, added = Locale("en").languages, (filters or {}).get("already_added") or []
+	rows = [
+		(language.code, language.label, english.get(language.code.replace("-", "_")) or "")
+		for language in [frappe._dict(code="en", label="English"), *get_languages()]
+		if language.code not in added
+	]
+	found = [row for row in rows if txt.casefold() in " ".join(map(str, row)).casefold()]
+	return found[start : start + page_len]
 
 
 @frappe.whitelist()
@@ -72,7 +88,8 @@ def _wording_of(doc):
 		texts, context = [row.label_text or row.option_code for row in doc.options], option_set_context(doc.name)
 	else:
 		# an option set's words are translated on the option set
-		texts, context = [doc.label_en, *choice_wording(doc.options_json, None)], doc.question_code
+		unit = (frappe.parse_json(doc.validation_rules_json) or {}).get("unit")
+		texts, context = [doc.label_en, *choice_wording(doc.options_json, None), unit], library_context(doc.name)
 	return list(dict.fromkeys(str(text) for text in texts if text not in (None, ""))), context
 
 
@@ -83,6 +100,15 @@ def _translations(texts, language, context):
 		["source_text", "translated_text"],
 	)
 	return {row.source_text: row.translated_text for row in rows}
+
+
+def carry_translations(contexts: dict):
+	"""Gives a copy the translations of its original: {original's context: copy's context}."""
+	rows = frappe.get_all(
+		"Translation", {"context": ["in", list(contexts) or [""]]}, ["language", "source_text", "translated_text", "context"]
+	)
+	for row in rows:
+		_keep_translation(row.source_text, row.translated_text, row.language, contexts[row.context])
 
 
 def _keep_translation(text, translated, language, context):

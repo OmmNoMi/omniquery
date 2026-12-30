@@ -50,6 +50,34 @@ class TestResponseTitleConfig(FrappeTestCase):
 			"{respondent_name} - {village_gp} ({enterprise_name})"
 		)
 
+	def test_questions_ticked_as_part_of_the_name_name_the_interviews(self):
+		def question(label, **settings):
+			return {"label_en": label, "field_type": "Text", **settings}
+
+		doc = frappe.get_doc({
+			"doctype": "OmniQuery Template",
+			"title": "Test Ticked Title",
+			"project": self.project_name,
+			"questions": [question("Your name", names_interview=1), question("Age"), question("Your village", names_interview=1)],
+		}).insert(ignore_permissions=True)
+		self.test_template_name = doc.name
+		codes = [row.question_code for row in doc.questions]
+		self.assertEqual(doc.response_title_format, f"{{{codes[0]}}} - {{{codes[2]}}}")
+		self.assertEqual(build_schema_dictionary(doc)["response_title_format"], doc.response_title_format)
+		self.assertEqual(doc.interviews_named_by, "Your name\nYour village")
+
+		for row in doc.questions:
+			row.names_interview = 0
+		doc.save(ignore_permissions=True)
+		self.assertFalse(doc.response_title_format)
+
+		doc.response_title_format = "Visit to {your_village}"
+		doc.save(ignore_permissions=True)
+		doc.reload()
+		doc.save(ignore_permissions=True)
+		self.assertEqual(doc.response_title_format, "Visit to {your_village}")
+		self.assertEqual(doc.interviews_named_by, "Visit to {your_village}")
+
 	def test_custom_response_title_format_compilation(self):
 		doc = frappe.get_doc({
 			"doctype": "OmniQuery Template",

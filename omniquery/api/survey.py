@@ -20,9 +20,11 @@ from omniquery.permissions import (
 	template_workspace,
 )
 
-from omniquery.services.schema_compiler import choice_wording, option_set_context
+from omniquery.services.schema_compiler import choice_wording, library_context, option_set_context, survey_context
 
 from .limits import READS, hourly_limit
+
+QUESTION_ROW = "OmniQuery Template Question Reference"
 
 
 def resolve_template_name(template_name: str) -> str:
@@ -294,21 +296,16 @@ def get_translations(template_name=None, language_code="hi"):
 		return {"survey_template": template_name, "language_code": language_code, "translations": {}}
 
 	template_name = resolve_template_name(template_name)
-	set_contexts = set()
-	contexts = []
+	library_contexts, contexts = set(), []
 	if template_name:
 		_check_can_read_wording(template_name)
 		contexts.append(template_name)
-		q_codes = frappe.get_all(
-			"OmniQuery Template Question Reference",
-			filters={"parent": template_name},
-			pluck="question_code"
-		)
-		contexts.extend([q for q in q_codes if q])
-		linked = frappe.get_all("OmniQuery Template Question Reference", {"parent": template_name, "question": ["is", "set"]}, pluck="question")
+		rows = frappe.get_all(QUESTION_ROW, {"parent": template_name}, ["question", "question_code"])
+		contexts += [survey_context(template_name, row.question_code) for row in rows if row.question_code]
+		linked = [row.question for row in rows if row.question]
 		option_sets = frappe.get_all("OmniQuery Question", {"name": ["in", linked or [""]], "options_set": ["is", "set"]}, pluck="options_set")
-		set_contexts = {option_set_context(name) for name in option_sets}
-		contexts.extend(set_contexts)
+		library_contexts = {*map(library_context, linked), *map(option_set_context, option_sets)}
+		contexts.extend(library_contexts)
 
 	Translation = frappe.qb.DocType("Translation")
 	query = (
@@ -321,10 +318,10 @@ def get_translations(template_name=None, language_code="hi"):
 
 	rows = query.run(as_dict=True) or []
 	shared_map = {r.source_text: r.translated_text for r in rows if not r.context}
-	# an Option Set's translations are shared by every survey that offers it
-	shared_map.update({r.source_text: r.translated_text for r in rows if r.context in set_contexts})
+	# the library's translations are shared by every survey that asks its questions
+	shared_map.update({r.source_text: r.translated_text for r in rows if r.context in library_contexts})
 	# two questions may both offer "Other", so a survey's own translation is found by its context too
-	own_map = {(r.source_text, r.context): r.translated_text for r in rows if r.context}
+	own_map = {(r.source_text, r.context): r.translated_text for r in rows if r.context and r.context not in library_contexts}
 	dict_map = {**shared_map, **{source: text for (source, _context), text in own_map.items()}}
 
 	# Load structured sections and questions metadata
@@ -345,7 +342,7 @@ def get_translations(template_name=None, language_code="hi"):
 		q_rows = frappe.get_all(
 			"OmniQuery Template Question Reference",
 			filters={"parent": template_name},
-			fields=["question", "question_code as code", "label_en as label", "field_type", "options_json"],
+			fields=["question", "question_code as code", "label_en as label", "field_type", "options_json", "validation_rules_json"],
 			order_by="display_order asc, idx asc"
 		)
 		for q in q_rows:
@@ -354,19 +351,22 @@ def get_translations(template_name=None, language_code="hi"):
 				q_meta = frappe.db.get_value(
 					"OmniQuery Question",
 					q.question,
-					["name", "scope", "question_version", "status", "docstatus", "amended_from", "options_set", "label_en"],
+					["name", "scope", "question_version", "status", "docstatus", "amended_from", "options_set", "options_json", "label_en", "validation_rules_json"],
 					as_dict=True
 				) or {}
 
-			opts = choice_wording(q.options_json, q_meta.get("options_set"))
+			opts = choice_wording(q.options_json or (not q_meta.get("options_set") and q_meta.get("options_json")), q_meta.get("options_set"))
 			label = q.label or q_meta.get("label_en")
+			unit = (frappe.parse_json(q.validation_rules_json or q_meta.get("validation_rules_json")) or {}).get("unit")
 			questions.append({
 				"code": q.code,
 				"label": label,
-				"translated_label": own_map.get((label, q.code)) or own_map.get((label, template_name)),
+				"translated_label": own_map.get((label, survey_context(template_name, q.code))) or own_map.get((label, template_name)),
 				"field_type": q.field_type,
 				"options": opts,
-				"translated_options": [own_map.get((str(opt), q.code)) for opt in opts],
+				"translated_options": [own_map.get((str(opt), survey_context(template_name, q.code))) for opt in opts],
+				"unit": unit,
+				"translated_unit": own_map.get((unit, survey_context(template_name, q.code))),
 				"question": q.question,
 				"scope": q_meta.get("scope") or "Platform",
 				"question_version": q_meta.get("question_version") or 1,
@@ -377,7 +377,7 @@ def get_translations(template_name=None, language_code="hi"):
 
 	texts = {s["title"] for s in sections}
 	for q in questions:
-		texts.update([q["label"], *map(str, q["options"])])
+		texts.update([q["label"], *map(str, q["options"]), q["unit"]])
 
 	return {
 		"template_name": template_name,
@@ -437,20 +437,17 @@ def save_template_field_translations(template_name, language_code, translations)
 		translations = json.loads(translations)
 
 	saved_count = 0
-	# Track question rows in this template that may need branching/amending
 	tmpl = frappe.get_doc("OmniQuery Template", template_name)
 	tmpl.check_permission("write")
 	_check_translation_contexts(translations, tmpl)
-	question_rows_by_code = {q.question_code: q for q in (tmpl.questions or []) if q.question_code}
-	questions_modified = set()
-
-	from omniquery.omniquery.doctype.omniquery_question.omniquery_question import branch_or_amend_question
 
 	for item in translations:
 		# cstr: a choice may be a number, such as 1
 		source_text = cstr(item.get("source_text")).strip()
 		translated_text = cstr(item.get("translated_text")).strip()
 		context = (item.get("context") or template_name).strip()
+		if context != template_name:
+			context = survey_context(template_name, context)
 
 		existing = source_text and frappe.db.get_value(
 			"Translation",
@@ -459,31 +456,6 @@ def save_template_field_translations(template_name, language_code, translations)
 		)
 		if not source_text or not (translated_text or existing):
 			continue
-
-		# If context is a question_code present in this template, branch or amend if needed
-		if context in question_rows_by_code and context not in questions_modified:
-			q_row = question_rows_by_code[context]
-			# Ensure master link exists
-			master_q = q_row.question
-			if not master_q:
-				# get_list: the same code may exist in a workspace this user has no part in
-				matches = frappe.get_list("OmniQuery Question", {"question_code": context}, pluck="name", limit=1,
-					order_by="docstatus desc, question_version desc")
-				master_q = matches[0] if matches else None
-			if master_q:
-				# Apply Scope Governance: Copy down or Amend
-				branched_q = branch_or_amend_question(
-					source_question_name=master_q,
-					target_scope="Survey",
-					survey_template=template_name,
-					project=tmpl.project,
-					user=frappe.session.user,
-				)
-				if branched_q and branched_q.name != q_row.question:
-					q_row.question = branched_q.name
-					# If branched question generated a new question_code, keep mapping
-					frappe.db.set_value("OmniQuery Template Question Reference", q_row.name, "question", branched_q.name)
-				questions_modified.add(context)
 
 		if not translated_text:
 			frappe.delete_doc("Translation", existing, ignore_permissions=True)
@@ -505,7 +477,7 @@ def save_template_field_translations(template_name, language_code, translations)
 	frappe.db.commit()
 	frappe.cache.hdel("user_translations", language_code)
 
-	# Recompile template schema so cache is updated with new translations and updated question links
+	# Recompile template schema so cache is updated with new translations
 	tmpl.reload()
 	from omniquery.services.schema_compiler import compile_template_schema
 	compile_template_schema(tmpl)
@@ -521,7 +493,6 @@ def save_template_field_translations(template_name, language_code, translations)
 		"success": True,
 		"saved_count": saved_count,
 		"updated_count": saved_count,
-		"branched_questions": list(questions_modified),
 	}
 
 

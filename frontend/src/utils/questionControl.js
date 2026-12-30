@@ -112,6 +112,7 @@ function rangeOf(question) {
     max: Number(rules.max ?? (numbers.length ? Math.max(...numbers) : 7)),
     step: Number(rules.step ?? 1),
     unit: unit || (label.includes("year") ? __("Years") : label.includes("month") ? __("Months") : ""),
+    unitTranslations: rules.unit_translations,
   };
 }
 

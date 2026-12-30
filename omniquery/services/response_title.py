@@ -2,8 +2,8 @@ import re
 
 DEFAULT_RESPONSE_TITLE_FORMAT = "{respondent_name} - {village_gp} ({enterprise_name})"
 
-# a token is a question code, which may be written in Devanagari
-TOKEN = re.compile(r"\{([a-zA-Z0-9_\u0900-\u097F]+)\}")
+# a token is a question code, which may be written in Devanagari; a library question's has hyphens
+TOKEN = re.compile(r"\{([a-zA-Z0-9_\-\u0900-\u097F]+)\}")
 
 NAME_ALIASES = ("respondent_name", "entrepreneur_name", "full_name", "respondent", "name")
 PLACE_ALIASES = ("village_gp", "village", "gram_panchayat", "gp", "location", "block", "district")

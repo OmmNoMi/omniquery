@@ -52,6 +52,7 @@
           :modelValue="s.responses[item.question.question_code]"
           :parentValue="parentAnswer(item.question, s.responses)"
           :dependsOn="dependsOnQuestion(item.question, s.questionsByCode)"
+          :askedAfter="askedAfterQuestion(item.question, s.questionsByCode)"
           :parentQuestion="parentGrid(item.question, s.sectionGrids)"
           @update:modelValue="s.setResponse(item.question.question_code, $event)"
           :errorMessage="s.validationErrors[item.question.question_code]"
@@ -96,7 +97,7 @@ import GroupedQuestionCard from "../components/survey/GroupedQuestionCard.vue";
 import MatrixQuestionCard from "../components/survey/MatrixQuestionCard.vue";
 import FocusModeModal from "../components/survey/FocusModeModal.vue";
 import { useSurveySession } from "../composables/useSurveyApp";
-import { dependsOnQuestion, parentAnswer } from "../utils/cascadingOptions";
+import { askedAfterQuestion, dependsOnQuestion, parentAnswer } from "../utils/cascadingOptions";
 import { parentGrid } from "../utils/questionLayout";
 
 // every answer goes through s.setResponse, so the session owns the one write path (#46)

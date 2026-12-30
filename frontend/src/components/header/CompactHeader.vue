@@ -232,7 +232,8 @@ const roleLabel = computed(() => {
   if (isWorkspaceManager.value) return __("Workspace manager");
   if (isManager.value) return __("OmniQuery Manager");
   if (isSurveyor.value) return __("Field Surveyor");
-  return __("Public Respondent");
+  // someone's place in a project is not a role, so a member without one is not called the public
+  return isGuest.value ? __("Public Respondent") : "";
 });
 
 function setTextScale(size) {

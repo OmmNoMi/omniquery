@@ -142,8 +142,12 @@ def _can_library(doc, ptype, user):
 		return _reads_library(doc, user)
 	if "Platform" in linked_values(doc, "scope"):
 		return False
-	projects = linked_values(doc, "project") | _projects_of_templates(linked_values(doc, "survey_template"))
-	return _runs_workspaces(user, linked_values(doc, "workspace")) and projects - {None} <= set(get_managed_projects(user))
+	projects = (linked_values(doc, "project") | _projects_of_templates(linked_values(doc, "survey_template"))) - {None}
+	if not projects <= set(get_managed_projects(user)):
+		return False
+	workspaces = linked_values(doc, "workspace")
+	# a new one written for a project or survey takes that project's workspace when it is saved
+	return _runs_workspaces(user, workspaces) or bool(doc.get("__islocal") and projects and workspaces <= {None})
 
 
 def _reads_library(doc, user):
