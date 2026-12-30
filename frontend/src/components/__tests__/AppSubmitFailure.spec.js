@@ -101,6 +101,8 @@ describe("App alerts for an interview that did not get through", () => {
     expect(row.status, "the row is no longer a Draft").toBe("Submitted");
     expect(row.progress_percent).toBe(100);
     expect(s.isSubmitted).toBe(true);
+    await vi.waitFor(() => expect(text()).toContain("The interview has reached the server."));
+    expect(text()).not.toContain("Saved on this device.");
   });
 
   it("keeps a submitted interview marked not synced while the server has not taken it (#31)", async () => {
@@ -113,6 +115,8 @@ describe("App alerts for an interview that did not get through", () => {
     const row = await db.responses.get("OQS-TEST-SUBMIT");
     expect(row.status).toBe("Submitted");
     expect(row.synced).toBe(NOT_SYNCED);
+    expect(text()).toContain("Saved on this device. It is sent once you are online.");
+    expect(text()).not.toContain("has reached the server");
   });
 
   it("Sync now says the interview is still on the device when the upload fails again (#31)", async () => {

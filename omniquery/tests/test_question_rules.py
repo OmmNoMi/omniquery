@@ -56,6 +56,19 @@ class TestQuestionRules(FrappeTestCase):
 				survey.save()
 				self.assertEqual(self._rules(survey), rules)
 
+	def test_a_choice_that_stands_alone(self):
+		animals = {"label_en": "Test Writing animals", "field_type": "Multiple Choice (Checkbox)", "options_json": "Cow\nNone"}
+		survey = self._saved({**animals, "stands_alone": "None"})
+		schema = self._schema(survey)
+		self.assertEqual(schema["questions"][0]["validation_rules"], {"stands_alone": "None"})
+		self.assertEqual(question_rule_problems(schema), [])
+		survey.questions[0].options_json = "Cow\nGoat"
+		survey.save()
+		self.assertIn("not one of its choices", question_rule_problems(self._schema(survey))[0])
+		survey.questions[0].field_type = "Text"
+		survey.save()
+		self.assertEqual((self._rules(survey), survey.questions[0].stands_alone), (None, None))
+
 	def test_a_rule_only_json_can_say_is_kept(self):
 		rules = {"compare_to": "income", "operator": "lte", "message": "Too much", "min": 1}
 		survey = self._saved({"label_en": "Test Writing n", "field_type": "Integer", "validation_rules_json": json.dumps(rules)})

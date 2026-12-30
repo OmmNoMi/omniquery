@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Interviews are named by the questions you tick, such as the person and the village.
 - A published survey or a library question in use offers "Edit as New Version", and an old version links to the new one.
 - The unit of a number, such as "litres", can be translated.
+- Renaming a choice asks whether it is a new name or a new choice. A new name keeps the answers and translations, and Results and the export show one wording for all versions.
+- "Choice That Stands Alone": ticking a choice such as "None" clears the others.
+- Results and their export can read a survey together with the versions it replaced.
+- The Languages tab and the publish check say how many texts are still in English. After publishing, the survey says if its project has no surveyors yet.
 
 ### Changed
 - Workspace managers and OmniQuery Managers can create choice lists.
@@ -40,6 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A number of 100 or more is no longer cut off on a phone, and one outside its limits no longer counts as answered.
 - Progress leaves out questions that are not asked.
 - A project manager can write a library question for their own project.
+- An unfinished interview of a replaced version can be found on the start page and finished.
+- The microphone message shows where it can be read, with its button to close it at the right.
+- After sending, the interviewer is told whether the interview reached the server or is still on the device.
 
 ### Planned & Architecture Specifications
 * **🌊 Survey Versions (Frappe Native Submittable Amendment Lifecycle)**:

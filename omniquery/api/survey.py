@@ -331,21 +331,29 @@ def get_translations(template_name=None, language_code="hi"):
 		sec_rows = frappe.get_all(
 			"OmniQuery Section",
 			filters={"parent": template_name},
-			fields=["section_code as code", "section_title as title"],
+			fields=["section_code as code", "section_title as title", "description"],
 			order_by="display_order asc, idx asc"
 		)
 		sections = [
-			{"code": s.code, "title": s.title, "translated_title": own_map.get((s.title, template_name))}
+			{
+				"code": s.code,
+				"title": s.title,
+				"translated_title": own_map.get((s.title, template_name)),
+				"description": s.description,
+				"translated_description": own_map.get((s.description, template_name)),
+			}
 			for s in sec_rows
 		]
 
 		q_rows = frappe.get_all(
 			"OmniQuery Template Question Reference",
 			filters={"parent": template_name},
-			fields=["question", "question_code as code", "label_en as label", "field_type", "options_json", "validation_rules_json"],
+			fields=["question", "question_code as code", "section_code", "label_en as label", "field_type", "options_json", "validation_rules_json"],
 			order_by="display_order asc, idx asc"
 		)
-		for q in q_rows:
+		# in the order they are asked: under their sections
+		place = {s["code"]: index for index, s in enumerate(sections)}
+		for q in sorted(q_rows, key=lambda row: place.get(row.section_code, len(place))):
 			q_meta = {}
 			if q.question:
 				q_meta = frappe.db.get_value(
@@ -375,7 +383,7 @@ def get_translations(template_name=None, language_code="hi"):
 				"amended_from": q_meta.get("amended_from"),
 			})
 
-	texts = {s["title"] for s in sections}
+	texts = {text for s in sections for text in (s["title"], s["description"])}
 	for q in questions:
 		texts.update([q["label"], *map(str, q["options"]), q["unit"]])
 

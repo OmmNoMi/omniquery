@@ -21,7 +21,7 @@ from omniquery.services.answer_comparisons import is_number_question
 from omniquery.services.cascading_options import all_options, option_value
 from omniquery.services.schema_compiler import in_display_order
 
-RESPONSE, ITEM = "OmniQuery Response", "OmniQuery Response Item"
+RESPONSE, ITEM, TEMPLATE = "OmniQuery Response", "OmniQuery Response Item", "OmniQuery Template"
 BARS = 6
 # the longest stretch, in days, drawn with a bar for each day or month
 LONGEST = {"Daily": 62, "Monthly": 1100}
@@ -50,21 +50,61 @@ def question_kind(question: dict) -> str:
 	return "date" if field_type == "date" else "text"
 
 
-def survey_results(template: str, schema: dict, status=None, from_date=None, to_date=None) -> dict:
-	"""A draft is never an answer, and a rejected one counts only when asked for by its status."""
-	period = _responses(template, from_date, to_date)
+def earlier_versions(survey: str) -> list[str]:
+	"""The versions this one replaced, the newest first. A survey moved to another project starts afresh there."""
+	found, version = [], frappe.db.get_value(TEMPLATE, survey, ["amended_from", "project"], as_dict=True)
+	while version and version.amended_from and version.amended_from not in found:
+		older = frappe.db.get_value(TEMPLATE, version.amended_from, ["name", "amended_from", "project"], as_dict=True)
+		if not older or older.project != version.project:
+			break
+		found.append(older.name)
+		version = older
+	return found
+
+
+def survey_results(template: str, schema: dict, status=None, from_date=None, to_date=None, earlier=None) -> dict:
+	"""A draft is never an answer, and a rejected one counts only when asked for by its status.
+
+	earlier is {survey: schema} of the versions to count along, the newest first.
+	"""
+	earlier = earlier or {}
+	asking = {name: {q.get("question_code") for q in s.get("questions") or []} for name, s in {template: schema, **earlier}.items()}
+	schema = _with_earlier(schema, earlier.values())
+	period = _responses(list(asking), from_date, to_date)
 	status_field = frappe.qb.DocType(RESPONSE).survey_status
 	responses = period.where(status_field == status if status else status_field != "Rejected")
 	questions = questions_in_order(schema)
 	answers = _answers(responses, [q["question_code"] for q in questions])
+	survey = frappe.qb.DocType(RESPONSE).survey_template
+	given = dict(responses.select(survey, fn.Count("*")).groupby(survey).run())
+
+	def result(question):
+		code = question["question_code"]
+		# a question added later was never put to the people interviewed before
+		asked = sum(count for name, count in given.items() if code in asking[name])
+		return {**_result(question, answers.get(code) or Counter()), "asked": asked}
+
 	return {
-		"responses": responses.select(fn.Count("*")).run()[0][0],
+		"responses": sum(given.values()),
 		"by_status": _by_status(period),
 		"over_time": _over_time(responses),
-		"questions": [
-			_result(question, answers.get(question["question_code"]) or Counter()) for question in questions
-		],
+		"questions": [result(question) for question in questions],
 	}
+
+
+def _with_earlier(schema, earlier) -> dict:
+	"""The newest wording, plus the sections, questions and choices that only an earlier version had."""
+	sections = {s.get("section_code"): s for s in schema.get("sections") or []}
+	questions = {q.get("question_code"): q for q in schema.get("questions") or []}
+	for older in earlier:
+		for section in older.get("sections") or []:
+			sections.setdefault(section.get("section_code"), section)
+		for question in older.get("questions") or []:
+			newer = questions.setdefault(question.get("question_code"), question)
+			if newer is not question and question.get("options"):
+				before = choice_words(question) | newer.get("choices_before", {})
+				questions[question["question_code"]] = {**newer, "choices_before": before}
+	return {**schema, "sections": list(sections.values()), "questions": list(questions.values())}
 
 
 def without_small_groups(results: dict, smallest: int) -> dict:
@@ -118,11 +158,11 @@ def _to_hide(counts, smallest) -> set[int]:
 	return hidden
 
 
-def _responses(template, from_date, to_date):
+def _responses(surveys, from_date, to_date):
 	response = frappe.qb.DocType(RESPONSE)
 	day = fn.Date(fn.Coalesce(response.captured_at_local, response.creation))
 	query = frappe.qb.from_(response).where(
-		(response.survey_template == template) & (response.survey_status != "Draft")
+		response.survey_template.isin(surveys) & (response.survey_status != "Draft")
 	)
 	if from_date:
 		query = query.where(day >= getdate(from_date))
@@ -202,6 +242,7 @@ def _choice(question, given) -> dict:
 	"""How many people gave each choice, in the order the survey offers them. One person counts once a choice."""
 	counts, other = Counter(), 0
 	offered = choice_words(question)
+	offered |= {value: words for value, words in question.get("choices_before", {}).items() if value not in offered}
 	for (text, json), times in given.items():
 		values = {YES_NO.get(str(v), str(v)) for v in _listed(text, json)}
 		known = values & offered.keys()

@@ -6,6 +6,8 @@ frappe.ui.form.on("OmniQuery Question", {
 		frm.doc.status = "Draft";
 	},
 
+	validate: (frm) => omniquery.ask_about_renamed_choices(frm, [frm.doc]),
+
 	refresh(frm) {
 		omniquery.show_versions(frm);
 		if (!frm.is_new() && frm.doc.scope !== "Platform") {

@@ -25,19 +25,55 @@ def get_languages():
 	return sorted(languages, key=lambda language: -used[language.code])
 
 
+# What people also call a language that Babel's English list knows under one name only
+OTHER_NAMES = {"bn": "Bengali", "fa": "Farsi", "my": "Myanmar", "or": "Oriya"}
+
+
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def search_languages(doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict | None = None):
 	"""The Link search for a survey's language: Frappe's own offers only the languages of the app's
 	screens, and knows Hindi only as हिन्दी."""
 	english, added = Locale("en").languages, (filters or {}).get("already_added") or []
+
+	def names(code):
+		return ", ".join(filter(None, [english.get(code.replace("-", "_")), OTHER_NAMES.get(code)]))
+
 	rows = [
-		(language.code, language.label, english.get(language.code.replace("-", "_")) or "")
+		(language.code, language.label, names(language.code))
 		for language in [frappe._dict(code="en", label="English"), *get_languages()]
 		if language.code not in added
 	]
 	found = [row for row in rows if txt.casefold() in " ".join(map(str, row)).casefold()]
 	return found[start : start + page_len]
+
+
+@frappe.whitelist()
+def get_translation_progress(template_name: str) -> list[dict]:
+	"""For each language the survey is asked in, how many of its texts people would still read in English."""
+	from omniquery.api.survey import get_available_languages, get_translations
+
+	progress = []
+	for language in get_available_languages(template_name):
+		if language["code"] == "en":
+			continue
+		wording = get_translations(template_name, language["code"])
+		texts = _survey_texts(wording)
+		missing = sum(not translated and source not in wording["shared_translations"] for source, translated in texts)
+		progress.append({"code": language["code"], "label": language["label"], "missing": missing, "total": len(texts)})
+	return progress
+
+
+def _survey_texts(wording) -> list[tuple]:
+	"""Every text of a survey with its own translation, as the Translate window counts them (omniquery_translate.js)."""
+	texts = []
+	for section in wording["sections"]:
+		texts += [(section["title"], section["translated_title"]), (section["description"], section["translated_description"])]
+	for question in wording["questions"]:
+		texts.append((question["label"], question["translated_label"]))
+		texts += zip(map(str, question["options"]), question["translated_options"], strict=True)
+		texts.append((question["unit"], question["translated_unit"]))
+	return [(source, translated) for source, translated in texts if source]
 
 
 @frappe.whitelist()
@@ -68,10 +104,7 @@ def save_wording(doctype: str, name: str, language: str, translations: dict | st
 		_keep_translation(text, (translated or "").strip(), language, context)
 	frappe.cache.hdel("user_translations", language)
 
-	surveys = _surveys_using(doctype, name)
-	for survey in surveys:
-		refresh_translations(frappe.get_doc("OmniQuery Template", survey))
-	return {"surveys": len(surveys)}
+	return {"surveys": len(refresh_surveys_using(doctype, name))}
 
 
 def _record(doctype, name):
@@ -109,6 +142,28 @@ def carry_translations(contexts: dict):
 	)
 	for row in rows:
 		_keep_translation(row.source_text, row.translated_text, row.language, contexts[row.context])
+
+
+def carry_wording(context, renamed: dict):
+	"""Text that now reads otherwise keeps its translation: {earlier words: new words}. One made for the new words stays."""
+	rows = frappe.get_all(
+		"Translation",
+		{"context": context, "source_text": ["in", [*renamed, *renamed.values()] or [""]]},
+		["language", "source_text", "translated_text"],
+	)
+	made = {(row.language, row.source_text) for row in rows}
+	for row in rows:
+		words = renamed.get(row.source_text)
+		if words and (row.language, words) not in made:
+			_keep_translation(words, row.translated_text, row.language, context)
+
+
+def refresh_surveys_using(doctype, name):
+	"""Shows a shared question's or choice list's words as they are now in every survey that asks it."""
+	surveys = _surveys_using(doctype, name)
+	for survey in surveys:
+		refresh_translations(frappe.get_doc("OmniQuery Template", survey))
+	return surveys
 
 
 def _keep_translation(text, translated, language, context):

@@ -930,7 +930,7 @@ export function useSurveyApp() {
 
   // What the microphone alert says for each failure; null when there is nothing to say
   const MICROPHONE_ALERTS = {
-    limit: () => ({ theme: "yellow", title: __("Recording stopped at {0} minutes", [recordingMinutes()]), description: __("What was recorded is saved. Tap the microphone to record the rest.") }),
+    limit: () => ({ theme: "amber", title: __("Recording stopped at {0} minutes", [recordingMinutes()]), description: __("What was recorded is saved. Tap the microphone to record the rest.") }),
     denied: () => ({ title: __("Microphone access is blocked"), description: __("Allow microphone access for this site in your browser settings, then tap the microphone again.") }),
     unsupported: () => ({ title: __("Recording is not available"), description: __("This browser cannot record audio. The survey still saves without a recording.") }),
     "no-device": () => ({ title: __("No microphone found"), description: __("Connect a microphone, then tap the microphone again.") }),

@@ -31,6 +31,7 @@
   "questions_tab",
   "questions",
   "languages_tab",
+  "translation_progress",
   "supported_languages",
   "access_tab",
   "is_public",
@@ -209,6 +210,11 @@
    "label": "Languages"
   },
   {
+   "fieldname": "translation_progress",
+   "fieldtype": "HTML",
+   "label": "Translation Progress"
+  },
+  {
    "description": "Empty means the project's languages, or English and Hindi when the project has none.",
    "fieldname": "supported_languages",
    "fieldtype": "Table",
@@ -274,7 +280,7 @@
  "index_web_pages_for_search": 0,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-30 20:00:00.000000",
+ "modified": "2026-12-30 21:40:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Template",

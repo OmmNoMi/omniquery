@@ -10,6 +10,7 @@
   "field_category",
   "options_set",
   "options_json",
+  "renamed_choices",
   "column_break_scope",
   "scope",
   "workspace",
@@ -78,6 +79,13 @@
    "label": "Choices",
    "description": "One choice per line. Not used when a Choice List is chosen.",
    "depends_on": "eval:(['Choice (Single)','Choice (Multi)'].includes(doc.field_category) && !doc.options_set) || doc.options_json"
+  },
+  {
+   "fieldname": "renamed_choices",
+   "fieldtype": "JSON",
+   "hidden": 1,
+   "label": "Renamed Choices",
+   "description": "Each new wording with the answer it is kept under, so answers and translations stay together."
   },
   {
    "fieldname": "column_break_scope",
@@ -324,7 +332,7 @@
  "index_web_pages_for_search": 0,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-29 23:55:00.000000",
+ "modified": "2026-12-30 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Question",

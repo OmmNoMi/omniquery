@@ -49,6 +49,7 @@ const open = async (row) => {
   await answer(calls.pop(), structuredClone(DATA));
 };
 
+let ids = 0;
 beforeEach(async () => {
   calls = [];
   document.body.innerHTML = "<div></div>";
@@ -65,6 +66,7 @@ beforeEach(async () => {
   const frappe = {
     provide: vi.fn(),
     ui: { form: { on: vi.fn() }, Dialog },
+    dom: { get_unique_id: () => `unique-${++ids}` },
     utils: { escape_html: (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;") },
     xcall: (method, args) => new Promise((resolve, reject) => calls.push({ method, args, resolve, reject })),
     confirm: (_message, yes, no) => (confirm = { yes, no }),
@@ -86,12 +88,24 @@ const change_language = (language) => {
 const press_primary = () => dialog.settings.primary_action();
 
 describe("Translate window", () => {
+  // a window that was closed stays in the page, so its boxes must not answer for the open one's labels
+  it("gives every box an id of its own, in every window opened", async () => {
+    const first = boxes().map((input) => input.id);
+    await open(frm.doc.questions[0]);
+    const all = [...first, ...boxes().map((input) => input.id)];
+    expect(new Set(all).size).toBe(all.length);
+  });
+
   it("opens at the row whose button was pressed, with that question's own translations", async () => {
     expect(labels()).toEqual(["Water", "Other", "1"]);
     expect(box("Other").value).toBe("MW-WATER");
     await open(frm.doc.questions[1]);
     expect(labels()).toEqual(["Crop <b>", "Other"]);
     expect(box("Other").value).toBe("MW-CROP");
+  });
+
+  it("starts in the first box that still misses something", async () => {
+    expect(dialog.first_box.labels[0].textContent).toBe("1");
   });
 
   it("saves the form first, since what is translated is the saved wording", async () => {

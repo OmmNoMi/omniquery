@@ -7,7 +7,8 @@ omniquery.translate_row = async (frm, row) => {
 	const { parentfield, idx } = row;
 	// what is translated is the saved wording, and saving replaces the row
 	if (frm.is_dirty()) await frm.save();
-	row = frm.doc[parentfield][idx - 1];
+	// a language of the project has no row in the survey
+	row = frm.doc[parentfield][idx - 1] || row;
 
 	const languages = await frappe.xcall("omniquery.api.survey.get_available_languages", { template_name: frm.doc.name });
 	open_translation_dialog(frm, languages || [], survey_wording(frm), {
@@ -87,8 +88,11 @@ function survey_parts(data, template_name) {
 	const titles = (data.sections || []).filter((s) => s.title);
 	const sections = {
 		key: SECTION_TITLES,
-		title: __("Section titles"),
-		texts: titles.map((s) => text(s.title, template_name, s.translated_title)),
+		title: __("Sections"),
+		texts: titles.flatMap((s) => [
+			text(s.title, template_name, s.translated_title),
+			...(s.description ? [text(s.description, template_name, s.translated_description, true)] : []),
+		]),
 	};
 	const questions = (data.questions || []).filter((q) => q.label).map((q, i) => ({
 		key: q.code,
@@ -105,7 +109,8 @@ function survey_parts(data, template_name) {
 	return [sections, ...questions].filter((part) => part.texts.length);
 }
 
-const untranslated = (part) => part.texts.filter((t) => !t.saved && !t.shared).length;
+const is_missing = (text) => !text.saved && !text.shared;
+const untranslated = (part) => part.texts.filter(is_missing).length;
 
 // The next part that still misses something, starting over from the top, so three new questions in a long
 // survey are three steps. A language that was complete is read through in order.
@@ -222,9 +227,15 @@ async function load_translations(dialog, language) {
 	show_part(dialog, index);
 	// after a change of language, whoever changed it is still in that field
 	if (dialog.first_box) return;
-	const box = Math.max(parts[index].texts.findIndex((text) => text.source === source), 0);
-	dialog.first_box = translation_boxes(dialog)[box];
+	dialog.first_box = box_to_write_in(dialog, source);
 	dialog.first_box.focus();
+}
+
+// The one asked for, else the first that still misses something
+function box_to_write_in(dialog, source) {
+	const { texts } = dialog.parts[dialog.part];
+	const text = texts.find((text) => text.source === source) || texts.find(is_missing);
+	return translation_boxes(dialog)[Math.max(texts.indexOf(text), 0)];
 }
 
 // Leaving a part saves it, whichever way it is left. False when it could not be saved.
@@ -260,7 +271,7 @@ async function go_to_part(dialog, part) {
 // The buttons and Enter lead on to typing. The list does not: arrow keys in it change the question, and must stay there.
 async function step_to_part(dialog, part) {
 	await go_to_part(dialog, part);
-	if (dialog.part === part) translation_boxes(dialog)[0].focus();
+	if (dialog.part === part) box_to_write_in(dialog).focus();
 }
 
 async function finish_translating(dialog) {
@@ -285,7 +296,7 @@ function show_part(dialog, index) {
 			${missing ? __("Texts still shown in English: {0}", [missing]) : __("Everything is translated.")}
 		</p>
 		${note ? `<p class="text-muted">${escape(note)}</p>` : ""}
-		${texts.map((text, i) => translation_box(text, i, dialog.shown_language)).join("")}`);
+		${texts.map((text) => translation_box(text, dialog.shown_language)).join("")}`);
 
 	const is_last = next_part(dialog) === undefined;
 	dialog.set_btn_label(dialog.get_primary_btn(), is_last ? __("Save and Close") : __("Save and Next"));
@@ -296,9 +307,9 @@ function show_part(dialog, index) {
 	dialog.get_secondary_btn().toggleClass("hide", !index);
 }
 
-function translation_box({ source, saved, shared, is_choice }, index, language) {
+function translation_box({ source, saved, shared, is_choice }, language) {
 	const escape = frappe.utils.escape_html;
-	const id = `omniquery-translation-${index}`;
+	const id = frappe.dom.get_unique_id();
 	const hint = !saved && shared ? __("Now shows: {0}", [shared]) : "";
 	return `
 		<div class="form-group ${is_choice ? "pl-4" : ""}">

@@ -9,6 +9,7 @@ import frappe
 from frappe import _
 
 from omniquery.services.question_rules import fill_in_question_rules
+from omniquery.services.renamed_choices import settle_renamed_choices
 from omniquery.services.schema_compiler import parse_choices
 
 MAX_LENGTH = 40
@@ -30,6 +31,7 @@ def fill_in_survey_codes(survey):
 	_fill_in_question_codes(survey)
 	for row in survey.questions or []:
 		row.options_json = one_choice_per_line(row.options_json)
+	settle_renamed_choices(survey.questions or [])
 	fill_in_question_rules(survey)
 
 

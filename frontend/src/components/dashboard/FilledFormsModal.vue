@@ -294,7 +294,7 @@ async function loadResponses() {
 
       responseMap.set(r.response_uid, {
         ...r,
-        template_title: tmpl?.title || r.template_name,
+        template_title: tmpl?.title || r.title || r.template_name,
         response_title_format: tmpl?.response_title_format || r.response_title_format || "{respondent_name} - {village_gp} ({enterprise_name})",
         respondentName,
         answerCount: Object.keys(responses).length,

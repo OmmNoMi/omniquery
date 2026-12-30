@@ -3778,7 +3778,11 @@ msgid "Response code copied"
 msgstr ""
 
 #: frontend/src/views/Success.vue:14
-msgid "Response recorded successfully in offline queue."
+msgid "The interview has reached the server."
+msgstr ""
+
+#: frontend/src/views/Success.vue:14
+msgid "Saved on this device. It is sent once you are online."
 msgstr ""
 
 #. Label of a Sidebar Item

@@ -214,12 +214,12 @@ def format_section_dictionary(section_row, supported_langs, tr_map, tmpl_name):
 def format_question_dictionary(question_row, supported_langs, tr_map, tmpl_name):
 	"""Formats a template question reference into dictionary and enriches metadata with field-level translations."""
 	label = resolve_question_label(question_row)
-	raw_options = parse_choices(getattr(question_row, "options_json", None))
+	raw_options, wording = own_choices(question_row)
 	q_code = question_row.question_code or ""
 
 	contexts = question_contexts(tmpl_name, q_code, getattr(question_row, "question", None))
 	label_translations = translate_label(label, [*contexts, tmpl_name], supported_langs, tr_map)
-	options_translations = translate_choices(raw_options, {}, contexts, supported_langs, tr_map)
+	options_translations = translate_choices(raw_options, wording, contexts, supported_langs, tr_map)
 
 	# a blank row value leaves the master question's depends_on_field to fill it
 	depends_on_field = getattr(question_row, "depends_on_field", None) or None
@@ -315,7 +315,7 @@ def refresh_translations(template_document):
 		return
 	langs, _default = get_effective_template_languages(template_document)
 	tr_map = load_template_translation_map(template_document, langs)
-	own_choices = {row.question_code for row in template_document.questions if row.options_json}
+	typed = {row.question_code for row in template_document.questions if row.options_json}
 	for question in schema["questions"]:
 		code = question["question_code"]
 		contexts = question_contexts(template_document.name, code, question.get("question"))
@@ -323,16 +323,22 @@ def refresh_translations(template_document):
 			question["label"], [*contexts, template_document.name], langs, tr_map
 		)
 		translate_unit(question.get("validation_rules"), contexts, langs, tr_map)
-		option_set = None if code in own_choices else question.get("options_set")
+		option_set = None if code in typed else question.get("options_set")
 		question["options_translations"] = translate_choices(
 			question.get("options"),
-			option_set_wording(option_set),
+			option_set_wording(option_set) if option_set else compiled_wording(question),
 			[*contexts, option_set_context(option_set)] if option_set else contexts,
 			langs,
 			tr_map,
 		)
 	serialized = json.dumps(schema, separators=(",", ":"), sort_keys=True)
 	template_document.db_set({"compiled_schema_json": serialized, "schema_hash_sha256": calculate_schema_hash(serialized)})
+
+
+def compiled_wording(question):
+	"""{answer: wording} of a compiled question whose choices are read under another name than they are kept."""
+	said = (question.get("options_translations") or {}).get("en")
+	return dict(zip(all_options(question.get("options")), all_options(said), strict=True)) if isinstance(said, list) else {}
 
 
 def option_set_wording(option_set_name):
@@ -347,15 +353,17 @@ def enrich_question_metadata(question_row, question_dictionary, supported_langs,
 	"""Enriches question dictionary with control variants, ratings and option sets from master."""
 	q_ref = getattr(question_row, "question", None)
 	metadata = get_master_question_metadata(q_ref)
-	own_choices, own_rules = metadata.pop("options_json", None), metadata.pop("validation_rules_json", None)
+	options, wording = own_choices(metadata)
+	own_rules = metadata.get("validation_rules_json")
+	for field in ("options_json", "renamed_choices", "validation_rules_json"):
+		metadata.pop(field, None)
 	if not question_dictionary.get("validation_rules"):
 		question_dictionary["validation_rules"] = translate_rule_message(parse_json_value(own_rules))
 	merge_master_metadata(question_dictionary, metadata)
 	resolve_question_options(question_dictionary, metadata, supported_langs, tr_map, contexts)
-	if not question_dictionary.get("options") and own_choices:
-		options = parse_choices(own_choices)
+	if not question_dictionary.get("options") and options:
 		question_dictionary["options"] = options
-		question_dictionary["options_translations"] = translate_choices(options, {}, contexts, supported_langs, tr_map)
+		question_dictionary["options_translations"] = translate_choices(options, wording, contexts, supported_langs, tr_map)
 		question_dictionary["options_translated"] = question_dictionary["options_translations"].get("hi") or translate_options(options)
 	translate_unit(question_dictionary.get("validation_rules"), contexts, supported_langs, tr_map)
 	resolve_control_variant_and_toggle(question_row, question_dictionary, metadata)
@@ -370,7 +378,7 @@ def get_master_question_metadata(q_ref):
 		"field_category", "control_variant", "rating_icon", "rating_max",
 		"rating_step", "temporal_granularity", "geographic_granularity",
 		"options_set", "allow_user_toggle", "depends_on_field", "group_title", "group_code",
-		"options_json", "validation_rules_json"
+		"options_json", "renamed_choices", "validation_rules_json"
 	]
 	return frappe.db.get_value("OmniQuery Question", q_ref, fields, as_dict=True) or {}
 
@@ -458,6 +466,18 @@ def parse_choices(raw_value):
 	if isinstance(kept, list | dict):
 		return kept
 	return list(dict.fromkeys(line.strip() for line in raw_value.splitlines() if line.strip())) or None
+
+
+def own_choices(row):
+	"""The answers a question's own choices are kept under, and {answer: wording}.
+
+	Both are the same until a new version calls a choice something else: its answer then stays."""
+	options = parse_choices(row.get("options_json"))
+	kept = parse_json_value(row.get("renamed_choices"))
+	if not kept or not isinstance(options, list) or not all(isinstance(option, str) for option in options):
+		return options, {}
+	wording = {kept.get(words, words): words for words in options}
+	return list(wording), wording
 
 
 def choice_wording(raw_choices, option_set_name):

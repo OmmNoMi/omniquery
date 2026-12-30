@@ -7,9 +7,15 @@ from omniquery.api.survey import (
 	get_translations,
 	save_template_field_translations,
 )
-from omniquery.api.translations import get_wording, save_wording, search_languages
+from omniquery.api.translations import get_translation_progress, get_wording, save_wording, search_languages
 from omniquery.patches.v1_0 import translations_stay_with_their_survey
-from omniquery.services.schema_compiler import compile_template_schema, library_context, refresh_translations, survey_context
+from omniquery.services.schema_compiler import (
+	compile_template_schema,
+	library_context,
+	parse_choices,
+	refresh_translations,
+	survey_context,
+)
 from omniquery.tests.utils import delete_test_docs
 
 QUESTION_CODES = ["Q_ART_EXPERIENCE", "Q_CRAFT_CATEGORY"]
@@ -388,6 +394,121 @@ class TestNativeFrappeTranslations(unittest.TestCase):
 			[("OmniQuery Option Set", {"name": name}), ("Translation", {"context": ["like", f"Option Set: {choices.name}%"]})],
 		)
 		self.assertEqual(get_wording("OmniQuery Option Set", name, "mwr")["texts"][0]["translated_text"], "SET-POT")
+
+	def _next_version(self, survey, **renamed):
+		"""A new version whose craft choices are called something else: _next_version(survey, Pottery="Clay Pots")."""
+		survey = frappe.get_doc("OmniQuery Template", survey)
+		if survey.docstatus == 0:
+			survey.submit()
+		version = frappe.copy_doc(survey)
+		version.update({"docstatus": 0, "status": "Draft", "amended_from": survey.name})
+		version.insert(ignore_permissions=True)
+		row = version.questions[1]
+		known = json.loads(row.renamed_choices or "{}")
+		row.options_json = json.dumps([renamed.get(words, words) for words in parse_choices(row.options_json)])
+		row.renamed_choices = json.dumps(known | {new: known.get(old, old) for old, new in renamed.items()})
+		return version.save(ignore_permissions=True)
+
+	def _crafts(self, survey):
+		"""{answer kept: what people read in English} of the craft question."""
+		schema = json.loads(frappe.db.get_value("OmniQuery Template", survey, "compiled_schema_json"))
+		question = next(q for q in schema["questions"] if q["question_code"] == "Q_CRAFT_CATEGORY")
+		words = question["options_translations"].get("en", question["options"])
+		return dict(zip(question["options"], words, strict=True))
+
+	def test_a_renamed_choice_keeps_its_answer_through_every_version(self):
+		second = self._next_version(self.template.name, Pottery="Clay Pots")
+		expected = {"Pottery": "Clay Pots", "Weaving": "Weaving", "Wood carving": "Wood carving"}
+		self.assertEqual(self._crafts(second.name), expected)
+		third = self._next_version(second.name, **{"Clay Pots": "Clay Work"})
+		self.assertEqual(self._crafts(third.name), expected | {"Pottery": "Clay Work"})
+
+	def test_a_renamed_choice_takes_its_translation_along_once(self):
+		self._save(("Q_CRAFT_CATEGORY", "Pottery", "MW-POT"))
+		second = self._next_version(self.template.name, Pottery="Clay Pots")
+		self.assertEqual(self._shown(second.name)[1], "MW-POT")
+		# taken away on purpose: saving again does not bring it back
+		save_template_field_translations(
+			second.name, "mwr", [{"context": "Q_CRAFT_CATEGORY", "source_text": "Clay Pots", "translated_text": ""}]
+		)
+		second.reload()
+		second.save(ignore_permissions=True)
+		self.assertEqual(self._shown(second.name)[1], "Clay Pots")
+		self.assertEqual(self._shown(self.template.name)[1], "MW-POT")
+
+	def test_two_choices_cannot_be_kept_as_the_same_answer(self):
+		second = self._next_version(self.template.name, Pottery="Clay Pots")
+		row = second.questions[1]
+		row.options_json = json.dumps([*parse_choices(row.options_json), "Pottery"])
+		with self.assertRaisesRegex(frappe.ValidationError, "same answer"):
+			second.save(ignore_permissions=True)
+
+	def test_a_question_asked_after_a_renamed_choice_still_finds_the_answer(self):
+		second = self._next_version(self.template.name, Pottery="Clay Pots")
+		second.append("questions", {
+			"section_code": second.questions[1].section_code,
+			"question_code": "Q_POTS_SOLD",
+			"label_en": "Pots sold last month",
+			"field_type": "Integer",
+			"ask_if_question": "Q_CRAFT_CATEGORY",
+			"ask_if_answer": "Clay Pots",
+		})
+		second.questions[1].update({"field_type": "Multiple Choice (Checkbox)", "stands_alone": "Clay Pots"})
+		second.save(ignore_permissions=True)
+		self.assertEqual(second.questions[1].stands_alone, "Pottery")
+		self.assertEqual(second.questions[-1].ask_if_answer, "Pottery")
+		second.submit()
+		self.assertEqual(second.status, "Published")
+
+	def test_a_renamed_option_of_a_choice_list_keeps_its_translation_in_its_surveys(self):
+		choices = frappe.get_doc({
+			"doctype": "OmniQuery Option Set",
+			"set_name": "Test Crafts Relabelled",
+			"scope": "Platform",
+			"options": [{"label_text": "Pottery"}, {"label_text": "Weaving"}],
+		}).insert(ignore_permissions=True)
+		self.addCleanup(
+			delete_test_docs,
+			[("OmniQuery Option Set", {"name": choices.name}), ("Translation", {"context": f"Option Set: {choices.name}"})],
+		)
+		save_wording("OmniQuery Option Set", choices.name, "mwr", {"Pottery": "SET-POT"})
+		library = self._library_question()
+		library.update({"options_set": choices.name, "options_json": None})
+		library.save(ignore_permissions=True)
+		survey = self._another_survey()
+		survey.questions[1].update({"question": library.name, "options_json": None})
+		survey.save(ignore_permissions=True)
+		answer = choices.options[0].option_code
+		choices.reload()
+		choices.options[0].label_text = "Clay Pots"
+		choices.save(ignore_permissions=True)
+		self.assertEqual(self._crafts(survey.name)[answer], "Clay Pots")
+		self.assertEqual(self._shown(survey.name)[1], "SET-POT")
+
+	def test_a_section_description_is_translated_like_its_title(self):
+		survey = self._another_survey()
+		survey.sections[0].description = "Ask the oldest artisan"
+		survey.save(ignore_permissions=True)
+		save_template_field_translations(
+			survey.name, "mwr",
+			[{"context": survey.name, "source_text": "Ask the oldest artisan", "translated_text": "MW-ABOUT"}],
+		)
+		self.assertEqual(get_translations(survey.name, "mwr")["sections"][0]["translated_description"], "MW-ABOUT")
+		schema = json.loads(frappe.db.get_value("OmniQuery Template", survey.name, "compiled_schema_json"))
+		self.assertEqual(schema["sections"][0]["description_translations"]["mwr"], "MW-ABOUT")
+
+	def test_progress_counts_what_is_still_in_english(self):
+		def marwari():
+			return next(row for row in get_translation_progress(self.template.name) if row["code"] == "mwr")
+
+		before = marwari()
+		self._save(("Q_CRAFT_CATEGORY", "Pottery", "MW-POT"))
+		self.assertEqual(marwari(), before | {"missing": before["missing"] - 1})
+		self.assertNotIn("en", [row["code"] for row in get_translation_progress(self.template.name)])
+
+	def test_a_language_is_found_by_the_name_people_use(self):
+		for name, code in (("bengali", "bn"), ("Bangla", "bn"), ("hindi", "hi")):
+			self.assertIn(code, [row[0] for row in search_languages("Language", name, "name", 0, 20)], name)
 
 	def tearDown(self):
 		self._delete_test_docs()
