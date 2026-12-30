@@ -560,9 +560,11 @@ describe("an opened survey starts at the top, with focus where the work is (#20)
   let wrapper;
   const heading = () => document.getElementById("section_heading");
   const cardHasFocus = (code) => document.getElementById("qc_" + code)?.contains(document.activeElement);
-  // a draft of OQS-INTAKE with these answers, as the device keeps one
+  // a draft of OQS-INTAKE with these answers, as the device keeps one. Each has its own name: the save an
+  // earlier test left waiting would write its answers over a shared one.
+  let draftId, drafts = 0;
   const saveDraft = (responses) =>
-    db.responses.put({ response_uid: "OQS-DRAFT-1", template_name: "OQS-INTAKE", status: "Draft", responses, active_section_index: 0, updated_at: new Date().toISOString() });
+    db.responses.put({ response_uid: (draftId = `OQS-DRAFT-${++drafts}`), template_name: "OQS-INTAKE", status: "Draft", responses, active_section_index: 0, updated_at: new Date().toISOString() });
 
   beforeEach(async () => {
     bootstrap = assigned;
@@ -600,7 +602,7 @@ describe("an opened survey starts at the top, with focus where the work is (#20)
     await saveDraft({ q_name: "Sunita Dairy" });
     await openCatalog();
     const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
-    await wrapper.vm.s.selectSurvey("OQS-INTAKE", { draftId: "OQS-DRAFT-1" });
+    await wrapper.vm.s.selectSurvey("OQS-INTAKE", { draftId });
     await vi.waitFor(() => expect(cardHasFocus("q_village"), "focus in the Village card").toBe(true));
     expect(cardHasFocus("q_note"), "not the optional question the surveyor skipped").toBe(false);
     expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ behavior: "smooth", block: "start" }));
@@ -610,7 +612,7 @@ describe("an opened survey starts at the top, with focus where the work is (#20)
   it("puts a draft with every required answer given on the heading", async () => {
     await saveDraft({ q_name: "Sunita Dairy", q_village: "Rampur" });
     await openCatalog();
-    await wrapper.vm.s.selectSurvey("OQS-INTAKE", { draftId: "OQS-DRAFT-1" });
+    await wrapper.vm.s.selectSurvey("OQS-INTAKE", { draftId });
     await vi.waitFor(() => expect(document.activeElement).toBe(heading()));
   });
 
@@ -662,7 +664,7 @@ describe("an opened survey starts at the top, with focus where the work is (#20)
     await saveDraft({ q_name: "Sunita Dairy" });
     await openCatalog();
     const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
-    await wrapper.vm.s.selectSurvey("OQS-INTAKE", { draftId: "OQS-DRAFT-1" });
+    await wrapper.vm.s.selectSurvey("OQS-INTAKE", { draftId });
     await vi.waitFor(() => expect(cardHasFocus("q_village")).toBe(true));
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
   });

@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Workspace managers and OmniQuery Managers can create choice lists.
 - The sidebar and the setup forms use plain words and are grouped by task.
 - The survey form asks in the order the work is done: Details, Sections, Questions, Languages, Access. Technical fields come last.
-- A question's form offers fewer answer types, by names people know, and adding one can be followed by another without leaving the window.
+- A question's form names the answer types in words people know and offers only the ways to show them that fit. One question can follow another without leaving the window.
 - Results and the export show the words of a choice, not its stored code.
 - What is translated in a survey stays in that survey. A library question stays the library question.
 - Publishing names every question that is not ready, such as a choice question without choices.
