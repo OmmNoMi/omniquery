@@ -21,8 +21,8 @@ WIDEST = "Desktop only"
 
 
 def _computed(key: str, label: str) -> dict:
-	"""A value a layout cannot work out itself. public/js/omniquery_lists.js fills it in from api/card_details.py."""
-	return {"key": key, "label": label, "kind": "Template", "expression": "{name}"}
+	"""A value a layout cannot work out itself. public/js/omniquery_lists.js gets it from api/card_details.py."""
+	return {"key": key, "label": label, "kind": "Template", "expression": f"{{{key}}}"}
 
 
 def _badges(fieldname: str, colours: dict) -> list[dict]:
@@ -38,6 +38,21 @@ def _open(label: str, icon: str, slug: str, field: str) -> dict:
 		"action_label": label, "icon": icon, "show_label": 1, "is_primary": 1, "action_type": "URL Route",
 		"button_style": "Secondary", "action_payload": f"/desk/{slug}?{field}={{name}}",
 	}
+
+
+def _step(label: str, icon: str, route: str) -> dict:
+	"""The next step of a project: a button that shows only while `next_step` is its label (_step_rules)."""
+	return {
+		"action_label": label, "icon": icon, "show_label": 1, "is_primary": 1, "action_type": "URL Route",
+		"button_style": "Primary", "action_payload": f"/desk/{route}",
+	}
+
+
+def _step_rules(steps: list[dict]) -> list[dict]:
+	return [
+		{"fieldname": "next_step", "operator": "Is Not", "value": label, "target": f"action:{label}", "style": "Hide"}
+		for label in (step["action_label"] for step in steps)
+	]
 
 
 def _translate() -> dict:
@@ -73,6 +88,16 @@ TO_REVIEW = _computed("to_review", _("To review"))
 PROJECT_TITLE = _computed("project_title", _("Project"))
 WORK_COLUMN = (_("Progress"), None, [("totals", {}), ("to_review", {"css_classes": MUTED})])
 
+# api/card_details.py (_next_step) picks one of these for each project
+PROJECT_STEPS = [
+	_step(_("Add a survey"), "plus", "omniquery-template/new?project={name}"),
+	_step(_("Publish a survey"), "send", "omniquery-template?project={name}"),
+	_step(_("Add surveyors"), "user-plus", "omniquery-project/{name}"),
+	_step(_("Review answers"), "list-checks", "omniquery-response?project={name}&survey_status=Submitted"),
+	_step(_("Open dashboard"), "layout-dashboard", "dashboard-view/{dashboard}"),
+	_step(_("See results"), "chart-column", "omniquery-analytics?project={name}"),
+]
+
 LAYOUTS = {
 	"OmniQuery Workspace": {
 		"view_name": "Workspaces",
@@ -91,21 +116,51 @@ LAYOUTS = {
 	"OmniQuery Project": {
 		"view_name": "Projects",
 		"icon": "folder",
-		"description": "Every project with its workspace, dates and how many answers are in.",
-		"formulas": [TOTALS, TO_REVIEW],
-		"columns": [
-			(_("Project"), None, [("project_name", {"css_classes": TITLE}), ("workspace", {"css_classes": MUTED})]),
-			WORK_COLUMN,
-			(_("Dates"), WIDEST, [
-				("start_date", {"icon": "calendar"}),
-				("end_date", {"prefix": _("Until "), "css_classes": MUTED}),
-			]),
-			(_("Status"), None, [("status", {})]),
+		"description": "Every project from fieldwork to dashboard: what it is, how far, who runs it and what to do next.",
+		"formulas": [
+			TOTALS, TO_REVIEW, _computed("place", _("Paid for by")), _computed("progress", _("Progress")),
+			_computed("time_left", _("Time left")), _computed("people", _("Team")), _computed("dashboard", _("Dashboard")),
+			_computed("next_step", _("Next step")), _computed("time_state", _("Time")), _computed("review_state", _("Review")),
+			_computed("about", _("About")), _computed("where", _("Places")), _computed("languages", _("Languages")),
+			_computed("pace", _("Latest answers")), _computed("approved", _("Approved")), _computed("shared", _("Dashboard")),
+			_computed("dates", _("Dates")), _computed("team_roles", _("Roles")),
 		],
-		"format_rules": _badges("status", {"Draft": "muted", "Active": "success", "Completed": "primary", "Archived": "muted"}),
+		"columns": [
+			(_("Project"), None, [
+				("project_name", {"css_classes": TITLE}),
+				("status", {"new_line": 0}),
+				("place", {"css_classes": f"omnidesk-fx-clamp {MUTED}"}),
+				("about", {"css_classes": f"omnidesk-fx-clamp {MUTED}"}),
+				("where", {"icon": "map-pin", "css_classes": MUTED}),
+				("languages", {"icon": "languages", "new_line": 0, "css_classes": MUTED}),
+			]),
+			(_("Progress"), None, [
+				("progress", {"css_classes": "cv-fx-c-success omnidesk-fx-bar omnidesk-fx-bar-wide"}),
+				("totals", {"css_classes": MUTED}),
+				("pace", {"icon": "activity", "css_classes": MUTED}),
+				("to_review", {"css_classes": MUTED}),
+				("approved", {"icon": "check", "new_line": 0, "css_classes": MUTED}),
+				("shared", {"icon": "layout-dashboard", "css_classes": MUTED}),
+			]),
+			(_("Time and team"), None, [
+				("time_left", {}),
+				("dates", {"icon": "calendar", "css_classes": MUTED}),
+				("people", {"icon": "user", "css_classes": MUTED}),
+				("team_roles", {"icon": "users", "css_classes": MUTED}),
+			]),
+		],
+		"format_rules": [
+			*_badges("status", {"Draft": "muted", "Active": "success", "Completed": "primary", "Archived": "muted"}),
+			{"fieldname": "time_state", "operator": "Is", "value": "Late", "target": "time_left", "colour": "danger", "style": "Badge"},
+			{"fieldname": "time_state", "operator": "Is", "value": "Soon", "target": "time_left", "colour": "warning", "style": "Badge"},
+			{"fieldname": "review_state", "operator": "Is", "value": "Waiting", "target": "to_review", "colour": "warning", "style": "Badge"},
+			*_step_rules(PROJECT_STEPS),
+		],
 		"actions": [
-			_open(_("Surveys"), "clipboard-list", "omniquery-template", "project"),
-			_open(_("Answers"), "inbox", "omniquery-response", "project"),
+			*PROJECT_STEPS,
+			# icons only, so the next step is the one button that asks to be read
+			{**_open(_("Surveys"), "clipboard-list", "omniquery-template", "project"), "show_label": 0, "button_style": "Ghost"},
+			{**_open(_("Answers"), "inbox", "omniquery-response", "project"), "show_label": 0, "button_style": "Ghost"},
 		],
 	},
 	"OmniQuery Template": {

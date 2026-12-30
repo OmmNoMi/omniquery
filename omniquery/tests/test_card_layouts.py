@@ -7,10 +7,31 @@ from unittest.mock import patch
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from omniquery.api.card_details import MAX_CARDS, _choices, _progress, get_card_details
-from omniquery.card_layouts import LAYOUTS, field_rows, sync_card_layouts
+from frappe.utils import add_days, getdate, now_datetime, nowdate
+
+from omniquery.api.card_details import (
+	MAX_CARDS,
+	ABOUT_LENGTH,
+	ROLE_WORDS,
+	SOON,
+	_about,
+	_choices,
+	_dates,
+	_next_step,
+	_pace,
+	_people,
+	_places,
+	_progress,
+	_project_progress,
+	_shared,
+	_team_roles,
+	_time_left,
+	get_card_details,
+	get_project_filters,
+)
+from omniquery.card_layouts import LAYOUTS, PROJECT_STEPS, field_rows, sync_card_layouts
 from omniquery.patches.v1_0 import fill_workspace_titles
-from omniquery.tests.test_workspace_access import MANAGER, NEWCOMER, RESPONSE, TwoWorkspaces
+from omniquery.tests.test_workspace_access import DUAL, MANAGER, NEWCOMER, RESPONSE, SITE, TwoWorkspaces
 
 PROJECT, TEMPLATE, WORKSPACE = "OmniQuery Project", "OmniQuery Template", "OmniQuery Workspace"
 STATUS_FIELDS = {
@@ -63,8 +84,14 @@ class TestCardLayouts(FrappeTestCase):
 			for action in layout.get("actions", []):
 				if action["action_type"] != "URL Route":
 					continue
-				slug, field = re.fullmatch(r"/desk/([\w-]+)\?(\w+)=\{name\}", action["action_payload"]).groups()
-				self.assertEqual(frappe.get_meta(slugs[slug]).get_field(field).options, doctype)
+				payload = action["action_payload"]
+				if payload in ("/desk/omniquery-project/{name}", "/desk/dashboard-view/{dashboard}"):
+					continue  # one record, not a list
+				slug, field, more = re.fullmatch(r"/desk/([\w-]+)(?:/new)?\?(\w+)=\{name\}((?:&\w+=\w+)*)", payload).groups()
+				meta = frappe.get_meta(slugs[slug])
+				self.assertEqual(meta.get_field(field).options, doctype)
+				for name, value in re.findall(r"&(\w+)=(\w+)", more):
+					self.assertIn(value, meta.get_field(name).options.split("\n"), payload)
 
 	def test_every_layout_is_the_way_its_list_opens(self):
 		hooks = frappe.get_hooks("omnidesk_card_view", app_name="omniquery")
@@ -75,6 +102,107 @@ class TestCardLayouts(FrappeTestCase):
 		own = {"module": "OmniQuery", "issingle": 0}
 		missing = {d for d in frappe.get_all("DocType", own, pluck="name") if d not in LAYOUTS} - PLAIN
 		self.assertEqual(missing, set())
+
+	def test_a_project_shows_one_next_step(self):
+		"""Each button is hidden unless it is the step, and every step has its button."""
+		facts = {
+			"is_open": True, "builds": True, "reviews": True, "reads": True, "surveys": 1, "published": 1,
+			"collectors": True, "answers": 5, "waiting": 0, "dashboard": False,
+		}
+		cases = [
+			({"surveys": 0, "answers": 0}, "Add a survey"),
+			({"published": 0, "answers": 0}, "Publish a survey"),
+			({"collectors": False, "answers": 0}, "Add surveyors"),
+			({"answers": 0}, ""),
+			({"waiting": 2}, "Review answers"),
+			({}, "See results"),
+			({"dashboard": True}, "Open dashboard"),
+			({"is_open": False, "surveys": 0, "answers": 0}, ""),
+			({"is_open": False, "waiting": 2}, "Review answers"),
+			# who may not do a step is never sent to it
+			({"builds": False, "surveys": 0, "answers": 0}, ""),
+			({"builds": False, "reviews": False, "waiting": 2}, "See results"),
+			({"builds": False, "reviews": False, "reads": False, "waiting": 2}, ""),
+		]
+		for change, step in cases:
+			self.assertEqual(_next_step(**{**facts, **change}), step, change)
+
+		labels = {step["action_label"] for step in PROJECT_STEPS}
+		self.assertEqual(labels, {step for _change, step in cases if step})
+		hidden = {
+			rule["target"].removeprefix("action:"): (rule["operator"], rule["value"])
+			for rule in LAYOUTS[PROJECT]["format_rules"] if rule["fieldname"] == "next_step"
+		}
+		self.assertEqual(hidden, {label: ("Is Not", label) for label in labels})
+
+	def test_time_left_in_words(self):
+		today = getdate("2027-03-01")
+		day = lambda n: getdate(add_days(today, n))
+		cases = [
+			(("Active", None, day(60)), ("60 days left", "")),
+			(("Active", None, day(SOON)), (f"{SOON} days left", "Soon")),
+			(("Active", None, day(1)), ("1 day left", "Soon")),
+			(("Active", None, today), ("Ends today", "Soon")),
+			(("Active", None, day(-1)), ("1 day late", "Late")),
+			(("Active", None, day(-3)), ("3 days late", "Late")),
+			(("Active", day(1), day(60)), ("Starts tomorrow", "")),
+			(("Active", None, None), ("No end date", "")),
+			(("Draft", None, None), ("", "")),
+			(("Completed", None, None), ("", "")),
+		]
+		for given, expected in cases:
+			self.assertEqual(_time_left(*given, today), expected, given)
+		self.assertEqual(_time_left("Completed", None, day(-3), today)[1], "", "finished work is never late")
+
+	def test_progress_goes_towards_the_target(self):
+		self.assertEqual(_project_progress(0, 0, 0, 200), {"progress": "", "totals": "No surveys yet"})
+		self.assertEqual(_project_progress(1, 1, 1, 0), {"progress": "", "totals": "1 survey · 1 answer"})
+		self.assertEqual(_project_progress(2, 45, 40, 200), {"progress": "20%", "totals": "2 surveys · 40 of 200 answers"})
+		self.assertEqual(_project_progress(2, 0, 0, 200)["progress"], "0%")
+
+	def test_a_team_is_named_after_who_runs_it(self):
+		member = lambda user, role: frappe._dict(user=user, project_role=role)
+		boss, guest = member("Administrator", "Project Manager"), member("Guest", "Project User")
+		name = frappe.utils.get_fullname("Administrator")
+		self.assertEqual(_people([]), "No team yet")
+		self.assertEqual(_people([boss]), name)
+		self.assertEqual(_people([guest, boss]), f"{name} and 1 other")
+		self.assertEqual(_people([guest, member("x@example.com", "Project User")]), "2 people")
+
+	def test_a_team_is_counted_by_what_each_person_does(self):
+		"""A role added to the project form needs its word here, or its people vanish from the card."""
+		offered = frappe.get_meta("OmniQuery Project Member").get_field("project_role").options.split("\n")
+		self.assertEqual({role for role in offered if role}, set(ROLE_WORDS))
+		team = [frappe._dict(project_role=role) for role in ("Project User", "Project Manager", "Project User")]
+		self.assertEqual(_team_roles(team), "1 manager · 2 surveyors")
+		self.assertEqual(_team_roles([]), "")
+
+	def test_the_objectives_are_shown_as_plain_words(self):
+		self.assertEqual(_about("<p>Safe&nbsp;water</p><p>all <b>year</b> &amp; near</p>"), "Safe water all year & near")
+		self.assertEqual(_about(None), "")
+		long = _about("<p>" + "water " * 60 + "</p>")
+		self.assertLessEqual(len(long), ABOUT_LENGTH + 1)
+		self.assertTrue(long.endswith("water…"), long)
+
+	def test_places_are_read_however_they_were_typed(self):
+		self.assertEqual(_places("Indore\nDewas; Ujjain,"), "Indore, Dewas, Ujjain")
+		self.assertEqual(_places("A, B, C, D, E"), "A, B, C and 2 more")
+		self.assertEqual(_places(None), "")
+
+	def test_dates_fieldwork_and_dashboard_in_words(self):
+		start, end = getdate("2026-10-01"), getdate("2027-02-28")
+		self.assertIn(" – ", _dates(start, end))
+		self.assertTrue(_dates(start, None).startswith("From "))
+		self.assertTrue(_dates(None, end).startswith("Until "))
+		self.assertEqual(_dates(None, None), "")
+		self.assertEqual(_pace(0, None), "")
+		self.assertTrue(_pace(3, now_datetime()).startswith("3 this week, latest "))
+		self.assertTrue(_pace(0, add_days(now_datetime(), -20)).startswith("Last answer "))
+		self.assertEqual(_shared(False, 0, 0), "", "nothing to share before the first answer")
+		self.assertEqual(_shared(False, 0, 4), "No dashboard yet")
+		self.assertEqual(_shared(True, 0, 4), "Dashboard shared")
+		self.assertEqual(_shared(True, 1, 4), "Dashboard with 1 chart")
+		self.assertEqual(_shared(True, 5, 4), "Dashboard with 5 charts")
 
 	def test_a_choice_list_shows_its_first_choices(self):
 		self.assertEqual(_choices(["Yes", "No"]), {"choices": "Yes, No"})
@@ -128,6 +256,49 @@ class TestCardDetails(TwoWorkspaces):
 			name = self.names(doctype)["A"]
 			answers = len(frappe.get_list(RESPONSE, filters={field: name, "survey_status": ["!=", "Draft"]}))
 			self.assertIn(f"{answers} answer", get_card_details(doctype, [name])[name]["totals"])
+
+	def test_a_project_names_its_workspace_only_for_who_has_several(self):
+		project = self.names(PROJECT)["A"]
+		title = frappe.db.get_value(WORKSPACE, self.records["A"][WORKSPACE], "workspace_title")
+		for user, named in ((MANAGER, False), (DUAL, True)):
+			self.as_user(user)
+			place = get_card_details(PROJECT, [project])[project]["place"]
+			self.assertEqual(title in place, named, user)
+
+	def test_every_value_the_project_card_names_is_filled(self):
+		self.as_user(MANAGER)
+		project = self.names(PROJECT)["A"]
+		filled = set(get_card_details(PROJECT, [project])[project])
+		named = {row["fieldname"] for row in field_rows(LAYOUTS[PROJECT]["columns"]) if row.get("fieldname")}
+		own = {field.fieldname for field in frappe.get_meta(PROJECT).fields}
+		self.assertEqual({key.removeprefix("formula:") for key in named} - own - filled, set())
+
+	def test_long_text_cannot_push_the_other_columns_away(self):
+		"""Text people write at any length stops after two lines."""
+		rows = {row["fieldname"]: row for row in field_rows(LAYOUTS[PROJECT]["columns"]) if row.get("fieldname")}
+		for key in ("place", "about"):
+			row = rows.get(f"formula:{key}") or rows[key]
+			self.assertIn("omnidesk-fx-clamp", row["css_classes"], key)
+
+	def test_a_quick_filter_counts_what_it_shows(self):
+		"""An end date that is not set is not "soon", and late projects are."""
+		names = self.names(PROJECT)
+		frappe.db.set_value(PROJECT, names["A"], {"status": "Active", "end_date": add_days(nowdate(), -2)})
+		frappe.db.set_value(PROJECT, names["B"], {"status": "Active", "end_date": None})
+		frappe.db.set_value(RESPONSE, {"project": ["in", list(names.values())]}, "survey_status", "Submitted")
+		for user, mine in ((MANAGER, {names["A"]}), (SITE, set(names.values()))):
+			self.as_user(user)
+			offered = {f["label"]: f for f in get_project_filters()}
+			for f in offered.values():
+				shown = frappe.get_list(PROJECT, filters=f["filters"], pluck="name", limit=0)
+				self.assertEqual(len(shown), f["count"], f)
+			self.assertLessEqual(mine, set(offered["Needs review"]["filters"]["name"][1]))
+			soon = frappe.get_list(PROJECT, filters=offered["Ending soon"]["filters"], pluck="name", limit=0)
+			self.assertIn(names["A"], soon)
+			self.assertNotIn(names["B"], soon)
+		self.as_user(MANAGER)
+		waiting = {f["label"]: f for f in get_project_filters()}["Needs review"]["filters"]["name"][1]
+		self.assertEqual(waiting, [names["A"]], "another workspace's project is never named")
 
 	def test_a_workspace_manager_gets_nothing_of_another_workspace(self):
 		self.as_user(MANAGER)

@@ -43,9 +43,9 @@ cost real time to learn. Add to it when you learn something new.
 `card_layouts.py` holds what each card shows; it is written to `Card View Setup` after every migrate, and
 after OmniDesk is installed. Without OmniDesk nothing runs and Frappe's lists stay.
 
-- A value the record does not hold (a total, a linked name) is a Template formula with a key. The browser
-  fills it through `frappe.listview_settings[doctype].formatters[key]` in `public/js/omniquery_lists.js`,
-  one call per page to `api/card_details.py`. Count with `frappe.get_list`, so a card never counts what its
+- A value the record does not hold (a total, a linked name) is a Template formula that names its own key.
+  OmniDesk fills it through `row_values` in `public/js/omniquery_lists.js`, with one call per page to
+  `api/card_details.py`. Count with `frappe.get_list`, so a card never counts what its
   reader cannot open.
 - Do not put a link field on a card if a reader has no read right on what it points to. Frappe shows them
   the ID. Return the title from `card_details.py` for the records they may list.
@@ -54,6 +54,10 @@ after OmniDesk is installed. Without OmniDesk nothing runs and Frappe's lists st
 - A doctype's own `_list.js` runs before the files in `doctype_list_js` and assigns the whole settings
   object. Merge into it, `formatters` included.
 - A button to another list is a URL Route, `/desk/<slug>?<field>={name}`.
+- A project shows one next step. `_next_step` picks it from the project's stage and what the reader may do,
+  and `PROJECT_STEPS` holds the button for each. A new step goes in both.
+- The filters above the Projects list come from `get_project_filters`. Leave out one that finds nothing. For
+  "on or before a date" use `between`: Frappe's `<=` also returns records without a date.
 
 ## Results: one place that counts
 
@@ -682,3 +686,7 @@ Nothing reaches `develop` without a passing retest.
 - Frappe runs no controller hook on a child row when its parent saves. The Supported Language
   rows of a Project or Template get their Language record from the parent's `before_validate`
   (`ensure_languages`), not from the child's own `validate`.
+- Two desk pages opened at the same moment by a brand-new session: one can answer with a 500. Both
+  write the session's first CSRF token, and MariaDB refuses the second with error 1020, "Record has
+  changed since last read in table 'tabSessions'" (`frappe/sessions.py`, `generate_csrf_token`;
+  upstream candidate). A reload works. A script that opens pages in parallel opens one first.
