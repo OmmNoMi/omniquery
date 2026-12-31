@@ -59,6 +59,12 @@
       <p>{{ __('You are not assigned to a project yet. Ask your supervisor.') }}</p>
     </div>
 
+    <!-- The server will not take these until someone acts, so they are never left out of sight -->
+    <div v-if="refusedCount" role="status" data-refused class="tint-red p-3 flex items-center justify-between gap-2 flex-wrap text-sm-medium text-rose-900 dark:text-rose-200">
+      <p>{{ refusedText }}</p>
+      <Button variant="outline" size="md" :label="__('See why')" @click="$emit('open-filtered-forms', 'quarantined')" />
+    </div>
+
     <div v-if="isManager" class="tint-blue p-3 flex items-center justify-between gap-2 flex-wrap text-sm-medium text-blue-900 dark:text-blue-200">
       <!-- the desk is not kept offline, so without internet the link would open an error page -->
       <p>{{ isOnline ? __('Review the forms your team has submitted.') : __('The review queue needs internet.') }}</p>
@@ -119,6 +125,11 @@ import { db, mine } from "../../services/db";
 
 const props = defineProps({
   pendingWALCount: {
+    type: Number,
+    default: 0,
+  },
+  // interviews the server refused, which stay on this device
+  refusedCount: {
     type: Number,
     default: 0,
   },
@@ -274,7 +285,7 @@ const tiles = computed(() => [
     icon: Zap,
     ...TONES[props.pendingWALCount ? "amber" : "gray"],
     value: props.pendingWALCount,
-    note: props.pendingWALCount ? __("Pending sync") : __("All synced"),
+    note: props.pendingWALCount ? __("Pending sync") : props.refusedCount ? __("None pending") : __("All synced"),
   },
   {
     filter: "drafts",
@@ -293,6 +304,12 @@ const tiles = computed(() => [
     note: serverApprovedCount.value ? `${serverApprovedCount.value} ${__("Approved")}` : __("Submitted records"),
   },
 ]);
+
+const refusedText = computed(() =>
+  props.refusedCount === 1
+    ? __("1 interview was not accepted. Its answers are still on this device.")
+    : __("{0} interviews were not accepted. Their answers are still on this device.", [props.refusedCount])
+);
 
 const topDraft = computed(() => {
   const draft = latestDraft(props.activeDrafts, props.templates, props.selectedProject);

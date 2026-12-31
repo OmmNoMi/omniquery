@@ -15,7 +15,12 @@ let template;
 
 const removeSurveyor = async (api) => {
   const { data: surveyors } = await api.get_list("OmniQuery Surveyor", ["name"], [["user", "=", SURVEYOR]]);
-  for (const s of surveyors) await api.remove_doc("OmniQuery Surveyor", s.name);
+  for (const s of surveyors) {
+    // a refusal that was never sent again leaves an audit log that links to the surveyor
+    const { data: logs } = await api.get_list("OmniQuery Sync Audit Log", ["name"], [["surveyor", "=", s.name]]);
+    for (const log of logs) await api.remove_doc("OmniQuery Sync Audit Log", log.name);
+    await api.remove_doc("OmniQuery Surveyor", s.name);
+  }
   await api.remove_doc("User", SURVEYOR, true);
 };
 
@@ -129,5 +134,67 @@ test("a server that breaks refuses nothing: the interview waits and is sent", as
     await expect(page.getByText("Synced", { exact: true })).toBeVisible();
   } finally {
     await context.close();
+  }
+});
+
+test("a surveyor taken off the project is told why, and sends the interview once added back", async ({ browser, playwright, baseURL, storageState }) => {
+  const project = "UI Test Removed Project";
+  const title = "UI Test Removed Survey";
+  const asAdmin = (fn) => withApi({ playwright, baseURL, storageState }, fn);
+  const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] }, viewport: { width: 375, height: 812 } });
+  try {
+    let survey, projectId;
+    const setMembers = (members) => asAdmin((api) => api.call("frappe.client.set_value", { doctype: "OmniQuery Project", name: projectId, fieldname: { members } }));
+    await asAdmin(async (api) => {
+      const doc = await createSurvey(
+        api,
+        { project_name: project, grantor_organization: "UI Test Grantor", members: [{ user: SURVEYOR, project_role: "Project User" }] },
+        {
+          title,
+          sections: [{ section_code: "SEC_1", section_title: "Visit" }],
+          questions: [{ section_code: "SEC_1", question_code: "remarks", label_en: "Remarks", field_type: "Text", is_mandatory: 0 }],
+        },
+      );
+      projectId = doc.name;
+      survey = (await api.get_list("OmniQuery Template", ["name"], [["title", "=", title]])).data[0].name;
+    });
+    const login = await context.request.post("/api/method/login", { form: { usr: SURVEYOR, pwd: password } });
+    expect(login.ok()).toBe(true);
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem("omniquery_lang", "en"));
+    await page.goto(`/omniquery/${survey}`);
+    const remarks = page.getByRole("textbox", { name: /Remarks/ });
+    await expect(remarks).toBeVisible();
+
+    await setMembers([]);
+    await remarks.fill("Shop was open");
+    const alert = page.locator("main").getByRole("alert");
+    await expect(alert).toContainText("You do not have access to this survey now");
+    await page.getByRole("button", { name: /^Submit/ }).last().click();
+    await expect(page.getByRole("heading", { name: "Interview not accepted" })).toBeVisible();
+    await expect(alert).toContainText("Your answers are kept on this device. Ask your manager for help.");
+    await expect(page.getByText(/Permission denied/)).toHaveCount(0);
+
+    // the home page still says so after a reload, and leads to the interview and its reason
+    await page.getByRole("button", { name: "All surveys" }).click();
+    await page.reload();
+    const notice = page.locator("[data-refused]");
+    await expect(notice).toContainText("1 interview was not accepted");
+    if (process.env.SHOT_REMOVED) await page.screenshot({ path: process.env.SHOT_REMOVED });
+    await notice.getByRole("button", { name: "See why" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("You do not have access to this survey now");
+
+    await setMembers([{ user: SURVEYOR, project_role: "Project User" }]);
+    await dialog.getByRole("button", { name: "Retry Sync" }).click();
+    await expect(dialog.getByRole("button", { name: "Retry Sync" })).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(notice).toHaveCount(0);
+    const synced = async () =>
+      asAdmin(async (api) => (await api.get_list("OmniQuery Response", ["name"], [["survey_template", "=", survey], ["docstatus", "=", 1]])).data.length);
+    await expect.poll(synced).toBe(1);
+  } finally {
+    await context.close();
+    await asAdmin((api) => removeSurvey(api, project, title));
   }
 });

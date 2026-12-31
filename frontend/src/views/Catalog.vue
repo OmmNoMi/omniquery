@@ -12,6 +12,7 @@
 
     <SurveyorDashboard
       :pendingWALCount="s.pendingWALCount"
+      :refusedCount="s.quarantinedWALCount"
       :isOnline="s.isOnline"
       :activeDrafts="s.activeDrafts"
       :drafts="s.allDrafts"

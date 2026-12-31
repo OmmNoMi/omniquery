@@ -71,6 +71,21 @@ describe("SurveyorDashboard", () => {
     expect(wrapper.emitted("open-filtered-forms")).toEqual([["today"], ["queue"], ["drafts"], ["all"]]);
   });
 
+  it("says when the server refused an interview, and opens it, instead of claiming all is synced", async () => {
+    const wrapper = mount(SurveyorDashboard, { props: { pendingWALCount: 0, refusedCount: 1, isOnline: true } });
+    const notice = wrapper.find("[data-refused]");
+    expect(notice.text()).toContain("1 interview was not accepted. Its answers are still on this device.");
+    expect(wrapper.text()).not.toContain("All synced");
+    await notice.find("button").trigger("click");
+    expect(wrapper.emitted("open-filtered-forms")).toEqual([["quarantined"]]);
+
+    await wrapper.setProps({ refusedCount: 3 });
+    expect(notice.text()).toContain("3 interviews were not accepted.");
+    await wrapper.setProps({ refusedCount: 0 });
+    expect(wrapper.find("[data-refused]").exists()).toBe(false);
+    expect(wrapper.text()).toContain("All synced");
+  });
+
   it("renders active in-progress draft card and resumes it", async () => {
     const draft = {
       response_uid: "DRAFT-001",

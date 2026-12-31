@@ -1073,6 +1073,7 @@ export function useSurveyApp() {
     setTextSize,
     isOnline,
     pendingWALCount,
+    quarantinedWALCount,
     captureLocation,
     locationProps,
     isRecording,

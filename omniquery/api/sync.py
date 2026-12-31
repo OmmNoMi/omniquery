@@ -159,14 +159,11 @@ def resolve_surveyor(user=None):
 	"""The Surveyor linked to `user`, by default the session user (#35).
 
 	Callers pass nothing: who did a survey comes from the session, never from a name in the
-	payload, so a client can neither pick another person's Surveyor nor mint new ones.
+	payload, so a client can neither pick another person's Surveyor nor mint new ones. When there is
+	none to be had this raises: work is never credited to someone else.
 	"""
 	user = user or frappe.session.user
-	try:
-		return ensure_surveyor_for_user(user)
-	except Exception:
-		frappe.log_error(f"Could not resolve a Surveyor for {user}", frappe.get_traceback())
-		return "SURV-Administrator"
+	return ensure_surveyor_for_user(user)
 
 
 def resolve_respondent(val, survey_template):
@@ -366,7 +363,7 @@ def sync_draft(data=None):
 	# Security: Strict template RBAC validation
 	if not user_can_fill_in(template_name, user=current_user):
 		refuse_guest()
-		return {"status": "REJECTED", "error": f"Permission denied for template {template_name}"}
+		return {"status": "REJECTED", "error": NO_ACCESS}
 
 	doc_name = (
 		frappe.db.get_value("OmniQuery Response", {"idempotency_key": idempotency_key}, "name")
@@ -476,7 +473,8 @@ def log_field_error(idempotency_key, error_message, raw_payload_str, fields):
 		frappe.log_error(f"Field Error Log write failed for {idempotency_key}", frappe.get_traceback())
 
 
-# the app shows this to the surveyor and translates it, so it goes there in English
+# the app shows these to the surveyor and translates them, so they go there in English
+NO_ACCESS = N_("You do not have access to this survey now, so the server cannot accept this interview from you. Your answers are kept on this device. Ask your manager for help.")
 STARTED_BY_ANOTHER = N_("This interview was started under another sign-in, so the server cannot accept it from yours. Your answers are kept on this device. Ask your manager for help.")
 
 
@@ -544,7 +542,12 @@ def push_submissions(submissions, surveyor=None, raw_data=None):
 	# Durable file-system dump: guaranteed never to fail even under DB lockouts
 	log_raw_ingestion_dump("batch_push", raw_data or submissions, client_ip=client_ip, surveyor=current_user)
 
-	surveyor = surveyor or resolve_surveyor()
+	try:
+		surveyor = surveyor or resolve_surveyor()
+	except Exception:
+		# nothing is wrong with the interviews, so each waits on the device until there is a Surveyor to credit
+		frappe.log_error(f"Could not resolve a Surveyor for {current_user}", frappe.get_traceback())
+		return {"results": [{"idempotency_key": normalize_submission_payload(sub).get("idempotency_key"), "status": "SERVER_ERROR"} for sub in submissions]}
 	results = []
 
 	for raw_sub in submissions:
@@ -588,7 +591,7 @@ def push_submissions(submissions, surveyor=None, raw_data=None):
 			})
 			# the audit log above is committed, so a manager still finds the refused Guest's interview
 			refuse_guest()
-			results.append({"idempotency_key": reply_key, "status": "REJECTED", "error": err_msg})
+			results.append({"idempotency_key": reply_key, "status": "REJECTED", "error": NO_ACCESS})
 			continue
 
 		# Check existing document
