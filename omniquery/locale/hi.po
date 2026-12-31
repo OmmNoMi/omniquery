@@ -842,13 +842,6 @@ msgstr "सेटिंग्स बंद करें"
 msgid "Collect"
 msgstr ""
 
-#. Label of a Sidebar Item
-#. Label of a shortcut in the OmniQuery Workspace
-#: omniquery/omniquery/sidebar/omniquery/omniquery.json:124
-#: omniquery/omniquery/workspace/omniquery/omniquery.json:81
-msgid "Collect Answers"
-msgstr ""
-
 #: omniquery/api/getting_started.py:125
 msgid "Collect the first answer"
 msgstr ""
@@ -1463,8 +1456,12 @@ msgstr ""
 msgid "Female"
 msgstr ""
 
+#. Label of a Sidebar Item
+#. Label of a shortcut in the OmniQuery Workspace
 #. Label of the field_app_tab (Tab Break) field in DocType 'OmniQuery Settings'
 #: omniquery/omniquery/doctype/omniquery_settings/omniquery_settings.json:48
+#: omniquery/omniquery/sidebar/omniquery/omniquery.json:124
+#: omniquery/omniquery/workspace/omniquery/omniquery.json:81
 msgid "Field App"
 msgstr "फ़ील्ड ऐप"
 

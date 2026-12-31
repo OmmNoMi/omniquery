@@ -208,8 +208,9 @@ Done by hand on the test site: invite people, make a choice list, a question, a 
 - [ ] Project label "Geographic Scope & Notes" is too formal. ("Target Beneficiaries" is "Target Answers" since the Projects list redesign.)
 - [ ] The survey's activity log lists the stored copy and its fingerprint. Hide those two fields from it.
 - [x] Sidebar groups follow a project's order (Plan, Collect, Analyse, Manage), checked as a workspace manager, analyst, supervisor and client.
+- [x] The sidebar's "Collect Answers" repeated its heading and was the only action among names. It is "Field App" now, as elsewhere, in the sidebar and on the home page.
 - [x] A survey's questions stand under their sections, which open and close. An empty section can be filled directly.
-- [ ] **Collect Answers shows to people who cannot collect**, such as a client. Frappe cannot hide a `URL` sidebar link by role. Use a Page with roles, or hide it another way.
+- [ ] **Field App shows in the sidebar to people who cannot collect**, such as a client. Frappe cannot hide a `URL` sidebar link by role. Use a Page with roles, or hide it another way.
 - [ ] A question cannot be dragged into an empty section. Change its Section field, or press the section's add button.
 - [ ] Not walked yet: Supervisor Audits and error logs.
 

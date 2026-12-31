@@ -17,7 +17,7 @@ cost real time to learn. Add to it when you learn something new.
   `frontend/test/guards/one_module_sidebar.test.js` makes sure only one sidebar file exists.
 - `resolve_sidebar(shell, user)` shows each user only the items they can read, so the sidebar
   needs no role list of its own. A group whose links were all filtered out is not drawn. A `URL`
-  link (Collect Answers) cannot be filtered this way: everyone who sees the sidebar sees it.
+  link (Field App) cannot be filtered this way: everyone who sees the sidebar sees it.
 - A group with `indent: 0` is a plain heading and its links keep their icons. With `indent: 1` Frappe
   hides the links' icons and gives the group a list icon. Every link needs `child: 1`.
 - The groups follow a project's own order: Plan, Collect, Analyse, then Manage, which starts closed.
