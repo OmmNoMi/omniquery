@@ -52,7 +52,7 @@
     </div>
 
     <!-- An unassigned user sees the dashboard's ask-your-supervisor card instead -->
-    <div v-if="s.showCatalog && filteredTemplates.length === 0" data-empty-templates class="card p-8 text-center space-y-3">
+    <div v-if="s.showCatalog && !s.catalogAlert && filteredTemplates.length === 0" data-empty-templates class="card p-8 text-center space-y-3">
       <template v-if="s.searchQuery.trim()">
         <p class="text-sm-bold text-slate-800 dark:text-slate-200">{{ __('No surveys match "{0}"', [s.searchQuery.trim()]) }}</p>
         <Button variant="outline" size="lg" :label="__('Clear search')" @click="clearSearch" />

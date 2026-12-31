@@ -44,6 +44,13 @@
         </template>
       </Alert>
 
+      <!-- The server refused or failed, which is not the same as no connection (PR #109) -->
+      <Alert v-if="s.catalogAlert" class="mb-4" :theme="s.catalogAlert.theme" :title="s.catalogAlert.title" :description="s.catalogAlert.description">
+        <template #actions>
+          <Button variant="solid" :label="s.__('Try again')" :loading="s.isRefreshingCatalog" @click="s.refreshCatalog()" />
+        </template>
+      </Alert>
+
       <!-- The server will not take this draft, so the interview would be refused at the end as well -->
       <Alert v-if="s.draftRefusalAlert" class="mb-4" theme="red" :title="s.draftRefusalAlert.title" :description="s.draftRefusalAlert.description" />
 
