@@ -135,8 +135,9 @@ after OmniDesk is installed. Without OmniDesk nothing runs and Frappe's lists st
 - `saveDraftLocally` reads `activeSectionIndex` as it starts, so save after a section move, never
   before it, or the draft reopens on the section the surveyor left. A test of that must first wait
   for the answers' own 300 ms debounced save, which otherwise lands after the move and hides the
-  bug. That debounce also outlives an unmounted test wrapper, so give each test its own draft id,
-  or the last test's late save writes into this one's draft (#155).
+  bug. That debounce also outlives an unmounted test wrapper, and the late save lands in the next
+  test. A spec that mounts App closes it with `closeApp` (`frontend/src/test/closeApp.js`), never
+  a plain `unmount()` (#156); one that mounts `useSurveyApp` gives each test its own draft id (#155).
 - "Where must the surveyor go?" has one rule, `isRequiredAndMissing` in useSurvey (required, shown
   by the answers, unanswered) plus any validation error. Validation and the go-to-question lookups
   share it; a lookup with its own copy sends Full Form to a hidden question that needs no answer.

@@ -24,6 +24,7 @@ vi.mock("frappe-ui", async (importOriginal) => {
 import App from "../../App.vue";
 import { db } from "../../services/db";
 import { useTranslation } from "../../composables/useTranslation";
+import { closeApp } from "../../test/closeApp";
 import { setLanguages } from "../../../test/support/languages";
 
 const search = () => document.body.querySelector("input[aria-label='Search surveys']");
@@ -49,7 +50,7 @@ describe("Catalog search (#43)", () => {
     await vi.waitFor(() => expect(search(), "catalog search rendered").toBeTruthy());
   });
   afterEach(() => {
-    wrapper?.unmount();
+    closeApp(wrapper);
     document.body.innerHTML = "";
   });
 
