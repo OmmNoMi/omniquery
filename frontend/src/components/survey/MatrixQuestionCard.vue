@@ -351,7 +351,8 @@ function onInstanceKeydown(e, inst) {
 }
 
 function addCustomInstance() {
-  const nextNum = matrixInstances.value.length + 1;
+  let nextNum = matrixInstances.value.length + 1;
+  while (matrixInstances.value.includes(`Year ${nextNum}`)) nextNum++;
   const newInst = `Year ${nextNum}`;
   matrixInstances.value.push(newInst);
   goToInstance(newInst);
@@ -360,23 +361,16 @@ function addCustomInstance() {
 // State container: supports both flat 3D and nested 4D
 const internalData = reactive({});
 
-function initData() {
-  const val = props.modelValue;
-  if (val && typeof val === "object") {
-    Object.assign(internalData, val);
-  }
+// A year the surveyor added is kept only in its answers' keys, so it is read back from them
+function showStored(val) {
+  if (!val || typeof val !== "object") return;
+  Object.assign(internalData, val);
+  if (!is4DMatrix.value) return;
+  const stored = Object.keys(val).map((key) => key.split("__").slice(0, -2).join("__"));
+  matrixInstances.value = [...new Set([...matrixInstances.value, ...stored.filter(Boolean)])];
 }
-initData();
 
-watch(
-  () => props.modelValue,
-  (val) => {
-    if (val && typeof val === "object") {
-      Object.assign(internalData, val);
-    }
-  },
-  { deep: true }
-);
+watch(() => props.modelValue, showStored, { deep: true, immediate: true });
 
 const hasNumericColumns = computed(() => {
   return matrixColumns.value.some((c) => c.type === "number" || c.type === "currency");
@@ -422,7 +416,7 @@ function updateCellValue(rowId, colKey, value) {
 }
 
 // Typing never emits "answered": it fired on every keystroke once the grid counted as complete
-// (isCompleted, one filled row) and moved the surveyor on mid-typing (#170). A typed grid moves on
+// (one filled row was enough then) and moved the surveyor on mid-typing (#170). A typed grid moves on
 // from Enter on its last cell (onCellKeydown) or Next.
 function emitData() {
   emit("update:modelValue", { ...internalData });
@@ -435,39 +429,22 @@ function setCellValue(rowId, col, value) {
   if (col.type === "select" && everyCellFilled()) emit("answered", { code: props.question.question_code, value: { ...internalData } });
 }
 
-function everyCellFilled() {
-  const instances = is4DMatrix.value ? matrixInstances.value : [null];
-  return instances.every((inst) =>
-    matrixRows.value.every((row) =>
-      matrixColumns.value.every((col) => isAnswered(internalData[matrixCellKey(row.id, col.key, inst)])),
-    ),
-  );
-}
-
-// Completion Checkers
-function isRowCompleted(rowId) {
-  return matrixColumns.value.some((col) => {
-    const val = getCellValue(rowId, col.key);
-    return val !== "" && val !== undefined && val !== null;
-  });
+// A row is filled once every cell in it has an answer; the pill, the badges and the years all go by this
+function isRowFilled(rowId, inst) {
+  return matrixColumns.value.every((col) => isAnswered(internalData[matrixCellKey(rowId, col.key, inst)]));
 }
 
 function isInstanceCompleted(inst) {
-  return matrixRows.value.every((row) =>
-    matrixColumns.value.some((col) => {
-      const key = `${inst}__${row.id}__${col.key}`;
-      return internalData[key] !== "" && internalData[key] !== undefined && internalData[key] !== null;
-    })
-  );
+  return matrixRows.value.every((row) => isRowFilled(row.id, inst));
 }
 
-const filledRowsCount = computed(() => {
-  return matrixRows.value.filter((row) => isRowCompleted(row.id)).length;
-});
+function everyCellFilled() {
+  return (is4DMatrix.value ? matrixInstances.value : [null]).every(isInstanceCompleted);
+}
 
-const isCompleted = computed(() => {
-  return filledRowsCount.value > 0;
-});
+const isRowCompleted = (rowId) => isRowFilled(rowId, is4DMatrix.value ? activeInstance.value : null);
+const filledRowsCount = computed(() => matrixRows.value.filter((row) => isRowCompleted(row.id)).length);
+const isCompleted = computed(everyCellFilled);
 
 // Keyboard Matrix Navigation. The page scrolls to the cell only as far as it has to, so a cell
 // never ends up under the card's sticky header or the section footer.

@@ -8,8 +8,11 @@
 import { byQuestionCode } from "./cascadingOptions";
 import { answeredFix, isFix } from "./location";
 
-/** A value the surveyor gave: 0 and false count, an empty or blank string does not. */
-export const isAnswered = (value) => value !== undefined && value !== null && String(value).trim() !== "";
+const holdsValues = (value) => Array.isArray(value) || Object.prototype.toString.call(value) === "[object Object]";
+
+/** A value the surveyor gave: 0 and false count, a blank string or a table of blank cells does not. */
+export const isAnswered = (value) =>
+  holdsValues(value) ? Object.values(value).some(isAnswered) : value !== undefined && value !== null && String(value).trim() !== "";
 
 export function responseItems(responses = {}, questions = []) {
   const byCode = byQuestionCode(questions);

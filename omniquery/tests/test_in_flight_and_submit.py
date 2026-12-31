@@ -83,6 +83,21 @@ class TestDraftAndSubmitAttribution(FrappeTestCase):
 	def test_an_unregistered_respondent_is_left_empty(self):
 		self.assertIsNone(resolve_respondent("NonExistentPerson", self.template))
 
+	def test_a_draft_emptied_on_the_device_is_emptied_here(self):
+		_sign_in(MEMBER)
+		payload = self._payload()
+		name = sync_draft(data={"draft": payload})["doc_name"]
+		self.assertEqual(len(frappe.get_doc("OmniQuery Response", name).items), 1)
+
+		self.assertEqual(sync_draft(data={"draft": {**payload, "items": []}})["status"], "SUCCESS")
+		self.assertEqual(frappe.get_doc("OmniQuery Response", name).items, [])
+
+	def test_an_empty_draft_never_sent_before_makes_no_response(self):
+		_sign_in(MEMBER)
+		payload = self._payload(items=[])
+		self.assertEqual(sync_draft(data={"draft": payload})["status"], "SUCCESS")
+		self.assertFalse(frappe.db.exists("OmniQuery Response", {"idempotency_key": payload["idempotency_key"]}))
+
 	def _payload(self, **extra):
 		return {
 			"idempotency_key": f"OQS-{PREFIX.replace(' ', '')}-{uuid.uuid4().hex[:6]}",
