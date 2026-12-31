@@ -30,6 +30,7 @@ class OmniQueryTemplate(Document):
 		ensure_languages(self)
 		if self.docstatus == 0 or self.flags.in_submit:
 			fill_in_survey_codes(self)
+			self._keep_limit_and_lists_together()
 
 	def before_insert(self):
 		# no_copy covers Desk's Amend, but server-side frappe.copy_doc keeps no_copy fields
@@ -62,7 +63,28 @@ class OmniQueryTemplate(Document):
 		self._link_unlinked_questions()
 		self._compile_schema()
 
+	def _keep_limit_and_lists_together(self):
+		"""Unticking "Only Some of the Project Team" empties its lists. Lists that come from anywhere else tick it."""
+		if self.limit_to_some or not (self.allowed_users or self.allowed_roles):
+			return
+		before = self.get_doc_before_save()
+		if before and before.limit_to_some:
+			self.allowed_users = self.allowed_roles = None
+		else:
+			self.limit_to_some = 1
+
+	def _validate_someone_is_chosen(self):
+		open_to_more = self.is_public or self.is_public_citizen_link
+		if self.limit_to_some and not open_to_more and not (self.allowed_users or self.allowed_roles):
+			frappe.throw(
+				frappe._("Choose who can answer this survey, or untick {0}.").format(
+					frappe.bold(frappe._(self.meta.get_label("limit_to_some")))
+				),
+				title=frappe._("Nobody is chosen"),
+			)
+
 	def before_submit(self):
+		self._validate_someone_is_chosen()
 		self.status = "Published"
 		self.published_at = self.published_at or now_datetime()
 		self._link_unlinked_questions()

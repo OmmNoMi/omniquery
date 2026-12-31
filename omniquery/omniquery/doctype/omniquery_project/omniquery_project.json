@@ -44,14 +44,16 @@
    "in_list_view": 1,
    "label": "Workspace",
    "options": "OmniQuery Workspace",
-   "allow_in_quick_entry": 1
+   "allow_in_quick_entry": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "grantor_organization",
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Paid For By",
-   "description": "The funder or client. Leave empty for your own project."
+   "description": "The funder or client. Leave empty for your own project.",
+   "in_standard_filter": 1
   },
   {
    "fieldname": "support_email",
@@ -150,7 +152,7 @@
    "label": "Languages"
   },
   {
-   "description": "The languages this project's surveys are asked in. A survey can choose its own. Empty means English and Hindi.",
+   "description": "English is always there. Add a language only if this project's surveys should also be asked in it. A survey can choose its own.",
    "fieldname": "supported_languages",
    "fieldtype": "Table",
    "label": "Languages",
@@ -180,7 +182,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-30 21:00:00.000000",
+ "modified": "2026-12-31 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Project",

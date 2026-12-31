@@ -11,7 +11,7 @@ from omniquery.api.survey import user_can_fill_in
 from omniquery.permissions import (
 	DESK_APP_ROLES, READ_PROJECT_ROLES, get_managed_projects, get_managed_workspaces, get_member_projects, get_reachable_projects, is_site_wide_reviewer, is_super_user,
 )
-from omniquery.services.schema_compiler import choice_wording, library_context
+from omniquery.services.schema_compiler import choice_wording, library_context, option_set_context
 
 RESPONSE, TEMPLATE, PROJECT, WORKSPACE, SURVEYOR, QUESTION, OPTION_SET, AUDIT = (
 	f"OmniQuery {kind}"
@@ -604,22 +604,25 @@ def _asked_in(names) -> dict:
 	return asked
 
 
-def _question_languages(questions) -> dict:
+def _question_languages(questions, with_choice_lists=False) -> dict:
 	"""{question: (languages it can be asked in, languages it cannot)}, by its own wording. The words of a
-	choice list are translated on the list."""
-	texts = {q.name: _own_texts(q) for q in questions}
+	choice list are translated on the list, and count only `with_choice_lists`."""
+	texts = {q.name: [(text, library_context(q.name)) for text in _own_texts(q)] for q in questions}
+	if with_choice_lists:
+		for q in questions:
+			if q.options_set and not q.options_json:
+				texts[q.name] += [(str(text), option_set_context(q.options_set)) for text in choice_wording(None, q.options_set)]
 	rows = frappe.get_all(
-		"Translation", filters={"source_text": ["in", list({t for own in texts.values() for t in own}) or [""]]},
+		"Translation", filters={"source_text": ["in", list({text for own in texts.values() for text, _context in own}) or [""]]},
 		fields=["language", "source_text", "context"],
 	)
 	translated = {(row.language, row.source_text, row.context or "") for row in rows}
 	languages = sorted({row.language for row in rows} | set(_survey_languages()))
 	found = {}
 	for name, own in texts.items():
-		context = library_context(name)
 		ready = [
 			code for code in languages
-			if all((code, text, context) in translated or (code, text, "") in translated for text in own)
+			if all((code, text, context) in translated or (code, text, "") in translated for text, context in own)
 		]
 		found[name] = (ready, [code for code in languages if code not in ready])
 	return found

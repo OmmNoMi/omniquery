@@ -214,11 +214,11 @@ describe("a survey's own languages", () => {
     expect(supportedLanguages.value).toEqual([]);
   });
 
-  it("offers English and Hindi for a survey that names no languages", async () => {
+  it("offers only English for a survey that names no languages", async () => {
     const { supportedLanguages, setSupportedLanguages } = await load();
     for (const none of [undefined, []]) {
       setSupportedLanguages(none);
-      expect(codes(supportedLanguages.value)).toEqual(["en", "hi"]);
+      expect(codes(supportedLanguages.value)).toEqual(["en"]);
     }
   });
 

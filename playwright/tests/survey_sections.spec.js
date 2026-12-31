@@ -16,6 +16,7 @@ test.beforeAll(async ({ playwright, baseURL, storageState }) => {
       { project_name: PROJECT_NAME, grantor_organization: "UI Test Grantor" },
       {
         title: TEMPLATE_TITLE,
+        supported_languages: [{ language: "en" }, { language: "hi" }],
         sections: [
           { section_code: "SEC_1", section_title: "People" },
           { section_code: "SEC_2", section_title: "Work" },

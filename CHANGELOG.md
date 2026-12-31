@@ -27,7 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Results and their export can read a survey together with the versions it replaced.
 - The Languages tab and the publish check say how many texts are still in English. After publishing, the survey says if its project has no surveyors yet.
 - The Questions list shows each question's words, choices, kind of answer, version, who can use it and which surveys ask it, with quick filters above it and one next step for the person looking.
-- "Add From Library" in a survey that is still being written: search the published questions, tick several and choose their section.
+- "Add From Library" in a survey that is still being written: search the published questions, tick several and choose their section. It stands beside "Add Survey Question", says whether a question belongs to the platform, the workspace, the project or this survey, and can show one kind of answer or only questions ready in a language.
+- Who Can Answer asks with tick boxes, and people and roles are ticked by name. The list of people shows only when the survey is limited to some of the team.
+- More quick filters above the lists of surveys, projects, questions, choice lists, workspaces, surveyors and reviews.
+- A survey is in English unless a language is added to it or its project. Hindi is no longer offered where nobody wrote it.
 
 ### Changed
 - Workspace managers and OmniQuery Managers can create choice lists.

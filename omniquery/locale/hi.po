@@ -142,10 +142,6 @@ msgstr "जोड़ें"
 msgid "Add Instance"
 msgstr "एक और जोड़ें"
 
-#: omniquery/public/js/omniquery_translate.js:122
-msgid "Add a language to this survey or its project first."
-msgstr ""
-
 #: omniquery/api/getting_started.py:113
 msgid "Add a project"
 msgstr ""

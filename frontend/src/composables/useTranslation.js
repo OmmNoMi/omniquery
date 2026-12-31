@@ -11,6 +11,7 @@ const isBrowser = typeof window !== "undefined";
 const saved = (key) => (isBrowser && localStorage.getItem(key)) || "";
 const save = (key, lang) => isBrowser && localStorage.setItem(key, lang);
 
+const ENGLISH = [{ code: "en", label: "English", is_default: true }];
 const ENGLISH_AND_HINDI = [
   { code: "en", label: "English", is_default: false },
   { code: "hi", label: "हिन्दी", is_default: true },
@@ -98,13 +99,13 @@ export function useTranslation() {
   }
 
   // The languages of the survey that opened, as the schema has them ({ code, label, is_default });
-  // null when it closed. A survey that names none is in English and Hindi
+  // null when it closed. A survey that names none is in English
   function setSupportedLanguages(langs, defaultLang = null) {
     if (langs === null) {
       openSurvey.value = null;
       return;
     }
-    const languages = (langs?.length ? langs : ENGLISH_AND_HINDI).map((language) => ({
+    const languages = (langs?.length ? langs : ENGLISH).map((language) => ({
       code: language.code,
       label: language.label || language.code,
       is_default: Boolean(language.is_default),

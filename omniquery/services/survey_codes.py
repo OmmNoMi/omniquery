@@ -79,14 +79,14 @@ def _fill_in_question_codes(survey):
 			code, label = frappe.db.get_value("OmniQuery Question", row.question, ["question_code", "label_en"]) or (None, None)
 			row.question_code, row.label_en = row.question_code or code, row.label_en or label
 		if row.question and row.field_type in (None, "", "Text"):
-			row.field_type = _library_answer_type(row.question)
+			row.field_type = library_answer_type(row.question)
 		if not row.question_code:
 			words = _code_from(row.label_en or row.custom_label_override) or "question"
 			row.question_code = _free_code(words, lambda code: code in taken or _in_use(code))
 		taken.add(row.question_code)
 
 
-def _library_answer_type(question):
+def library_answer_type(question):
 	kind, control, dates = frappe.db.get_value(
 		"OmniQuery Question", question, ["field_category", "control_variant", "temporal_granularity"]) or (None, None, None)
 	if kind == "Temporal" and dates == "Time":

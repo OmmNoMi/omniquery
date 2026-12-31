@@ -204,7 +204,7 @@ Done by hand on the test site: invite people, make a choice list, a question, a 
 - [ ] The Respondents list shows more filters than it needs, and has no card layout yet.
 - [ ] **A shared link to an old survey version still takes new interviews** and does not say that a newer version exists. It should open the newest one.
 - [ ] Paste many choices into a choice list at once.
-- [ ] Words left over from Frappe: "Submit this document to confirm" and "Submitted" on a question, "No rows yet", "Edit Survey Question 4" on a new row, "amend" in the version hint.
+- [ ] Words left over from Frappe: "Submit this document to confirm" and "Submitted" on a question, "Edit Survey Question 4" on a new row, "amend" in the version hint.
 - [ ] Project label "Geographic Scope & Notes" is too formal. ("Target Beneficiaries" is "Target Answers" since the Projects list redesign.)
 - [ ] The survey's activity log lists the stored copy and its fingerprint. Hide those two fields from it.
 - [x] Sidebar groups follow a project's order (Plan, Collect, Analyse, Manage), checked as a workspace manager, analyst, supervisor and client.
@@ -233,7 +233,7 @@ Done on the test site as three people: an NGO lead writing a first survey, a res
 - [x] The success screen said "offline queue" even when the interview was sent.
 - [x] Results read a survey together with the versions it replaced, and a question counts only the interviews whose version had it.
 - [ ] Results: a question skipped by "ask only if" counts as unanswered, and `?survey=` in the address does nothing.
-- [ ] Allowed roles and people are typed as lists with commas. Let them be picked.
+- [x] Allowed roles and people are typed as lists with commas. Let them be picked.
 - [ ] The Answer form in Desk shows codes and technical fields.
 - [ ] Copying a survey with Menu > Duplicate does not bring its questions' translations.
 - [ ] About 550 texts on the desk screens have no Hindi. The interviewers' app is complete.
@@ -250,8 +250,11 @@ An NGO has one week to ask farming families in Hindi and Bengali what a flood to
 - [ ] A survey's title cannot be translated, so interviewers read it in the language it was written in.
 - [ ] Rewording a question drops its translation without saying so. Choices already ask.
 - [ ] Question cards do not show limits, units or the choice that stands alone.
-- [ ] A library question's card says "Short Text" until the survey is saved.
-- [ ] The Questions tab without questions says "No rows yet" and does not show the sections.
+- [x] A library question's card says "Short Text" until the survey is saved.
+- [x] The Questions tab without questions says "No rows yet" and does not show the sections.
+- [ ] A question's card in a survey does not say that it came from the library, or whether it is ready in the survey's languages.
+- [ ] The Surveyors list is headed "Surveyor", and its filter says "Assigned Cluster" where the column says "Area".
+- [ ] A question about a count, such as people in a home, reads "Number With Decimals" on its card.
 - [ ] A choice that stands alone can only be set on the survey's own questions. Library questions, and more than one such choice, need JSON.
 - [ ] Shared dashboards and client reports read one version only.
 - [ ] A new version is titled "New Survey" until it is saved.

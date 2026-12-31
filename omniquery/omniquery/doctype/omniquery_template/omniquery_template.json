@@ -39,9 +39,13 @@
   "is_public_citizen_link",
   "survey_link",
   "team_section",
-  "allowed_roles",
+  "limit_to_some",
+  "chosen_section",
+  "team_people",
   "column_break_team",
-  "allowed_users"
+  "team_roles",
+  "allowed_users",
+  "allowed_roles"
  ],
  "fields": [
   {
@@ -57,7 +61,8 @@
    "in_list_view": 1,
    "label": "Project",
    "options": "OmniQuery Project",
-   "reqd": 1
+   "reqd": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "column_break_meta",
@@ -68,7 +73,8 @@
    "fieldtype": "Select",
    "label": "Who Is Interviewed",
    "options": "All\nMicro Enterprise\nSmall Business\nSHG Member\nAgriculture & Dairy\nHandicrafts",
-   "description": "Shown on the survey in the app, so interviewers pick the right one."
+   "description": "Shown on the survey in the app, so interviewers pick the right one.",
+   "in_standard_filter": 1
   },
   {
    "fieldname": "presentation_section",
@@ -215,7 +221,7 @@
    "label": "Translation Progress"
   },
   {
-   "description": "Empty means the project's languages, or English and Hindi when the project has none.",
+   "description": "English is always there. Add a language only if people should also be asked in it. Empty means the project's languages, if it has any.",
    "fieldname": "supported_languages",
    "fieldtype": "Table",
    "label": "Languages",
@@ -243,7 +249,8 @@
    "fieldname": "is_public_citizen_link",
    "fieldtype": "Check",
    "in_list_view": 1,
-   "label": "Anyone Can Answer by Link"
+   "label": "Anyone Can Answer by Link",
+   "in_standard_filter": 1
   },
   {
    "fieldname": "survey_link",
@@ -257,30 +264,51 @@
   {
    "fieldname": "team_section",
    "fieldtype": "Section Break",
-   "label": "Only Some of the Project Team",
    "depends_on": "eval:!doc.is_public && !doc.is_public_citizen_link"
   },
   {
-   "description": "Role names, separated by commas. Empty: no limit.",
-   "fieldname": "allowed_roles",
-   "fieldtype": "Small Text",
-   "label": "Allowed Roles"
+   "default": "0",
+   "description": "Off: the whole project team can use it.",
+   "fieldname": "limit_to_some",
+   "fieldtype": "Check",
+   "label": "Only Some of the Project Team"
+  },
+  {
+   "fieldname": "chosen_section",
+   "fieldtype": "Section Break",
+   "depends_on": "eval:doc.limit_to_some && !doc.is_public && !doc.is_public_citizen_link"
+  },
+  {
+   "fieldname": "team_people",
+   "fieldtype": "HTML",
+   "label": "People"
   },
   {
    "fieldname": "column_break_team",
    "fieldtype": "Column Break"
   },
   {
-   "description": "Email addresses, separated by commas. Empty: no limit.",
+   "fieldname": "team_roles",
+   "fieldtype": "HTML",
+   "label": "Roles"
+  },
+  {
    "fieldname": "allowed_users",
    "fieldtype": "Small Text",
-   "label": "Allowed Users"
+   "label": "Allowed Users",
+   "hidden": 1
+  },
+  {
+   "fieldname": "allowed_roles",
+   "fieldtype": "Small Text",
+   "label": "Allowed Roles",
+   "hidden": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-30 21:40:00.000000",
+ "modified": "2026-12-31 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Template",
