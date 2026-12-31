@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi, onTestFinished } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
-import { nextTick } from "vue";
+import { nextTick, watch } from "vue";
 
 // Only the server is faked: the real session, views and IndexedDB run, so this catches the shell
 // wiring (#46) that a file-shape guard cannot, such as a session whose refs never unwrap
@@ -72,16 +72,18 @@ const schemas = {
 // a promise by template name holds that survey's get_schema until it resolves, as a slow server does
 const slowSchema = {};
 
+async function answerCall(method, args) {
+  if (method === "omniquery.api.survey.get_bootstrap_data") return bootstrap;
+  if (method === "omniquery.api.survey.get_schema") await slowSchema[args.template_name];
+  if (method === "omniquery.api.survey.get_schema") return schemas[args.template_name] ?? null;
+  return {};
+}
+
 vi.mock("frappe-ui", async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
-    call: vi.fn(async (method, args) => {
-      if (method === "omniquery.api.survey.get_bootstrap_data") return bootstrap;
-      if (method === "omniquery.api.survey.get_schema") await slowSchema[args.template_name];
-      if (method === "omniquery.api.survey.get_schema") return schemas[args.template_name] ?? null;
-      return {};
-    }),
+    call: vi.fn(answerCall),
   };
 });
 
@@ -322,6 +324,98 @@ describe("Back and Forward show the page each entry was (#38)", () => {
   });
 });
 
+describe("a link to a version that was replaced", () => {
+  const OLD = "OQS-WATER-OLD";
+  const NEW = "OQS-WATER";
+  let wrapper;
+  const sameSurvey = { ...schemas[NEW], template_name: OLD, sections: [{ section_code: "s1", section_title: "Old water source" }] };
+  const draft = (id, template_name, answer) =>
+    db.responses.put({ response_uid: id, template_name, status: "Draft", synced: 0, responses: { q_source: answer }, updated_at: "2026-12-01T00:00:00Z" });
+  const open = async (path = OLD) => {
+    openLink(`/omniquery/${path}`, { initial_survey_id: path });
+    wrapper = mount(App, { attachTo: document.body });
+    await settle();
+  };
+  const opened = () => wrapper.vm.s.activeTemplate?.template_name;
+  const address = () => window.location.pathname;
+
+  beforeEach(async () => {
+    bootstrap = { ...assigned, templates: assigned.templates.map((t) => (t.name === NEW ? { ...t, version: 2, replaces: [OLD] } : t)) };
+    schemas[OLD] = sameSurvey;
+    setLanguages(useTranslation(), "en");
+    await db.templates.clear();
+    await db.responses.clear();
+    window.scrollTo = vi.fn();
+    recordHistory();
+  });
+  afterEach(() => {
+    delete schemas[OLD];
+    closeApp(wrapper);
+    document.body.innerHTML = "";
+    delete window.frappe;
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("starts a new interview on the version in use, and the address says so", async () => {
+    await open();
+    expect(opened()).toBe(NEW);
+    expect(address()).toBe(`/omniquery/${NEW}`);
+    expect(entries, "Back does not return to the old link").toHaveLength(1);
+  });
+
+  it("does so offline, and the list then leaves the old copy out", async () => {
+    await db.templates.bulkPut([
+      { template_name: OLD, title: "Water Access Survey", project: "P-1", version: 1, schema: sameSurvey },
+      { template_name: NEW, title: "Water Access Survey", project: "P-1", version: 2, replaces: [OLD], schema: schemas[NEW] },
+    ]);
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    call.mockRejectedValue(new Error("offline"));
+    onTestFinished(() => call.mockImplementation(answerCall));
+    await open();
+    expect(opened()).toBe(NEW);
+    expect(wrapper.vm.s.availableTemplates.map((t) => t.name)).toEqual([NEW]);
+  });
+
+  it("goes back to answers begun on the old version, there", async () => {
+    await draft("d-old", OLD, "Well");
+    await open();
+    expect(opened()).toBe(OLD);
+    expect(address()).toBe(`/omniquery/${OLD}`);
+    expect(wrapper.vm.s.responses.q_source).toBe("Well");
+  });
+
+  it("goes back to answers begun on the version in use", async () => {
+    await draft("d-new", NEW, "River");
+    await open();
+    expect(opened()).toBe(NEW);
+    expect(wrapper.vm.s.responses.q_source).toBe("River");
+  });
+
+  it("opens the version in use for the next interview after an old one is sent", async () => {
+    await draft("d-old", OLD, "Well");
+    await open();
+    wrapper.vm.s.resetSurvey();
+    await settle();
+    await vi.waitFor(() => expect(opened()).toBe(NEW));
+    await settle();
+    expect(address()).toBe(`/omniquery/${NEW}`);
+    expect(wrapper.vm.s.responses.q_source).toBeUndefined();
+  });
+
+  it("starts a new interview on the version in use from anywhere in the app", async () => {
+    await open(NEW);
+    await draft("d-old", OLD, "Well");
+    await wrapper.vm.s.selectSurvey(OLD, { startNew: true });
+    await settle();
+    expect(opened()).toBe(NEW);
+    expect(address()).toBe(`/omniquery/${NEW}`);
+    await wrapper.vm.s.selectSurvey(OLD, { draftId: "d-old" });
+    await settle();
+    expect(opened()).toBe(OLD);
+  });
+});
+
 describe("a survey left before the server answers stays closed", () => {
   let wrapper;
   let answer;
@@ -398,6 +492,27 @@ describe("a survey left before the server answers stays closed", () => {
     await settle();
     expect(shownView()).toBe("catalog");
     expect((await db.templates.get("OQS-WATER"))?.title, "still saved for offline use").toBe("Water Access Survey");
+  });
+
+  // the page changes in the instant between the survey opening and its address being set
+  it.each([
+    ["opened from the app", () => wrapper.vm.s.selectSurvey("OQS-WATER")],
+    ["reached by Back", () => goBack()],
+  ])("when left the moment it opens, %s", async (way, openAgain) => {
+    await wrapper.vm.s.selectSurvey("OQS-WATER");
+    await settle();
+    await wrapper.vm.s.openProjectPage("P-1");
+    await settle();
+    const stop = watch(
+      () => wrapper.vm.s.activeTemplate,
+      (survey) => survey && queueMicrotask(() => wrapper.vm.s.openProjectPage("P-1")),
+      { flush: "sync" },
+    );
+    await openAgain();
+    await settle();
+    stop();
+    expect(shownView()).toBe("Village Water");
+    expect(window.location.pathname).toBe("/omniquery/project/P-1");
   });
 
   it("and does not replace another survey opened meanwhile", async () => {

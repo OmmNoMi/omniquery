@@ -100,6 +100,7 @@ export function useSurveyApp() {
     loadActiveDrafts,
     loadAvailableTemplates,
     loadTemplate,
+    versionInUse,
     cancelLoad,
     saveDraftLocally,
     generateSurveyId,
@@ -345,6 +346,12 @@ export function useSurveyApp() {
   // someone in no project with no public survey to fill has no catalog to show (#57)
   const showCatalog = computed(() => !isUnassigned.value || availableTemplates.value.length > 0);
 
+  const surveyName = (survey) => survey?.name || survey?.template_name;
+  // The survey on the page, which for a link to a replaced version is the version in use
+  const openSurveyName = () => surveyName(activeTemplate.value);
+  // Left in the instant between a survey opening and its address being set
+  const leftAlready = (opened) => openSurveyName() !== surveyName(opened);
+
   // Shows a route without adding a history entry: the first page, and Back or Forward (#38).
   // `place` is where in a survey the entry was left (placeInSurvey).
   // Resolves to whether it opened a survey the surveyor is still on
@@ -362,7 +369,8 @@ export function useSurveyApp() {
       activeProjectId.value = "";
       const opened = await loadTemplate(params.surveyName, { leftDraftId: place?.draftId });
       if (opened === null) warnNoSurvey();
-      if (!opened) return false;
+      if (!opened || leftAlready(opened)) return false;
+      if (openSurveyName() !== params.surveyName) await router.replace(surveyRoute(openSurveyName()));
       // the interview this entry was left in, saved as a draft, goes back to the entry's section
       const resumed = Boolean(place?.draftId) && place.draftId === currentDraftId.value;
       sectionStep = resumed ? place.step : 0;
@@ -679,7 +687,8 @@ export function useSurveyApp() {
       warnNoSurvey();
       return;
     }
-    openRoute(surveyRoute(surveyName));
+    if (leftAlready(tmpl)) return;
+    openRoute(surveyRoute(openSurveyName()));
     sectionStep = 0;
     showSurveyStart();
   }
@@ -925,6 +934,8 @@ export function useSurveyApp() {
     submittedResponseId.value = "";
     hasCopiedCode.value = false;
     currentDraftId.value = generateSurveyId();
+    const survey = openSurveyName();
+    if (survey && versionInUse(survey) !== survey) return selectSurvey(survey, { startNew: true });
   }
 
   // The microphone records for the draft being filled, and only while one is: not on the project

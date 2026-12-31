@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Answers removed from an unfinished interview are removed on the server too, also when none are left.
 - A table says "All items filled" only when every cell of every year has an answer, and one with every cell emptied no longer counts as answered.
 - A year added to a table is still there when the interviewer comes back to it.
+- A link to a replaced version of a survey opens the version in use. Interviews begun on the old version are still finished there.
 
 ### Planned & Architecture Specifications
 * **🌊 Survey Versions (Frappe Native Submittable Amendment Lifecycle)**:
