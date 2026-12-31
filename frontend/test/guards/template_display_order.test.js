@@ -17,6 +17,7 @@ const STORED_ROWS = /\bschema\??\.(?:sections|questions)\b/g;
 const STORED_ROWS_ALLOWED = {
   "src/utils/questionLayout.js": 2, // inDisplayOrder itself
   "src/composables/useSurvey.js": 1, // the number of questions a downloaded survey has
+  "src/composables/useWAL.js": 1, // a draft's questions, looked up by code
 };
 
 const sources = () => getSourceFiles(path.join(appDir, "src")).map((file) => ({ file: path.relative(appDir, file), text: fs.readFileSync(file, "utf8") }));

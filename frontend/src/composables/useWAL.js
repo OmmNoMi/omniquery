@@ -54,6 +54,23 @@ export async function syncCall(method, args) {
   return call(method, args);
 }
 
+// A read of the surveyor's own surveys. After the session ends the server still answers, but with what
+// a Guest may see, and sets the cookie to Guest in that same answer.
+export async function readCall(method, args) {
+  const data = await call(method, args);
+  const user = booted("user");
+  if (user && user !== "Guest" && cookieUser() === "Guest") throw Object.assign(new Error("Session expired"), { exc_type: "SessionExpired" });
+  return data;
+}
+
+// Why a read failed, as the surveyor needs to hear it: "network", "server", "signin" or "refused"
+export async function readFailure(err) {
+  const kind = failureKind(err);
+  if (kind === "network" || kind === "server") return kind;
+  if (AUTH_EXC_TYPES.includes(err.exc_type) || err.status === 401 || (await sessionEnded())) return "signin";
+  return err.status === 403 ? "refused" : "server";
+}
+
 export function createWAL() {
   const { __ } = useTranslation();
   const isOnline = ref(typeof navigator !== "undefined" ? navigator.onLine : true);
@@ -300,10 +317,13 @@ export function createWAL() {
       // a draft is marked synced once the server stores it, and every local save unmarks it
       const drafts = await db.responses.where("status").equals("Draft").filter((d) => mine(d) && !d.synced).toArray();
       for (const draft of drafts) {
+        // the device's copy of the survey has the labels, and says which answer is the location (#133)
+        const survey = await db.templates.get(draft.template_name);
         const payload = buildResponsePayload({
-          template: { name: draft.template_name, version: draft.template_version },
+          template: { name: draft.template_name, version: draft.template_version || survey?.version, questions: survey?.schema?.questions },
           responses: draft.responses,
           responseId: draft.response_uid,
+          gps: draft.gps,
           capturedAt: draft.updated_at || draft.created_at || new Date().toISOString(),
         });
         try {

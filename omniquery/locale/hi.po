@@ -456,6 +456,10 @@ msgstr "जिसने आपको यह लिंक भेजा है, �
 msgid "Ask your project manager to add its questions. You can fill in another survey meanwhile."
 msgstr "अपने परियोजना प्रबंधक से इसमें प्रश्न जोड़ने को कहें। तब तक आप दूसरा सर्वेक्षण भर सकते हैं।"
 
+#: frontend/src/composables/useSurveyApp.js:1006
+msgid "Ask your supervisor. Interviews saved on this device are kept."
+msgstr "अपने पर्यवेक्षक से पूछें। इस डिवाइस पर सहेजे गए साक्षात्कार सुरक्षित हैं।"
+
 #: omniquery/public/js/omniquery_team.js:27
 #: omniquery/public/js/omniquery_team.js:28
 msgid "Asks questions, reads the answers and results, and can export them."
@@ -3754,6 +3758,10 @@ msgstr ""
 msgid "Response code copied"
 msgstr "प्रतिक्रिया कोड कॉपी हो गया"
 
+#: frontend/src/composables/useSurveyApp.js:1001
+msgid "Sign in again to get your surveys"
+msgstr "अपने सर्वेक्षण पाने के लिए फिर से साइन इन करें"
+
 #: frontend/src/views/Success.vue:14
 msgid "The interview has reached the server."
 msgstr "साक्षात्कार सर्वर पर पहुँच गया है।"
@@ -4704,6 +4712,14 @@ msgstr "तब तक की रिकॉर्डिंग रखी जात�
 msgid "The review queue needs internet."
 msgstr "समीक्षा कतार के लिए इंटरनेट चाहिए।"
 
+#: frontend/src/composables/useSurveyApp.js:134
+msgid "The server could not send this survey. Try again in a few minutes."
+msgstr "सर्वर यह सर्वेक्षण नहीं भेज सका। कुछ मिनट बाद फिर से प्रयास करें।"
+
+#: frontend/src/composables/useSurveyApp.js:1007
+msgid "The server could not send your surveys"
+msgstr "सर्वर आपके सर्वेक्षण नहीं भेज सका"
+
 #: frontend/src/views/Success.vue:45
 msgid "The server gave no reason."
 msgstr "सर्वर ने कोई कारण नहीं बताया।"
@@ -5285,6 +5301,22 @@ msgstr "आपको अभी किसी परियोजना में �
 msgid "You are not permitted to access this resource. Login to access"
 msgstr ""
 
+#: frontend/src/composables/useSurveyApp.js:1007
+msgid "You can still use the surveys saved on this device."
+msgstr "आप इस डिवाइस पर सहेजे गए सर्वेक्षण अब भी इस्तेमाल कर सकते हैं।"
+
+#: frontend/src/composables/useSurveyApp.js:1006
+msgid "You do not have access to OmniQuery surveys"
+msgstr "आपको OmniQuery सर्वेक्षणों की अनुमति नहीं है"
+
+#: frontend/src/composables/useSurveyApp.js:135
+msgid "This survey is not open to everyone. Sign in to open it."
+msgstr "यह सर्वेक्षण सबके लिए खुला नहीं है। इसे खोलने के लिए साइन इन करें।"
+
+#: frontend/src/composables/useSurveyApp.js:132
+msgid "You do not have access to this survey. Ask your supervisor."
+msgstr "आपको इस सर्वेक्षण की अनुमति नहीं है। अपने पर्यवेक्षक से पूछें।"
+
 #: omniquery/api/survey.py:264 omniquery/api/survey.py:402
 #, python-brace-format
 msgid "You do not have permission to access survey template '{0}'"
@@ -5305,6 +5337,10 @@ msgstr ""
 #: frontend/src/App.vue:126
 msgid "Your responses are saved in offline drafts. Return to the survey list?"
 msgstr "आपकी प्रविष्टियां ड्राफ्ट में सुरक्षित हैं। क्या आप सर्वेक्षण सूची में जाना चाहते हैं?"
+
+#: frontend/src/composables/useSurveyApp.js:133
+msgid "Your session has ended. Sign in again to get this survey."
+msgstr "आपका सत्र समाप्त हो गया है। यह सर्वेक्षण पाने के लिए फिर से साइन इन करें।"
 
 #: frontend/src/components/dashboard/FilledFormsModal.vue:575
 msgid "ZIP Archive"
@@ -5445,6 +5481,10 @@ msgstr ""
 #, python-brace-format
 msgid "{0} of {1} done"
 msgstr ""
+
+#: frontend/src/composables/useSurveyApp.js:155
+msgid "{0} of {1} surveys were not downloaded. Try again when you have a good connection."
+msgstr "{1} में से {0} सर्वेक्षण डाउनलोड नहीं हुए। अच्छा कनेक्शन मिलने पर फिर से प्रयास करें।"
 
 #: omniquery/services/question_rules.py:164
 #, python-brace-format

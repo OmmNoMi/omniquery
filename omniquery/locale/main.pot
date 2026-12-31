@@ -455,6 +455,10 @@ msgstr ""
 msgid "Ask your project manager to add its questions. You can fill in another survey meanwhile."
 msgstr ""
 
+#: frontend/src/composables/useSurveyApp.js:1006
+msgid "Ask your supervisor. Interviews saved on this device are kept."
+msgstr ""
+
 #: omniquery/public/js/omniquery_team.js:27
 #: omniquery/public/js/omniquery_team.js:28
 msgid "Asks questions, reads the answers and results, and can export them."
@@ -3777,6 +3781,10 @@ msgstr ""
 msgid "Response code copied"
 msgstr ""
 
+#: frontend/src/composables/useSurveyApp.js:1001
+msgid "Sign in again to get your surveys"
+msgstr ""
+
 #: frontend/src/views/Success.vue:14
 msgid "The interview has reached the server."
 msgstr ""
@@ -4732,6 +4740,14 @@ msgstr ""
 msgid "The review queue needs internet."
 msgstr ""
 
+#: frontend/src/composables/useSurveyApp.js:134
+msgid "The server could not send this survey. Try again in a few minutes."
+msgstr ""
+
+#: frontend/src/composables/useSurveyApp.js:1007
+msgid "The server could not send your surveys"
+msgstr ""
+
 #: frontend/src/views/Success.vue:45
 msgid "The server gave no reason."
 msgstr ""
@@ -5314,6 +5330,22 @@ msgstr ""
 msgid "You are not permitted to access this resource. Login to access"
 msgstr ""
 
+#: frontend/src/composables/useSurveyApp.js:1007
+msgid "You can still use the surveys saved on this device."
+msgstr ""
+
+#: frontend/src/composables/useSurveyApp.js:1006
+msgid "You do not have access to OmniQuery surveys"
+msgstr ""
+
+#: frontend/src/composables/useSurveyApp.js:135
+msgid "This survey is not open to everyone. Sign in to open it."
+msgstr ""
+
+#: frontend/src/composables/useSurveyApp.js:132
+msgid "You do not have access to this survey. Ask your supervisor."
+msgstr ""
+
 #: omniquery/api/survey.py:264 omniquery/api/survey.py:402
 #, python-brace-format
 msgid "You do not have permission to access survey template '{0}'"
@@ -5333,6 +5365,10 @@ msgstr ""
 
 #: frontend/src/App.vue:126
 msgid "Your responses are saved in offline drafts. Return to the survey list?"
+msgstr ""
+
+#: frontend/src/composables/useSurveyApp.js:133
+msgid "Your session has ended. Sign in again to get this survey."
 msgstr ""
 
 #: frontend/src/components/dashboard/FilledFormsModal.vue:575
@@ -5473,6 +5509,10 @@ msgstr ""
 #: omniquery/public/js/omniquery_first_steps.js:12
 #, python-brace-format
 msgid "{0} of {1} done"
+msgstr ""
+
+#: frontend/src/composables/useSurveyApp.js:155
+msgid "{0} of {1} surveys were not downloaded. Try again when you have a good connection."
 msgstr ""
 
 #: omniquery/services/question_rules.py:164

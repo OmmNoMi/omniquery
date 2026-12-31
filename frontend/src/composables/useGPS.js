@@ -1,5 +1,6 @@
 import { computed, ref } from "vue";
 import { appSetting } from "../utils/appSettings";
+import { isFix } from "../utils/location";
 
 // GeolocationPositionError codes (W3C Geolocation API)
 const ERROR_STATES = { 1: "denied", 2: "unavailable", 3: "timeout" };
@@ -34,6 +35,18 @@ export function useGPS() {
     gpsStatus.value = "idle";
     gpsCoords.value = null;
     gpsAccuracy.value = null;
+  }
+
+  // a resumed draft's gpsReport, as it was saved with the draft (#133)
+  function restoreGPS(report) {
+    resetGPS();
+    if (isFix(report)) {
+      gpsCoords.value = { latitude: report.latitude, longitude: report.longitude };
+      gpsAccuracy.value = report.accuracy;
+      gpsStatus.value = "success";
+    } else {
+      gpsStatus.value = Object.keys(SERVER_STATUS).find((state) => SERVER_STATUS[state] === report?.status) || "idle";
+    }
   }
 
   // onFix gets { latitude, longitude, accuracy }
@@ -75,5 +88,6 @@ export function useGPS() {
     gpsReport,
     captureGPS,
     resetGPS,
+    restoreGPS,
   };
 }

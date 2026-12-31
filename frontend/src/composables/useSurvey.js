@@ -1,5 +1,4 @@
 import { ref, computed, watch } from "vue";
-import { call } from "frappe-ui";
 import { db, audioRecordingsFor, mine, NOT_SYNCED } from "../services/db";
 import { isAnswered } from "../utils/responsePayload";
 import { PHONE_ERROR, isPhoneQuestion, isValidMobile } from "../utils/phone";
@@ -8,6 +7,7 @@ import { dateError, startingDate, surveyorAnswers } from "../utils/dateRules";
 import { numberError } from "../utils/numberRules";
 import { gridsByCode, inDisplayOrder } from "../utils/questionLayout";
 import { useTranslation } from "./useTranslation";
+import { readCall, readFailure } from "./useWAL";
 import { REQUIRED_ERROR } from "../utils/requiredMessage";
 import { uuidv4 } from "../utils/uuid";
 import { byQuestionCode } from "../utils/cascadingOptions";
@@ -24,6 +24,11 @@ export function useSurvey() {
   const availableTemplates = ref([]);
   // the server says the user is in no project and holds no site-wide role (#57); unknown offline
   const isUnassigned = ref(false);
+  // why the last read of the survey list, and of one survey, failed (readFailure); "" when it did not
+  const catalogFailure = ref("");
+  const surveyFailure = ref("");
+  // the draft showSurvey resumed, with the location saved in it (#133)
+  const resumedDraft = ref(null);
   const responses = ref({});
   const validationErrors = ref({});
   const isSubmitting = ref(false);
@@ -77,14 +82,13 @@ export function useSurvey() {
 
   async function downloadProjectSurveysForOffline(projectId) {
     const list = templatesOfProject(availableTemplates.value, projectId);
-    if (!list.length) return 0;
-    let count = 0;
+    let downloaded = 0;
     for (const t of list) {
       const ok = await downloadSurveyForOffline(t.name);
-      if (ok) count++;
+      if (ok) downloaded++;
     }
     await refreshCachedTemplatesMap();
-    return count;
+    return { downloaded, total: list.length };
   }
 
   async function loadActiveDrafts() {
@@ -135,7 +139,8 @@ export function useSurvey() {
 
     // 2. Fetch fresh bootstrap data from server if online
     try {
-      const data = await call("omniquery.api.survey.get_bootstrap_data");
+      const data = await readCall("omniquery.api.survey.get_bootstrap_data");
+      catalogFailure.value = "";
       const payload = (data && data.message) || data || {};
       const templates = payload.templates || [];
       isUnassigned.value = Boolean(payload.is_unassigned);
@@ -203,7 +208,8 @@ export function useSurvey() {
 
     // 3. Fallback to list_active_templates if get_bootstrap_data didn't return templates
     try {
-      const data = await call("omniquery.api.survey.list_active_templates");
+      const data = await readCall("omniquery.api.survey.list_active_templates");
+      catalogFailure.value = "";
       const list = Array.isArray(data) ? data : ((data && data.message) || []);
       if (list.length > 0) {
         availableTemplates.value = list;
@@ -219,6 +225,9 @@ export function useSurvey() {
       }
     } catch (e) {
       console.warn("Could not fetch active templates list:", e);
+      catalogFailure.value = await readFailure(e);
+      // the server would take no interview, so none is offered; the copies stay for the drafts that need them
+      if (catalogFailure.value === "refused") availableTemplates.value = [];
     }
 
     await loadActiveDrafts();
@@ -268,9 +277,11 @@ export function useSurvey() {
 
   async function fetchRemoteSchema(surveyId) {
     try {
-      const data = await call("omniquery.api.survey.get_schema", { template_name: surveyId });
+      const data = await readCall("omniquery.api.survey.get_schema", { template_name: surveyId });
+      surveyFailure.value = "";
       return data || null;
     } catch (e) {
+      surveyFailure.value = await readFailure(e);
       return null;
     }
   }
@@ -305,6 +316,7 @@ export function useSurvey() {
 
   // The survey and its answers go on the page together, so nothing typed there is replaced later
   function showSurvey(schema, draft) {
+    resumedDraft.value = draft;
     activeTemplate.value = inDisplayOrder(schema);
     currentDraftId.value = draft ? draft.response_uid : generateSurveyId();
     responses.value = draft ? { ...draft.responses } : {};
@@ -320,7 +332,10 @@ export function useSurvey() {
 
   // Gets the server's copy, hands it to `show`, and saves it on the device for offline use
   async function downloadSchema(surveyId, show) {
-    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      surveyFailure.value = "network";
+      return;
+    }
     try {
       const payload = await fetchRemoteSchema(surveyId);
       if (!payload) return;
@@ -368,7 +383,8 @@ export function useSurvey() {
     return abandoned() ? undefined : opened;
   }
 
-  async function saveDraftLocally(progress = 0) {
+  // gps is useGPS's gpsReport: where the interview happened, or why that is not known
+  async function saveDraftLocally(progress = 0, gps = null) {
     if (!activeTemplate.value || isSubmitted.value) return;
     const tmplName = activeTemplate.value.name || activeTemplate.value.template_name;
     if (!tmplName) return;
@@ -387,9 +403,11 @@ export function useSurvey() {
       await db.responses.put({
         response_uid: currentDraftId.value,
         template_name: tmplName,
+        template_version: activeTemplate.value.version,
         title: activeTemplate.value.title || tmplName,
         response_title_format: activeTemplate.value.response_title_format || "{respondent_name} - {village_gp} ({enterprise_name})",
         responses: JSON.parse(JSON.stringify(responses.value)),
+        gps,
         active_section_index: activeSectionIndex.value,
         active_section_code: activeSection.value?.section_code,
         progress_percent: progress,
@@ -621,6 +639,9 @@ export function useSurvey() {
     activeSectionIndex,
     availableTemplates,
     isUnassigned,
+    catalogFailure,
+    surveyFailure,
+    resumedDraft,
     sections,
     activeSection,
     hasNoQuestions,

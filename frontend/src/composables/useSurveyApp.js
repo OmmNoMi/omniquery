@@ -73,7 +73,7 @@ export function useSurveyApp() {
   const { __, dateLocale, surveyText, getQuestionLabel, getSectionTitle, setSupportedLanguages } = useTranslation();
   const { textSize, cycleTextSize, setTextSize } = useTextScale();
   const { isOnline, isSyncing, pendingWALCount, quarantinedWALCount, needsLogin, queueWAL, syncWAL, forceSyncAll, syncPendingAudio, getWalQueueItems, retryQuarantinedEntry } = useWAL();
-  const { gpsStatus, gpsReport, captureGPS, resetGPS } = useGPS();
+  const { gpsStatus, gpsReport, captureGPS, restoreGPS } = useGPS();
   const { state: audioState, isRecording, isPaused: isAudioPaused, toggleAudio, stopRecording, discardAudio, onRecordingLimit, saveAudioForResponse } = useAudioRecorder();
 
   const {
@@ -81,6 +81,9 @@ export function useSurveyApp() {
     activeSectionIndex,
     availableTemplates,
     isUnassigned,
+    catalogFailure,
+    surveyFailure,
+    resumedDraft,
     sections,
     activeSection,
     hasNoQuestions,
@@ -124,11 +127,24 @@ export function useSurveyApp() {
     loadingSurveyId.value = "";
   }
 
+  // What to tell a surveyor whose device could not get a survey: only "network" is about their connection
+  const SURVEY_FAILURES = {
+    // a guest has no supervisor to ask, but may have an account that can open it
+    refused: () =>
+      isGuest.value
+        ? __("This survey is not open to everyone. Sign in to open it.")
+        : __("You do not have access to this survey. Ask your supervisor."),
+    signin: () => __("Your session has ended. Sign in again to get this survey."),
+    server: () => __("The server could not send this survey. Try again in a few minutes."),
+    network: () => __("This survey is not yet downloaded on your device. Please connect to the internet once to download it."),
+  };
+  const warnNoSurvey = () => toast.warning((SURVEY_FAILURES[surveyFailure.value] || SURVEY_FAILURES.network)());
+
   async function handleDownloadSurvey(surveyId) {
     if (!surveyId) return;
     downloadingSurveyId.value = surveyId;
     try {
-      await downloadSurveyForOffline(surveyId);
+      if (!(await downloadSurveyForOffline(surveyId))) warnNoSurvey();
     } catch (e) {
       console.warn("Failed downloading survey offline:", e);
     } finally {
@@ -139,7 +155,8 @@ export function useSurveyApp() {
   async function handleDownloadProjectSurveys(projectId) {
     if (!projectId) return;
     try {
-      await downloadProjectSurveysForOffline(projectId);
+      const { downloaded, total } = await downloadProjectSurveysForOffline(projectId);
+      if (downloaded < total) toast.warning(__("{0} of {1} surveys were not downloaded. Try again when you have a good connection.", [total - downloaded, total]));
     } catch (e) {
       console.warn("Failed downloading project surveys:", e);
     }
@@ -343,7 +360,9 @@ export function useSurveyApp() {
       activeTemplate.value = null;
     } else if (name === "survey") {
       activeProjectId.value = "";
-      if (!(await loadTemplate(params.surveyName, { leftDraftId: place?.draftId }))) return false;
+      const opened = await loadTemplate(params.surveyName, { leftDraftId: place?.draftId });
+      if (opened === null) warnNoSurvey();
+      if (!opened) return false;
       // the interview this entry was left in, saved as a draft, goes back to the entry's section
       const resumed = Boolean(place?.draftId) && place.draftId === currentDraftId.value;
       sectionStep = resumed ? place.step : 0;
@@ -608,7 +627,7 @@ export function useSurveyApp() {
   function scheduleDraftSaveAndSync() {
     // a debounced save landing mid-submit would write the submitted interview back as a draft
     if (!activeTemplate.value || isSubmitted.value || isSubmitting.value) return;
-    saveDraftLocally(progressPercent.value);
+    saveDraftLocally(progressPercent.value, gpsReport.value);
     if (draftSyncTimer) clearTimeout(draftSyncTimer);
     draftSyncTimer = setTimeout(() => {
       syncDraftToServer();
@@ -617,7 +636,7 @@ export function useSurveyApp() {
 
   // Typing saves once the surveyor pauses, not on every key (#34). Leaving, changing section and
   // submitting save straight away, so the pause never loses an answer.
-  watchDebounced(responses, scheduleDraftSaveAndSync, { debounce: 300, deep: true });
+  watchDebounced([responses, gpsReport], scheduleDraftSaveAndSync, { debounce: 300, deep: true });
 
   async function goHome() {
     if (isGuest.value) {
@@ -634,7 +653,7 @@ export function useSurveyApp() {
     const leaving = openDraft();
     let leavingSync = null;
     if (leaving.template) {
-      await saveDraftLocally(progressPercent.value);
+      await saveDraftLocally(progressPercent.value, gpsReport.value);
       // saving gives a draft that had no id its id
       leavingSync = syncDraftToServer({ ...leaving, responseId: currentDraftId.value });
     }
@@ -657,7 +676,7 @@ export function useSurveyApp() {
     if (tmpl === undefined) return; // left meanwhile, or another survey is opening
     loadingSurveyId.value = "";
     if (!tmpl) {
-      toast.warning(__("This survey is not yet downloaded on your device. Please connect to the internet once to download it."));
+      warnNoSurvey();
       return;
     }
     openRoute(surveyRoute(surveyName));
@@ -969,23 +988,35 @@ export function useSurveyApp() {
   // One interview's location never goes out with the next. A draft gets its id on its first save, so
   // only a change from one id to another, or to another survey, is a new interview.
   watch(
-    () => [activeTemplate.value?.name || "", currentDraftId.value || ""],
+    () => [activeTemplate.value?.name || activeTemplate.value?.template_name || "", currentDraftId.value || ""],
     ([name, id], [oldName, oldId]) => {
       if (name === oldName && (!oldId || id === oldId)) return;
-      resetGPS();
+      const resumed = resumedDraft.value;
+      restoreGPS(id && resumed?.response_uid === id ? resumed.gps : null);
       gpsQuestionCode.value = "";
     }
   );
 
   // Queued interviews wait while the session is gone; a guest's queue is not theirs to sign in for (#33)
   const sessionAlert = computed(() => {
-    if (!needsLogin.value || isGuest.value) return null;
+    if (isGuest.value || !(needsLogin.value || catalogFailure.value === "signin")) return null;
     const count = pendingWALCount.value;
-    return {
-      title: __("Session expired"),
-      description: count === 1 ? __("Sign in again to upload 1 interview") : __("Sign in again to upload {0} interviews", [count]),
-    };
+    const uploads = () => (count === 1 ? __("Sign in again to upload 1 interview") : __("Sign in again to upload {0} interviews", [count]));
+    return { title: __("Session expired"), description: count ? uploads() : __("Sign in again to get your surveys") };
   });
+
+  // Why the list of surveys is empty or old, when it is not the connection (PR #109)
+  const CATALOG_ALERTS = {
+    refused: () => ({ theme: "red", title: __("You do not have access to OmniQuery surveys"), description: __("Ask your supervisor. Interviews saved on this device are kept.") }),
+    server: () => ({ theme: "amber", title: __("The server could not send your surveys"), description: __("You can still use the surveys saved on this device.") }),
+  };
+  const catalogAlert = computed(() => (!activeTemplate.value && CATALOG_ALERTS[catalogFailure.value]?.()) || null);
+  const isRefreshingCatalog = ref(false);
+  async function refreshCatalog() {
+    isRefreshingCatalog.value = true;
+    await loadAvailableTemplates();
+    isRefreshingCatalog.value = false;
+  }
 
   async function triggerSync() {
     await forceSyncAll();
@@ -1050,6 +1081,9 @@ export function useSurveyApp() {
     microphoneAlert,
     dismissMicrophoneAlert: discardAudio,
     sessionAlert,
+    catalogAlert,
+    isRefreshingCatalog,
+    refreshCatalog,
     draftRefusalAlert,
     signIn,
     submissionError,
