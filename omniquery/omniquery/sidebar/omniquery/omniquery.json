@@ -121,7 +121,7 @@
    "idx": 8,
    "indent": 0,
    "keep_closed": 0,
-   "label": "Collect Answers",
+   "label": "Field App",
    "link_type": "URL",
    "parentfield": "items",
    "parenttype": "Sidebar",
@@ -325,5 +325,5 @@
  "name": "OmniQuery",
  "standard": 1,
  "title": "OmniQuery",
- "modified": "2026-12-30 12:00:00.000000"
+ "modified": "2026-12-31 20:00:00.000000"
 }

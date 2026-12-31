@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Workspace managers and OmniQuery Managers can create choice lists.
 - The sidebar and the setup forms use plain words and are grouped by task.
+- "Collect Answers" in the sidebar and on the home page is now called "Field App".
 - The survey form asks in the order the work is done: Details, Sections, Questions, Languages, Access. Technical fields come last.
 - A question's form names the answer types in words people know and offers only the ways to show them that fit. One question can follow another without leaving the window.
 - Results and the export show the words of a choice, not its stored code.

@@ -1,7 +1,7 @@
 {
  "app": "omniquery",
  "charts": [],
- "content": "[{\"id\": \"first_steps\", \"type\": \"custom_block\", \"data\": {\"custom_block_name\": \"OmniQuery First Steps\", \"col\": 12}}, {\"id\": \"hdr_metrics\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\">What Needs You</span>\", \"col\": 12}}, {\"id\": \"nc_1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Awaiting Review\", \"card_name\": \"Awaiting Review\", \"col\": 4}}, {\"id\": \"nc_2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Flagged Responses\", \"card_name\": \"Flagged Responses\", \"col\": 4}}, {\"id\": \"nc_3\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Collected Today\", \"card_name\": \"Collected Today\", \"col\": 4}}, {\"id\": \"sc_1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"To Review\", \"col\": 4}}, {\"id\": \"sc_2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Results\", \"col\": 4}}, {\"id\": \"sc_3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Collect Answers\", \"col\": 4}}]",
+ "content": "[{\"id\": \"first_steps\", \"type\": \"custom_block\", \"data\": {\"custom_block_name\": \"OmniQuery First Steps\", \"col\": 12}}, {\"id\": \"hdr_metrics\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\">What Needs You</span>\", \"col\": 12}}, {\"id\": \"nc_1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Awaiting Review\", \"card_name\": \"Awaiting Review\", \"col\": 4}}, {\"id\": \"nc_2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Flagged Responses\", \"card_name\": \"Flagged Responses\", \"col\": 4}}, {\"id\": \"nc_3\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Collected Today\", \"card_name\": \"Collected Today\", \"col\": 4}}, {\"id\": \"sc_1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"To Review\", \"col\": 4}}, {\"id\": \"sc_2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Results\", \"col\": 4}}, {\"id\": \"sc_3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Field App\", \"col\": 4}}]",
  "creation": "2026-09-29 14:00:00",
  "custom_blocks": [
   {
@@ -18,7 +18,7 @@
  "is_hidden": 0,
  "label": "OmniQuery",
  "links": [],
- "modified": "2026-12-29 18:00:00.000000",
+ "modified": "2026-12-31 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery",
@@ -78,7 +78,7 @@
    "idx": 2
   },
   {
-   "label": "Collect Answers",
+   "label": "Field App",
    "type": "URL",
    "url": "/omniquery",
    "color": "Blue",
