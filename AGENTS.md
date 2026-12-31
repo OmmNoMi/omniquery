@@ -81,6 +81,7 @@ after OmniDesk is installed. Without OmniDesk nothing runs and Frappe's lists st
 - An answer stores the choice's value, never its wording. Renaming a choice keeps the value: `services/renamed_choices.py` turns the row's `renamed_choices` (new words to kept answer) into the schema's `options_translations["en"]`. Read a choice's words from there, never from the stored answer.
 - `earlier_versions(survey)` walks `amended_from` and stops at another project. The newest wording wins, and questions or choices only an earlier version had are added.
 - A question's `asked` counts only the interviews of versions that had it. Don't divide by all interviews.
+- The survey lists send `replaces`, the earlier versions no longer in use. The app opens the version in use for a link to one (`versionInUse`), also offline. Only a saved draft opens an old version.
 - Only people who may export read versions together. Everyone else reads one version at a time. Keep it so.
 
 ### Shared dashboards, the client report and Excel

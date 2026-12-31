@@ -6,7 +6,7 @@ import unittest
 
 import frappe
 
-from omniquery.api.survey import list_active_templates
+from omniquery.api.survey import get_bootstrap_data, list_active_templates
 from omniquery.api.translations import get_languages, get_wording, save_wording
 from omniquery.services.survey_codes import one_choice_per_line
 from omniquery.tests.utils import delete_test_docs
@@ -166,6 +166,36 @@ class TestSurveyWriting(unittest.TestCase):
 		second.submit()
 		self.assertEqual(self._offered(first, second), [second.name])
 		self.assertEqual(frappe.db.get_value(first.doctype, first.name, "docstatus"), 1)
+
+	def test_the_app_knows_which_versions_a_survey_replaced(self):
+		first = self._survey([{"label_en": "Test Writing v"}]).insert()
+		first.submit()
+		self.assertEqual(self._replaces(first), [])
+		second = self._next_version(first, replaces_earlier_version=1)
+		self.assertEqual(self._replaces(first), [], "a draft replaces nothing yet")
+		second.submit()
+		third = self._next_version(second, replaces_earlier_version=1)
+		third.submit()
+		self.assertEqual(self._replaces(third), [second.name, first.name])
+
+	def test_a_version_used_beside_the_earlier_one_does_not_take_its_link(self):
+		first = self._survey([{"label_en": "Test Writing v"}]).insert()
+		first.submit()
+		second = self._next_version(first, replaces_earlier_version=0)
+		second.submit()
+		self.assertEqual(self._replaces(second), [])
+
+	def _next_version(self, survey, **values):
+		newer = frappe.copy_doc(survey)
+		newer.update({"docstatus": 0, "amended_from": survey.name, **values})
+		return newer.insert()
+
+	def _replaces(self, survey):
+		"""The versions it stands in for, which both lists the app reads must agree on."""
+		lists = (list_active_templates(), get_bootstrap_data()["templates"])
+		found = [next(row["replaces"] for row in rows if row["name"] == survey.name) for rows in lists]
+		self.assertEqual(found[0], found[1])
+		return found[0]
 
 	def _offered(self, *surveys):
 		"""Which of them the app lists for a new interview."""

@@ -20,6 +20,7 @@ from omniquery.permissions import (
 	template_workspace,
 )
 
+from omniquery.services.results import earlier_versions
 from omniquery.services.schema_compiler import choice_wording, library_context, option_set_context, survey_context
 
 from .limits import READS, hourly_limit
@@ -201,10 +202,18 @@ def recording_rules(w_meta) -> dict:
 	return {"allowed": w_meta.allow_recording, "minutes": w_meta.max_audio_duration_mins}
 
 
+def replaced_versions(tmpl) -> list[str]:
+	"""The earlier versions no longer in use, the newest first. The app opens this survey for a link to one."""
+	earlier = earlier_versions(tmpl.name) if tmpl.amended_from else []
+	in_use = frappe.get_all("OmniQuery Template", {"name": ["in", earlier], "status": "Published"}, pluck="name") if earlier else []
+	return [name for name in earlier if name not in in_use]
+
+
 def enrich_template_meta(tmpl, p_map, w_map):
 	p_meta = p_map.get(tmpl.project) or {}
 	ws_id = p_meta.get("workspace") or ""
 	w_meta = w_map.get(ws_id) or {}
+	tmpl["replaces"] = replaced_versions(tmpl)
 	tmpl["project_name"] = p_meta.get("project_name") or tmpl.project or ""
 	tmpl["grantor_organization"] = p_meta.get("grantor_organization") or ""
 	tmpl["project_description"] = project_description(p_meta)
@@ -233,6 +242,7 @@ def list_active_templates(project=None):
 			"title",
 			"project",
 			"version",
+			"amended_from",
 			"target_category",
 			"is_public",
 			"is_public_citizen_link",
@@ -588,6 +598,7 @@ def get_bootstrap_data():
 			"title",
 			"project",
 			"version",
+			"amended_from",
 			"target_category",
 			"is_public",
 			"is_public_citizen_link",
@@ -621,6 +632,7 @@ def get_bootstrap_data():
 				"workspace_title": enriched.get("workspace_title") or "",
 				**{field: enriched[field] for field in PROJECT_HELP_FIELDS},
 				"version": t.version,
+				"replaces": enriched["replaces"],
 				"target_category": t.target_category,
 				"schema_hash_sha256": t.schema_hash_sha256,
 				"schema": schema_data,

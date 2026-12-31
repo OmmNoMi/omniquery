@@ -117,7 +117,9 @@ export function useSurvey() {
     try {
       const cachedList = await db.templates.toArray();
       if (cachedList && cachedList.length > 0) {
-        availableTemplates.value = cachedList.map((t) => ({
+        // a version since replaced stays on the device for its drafts, but is not offered
+        const replaced = new Set(cachedList.flatMap((t) => t.replaces || []));
+        availableTemplates.value = cachedList.filter((t) => !replaced.has(t.template_name)).map((t) => ({
           name: t.template_name,
           title: t.title,
           project: t.project,
@@ -126,6 +128,7 @@ export function useSurvey() {
           project_description: t.description || "",
           project_status: t.project_status || "",
           version: t.version || 1,
+          replaces: t.replaces || [],
           target_category: t.target_category || "Survey",
           workspace: t.workspace,
           workspace_title: t.workspace_title,
@@ -172,6 +175,7 @@ export function useSurvey() {
             description: t.project_description || "",
             project_status: t.project_status || "",
             version: t.version || 1,
+            replaces: t.replaces || [],
             target_category: t.target_category || "Survey",
             workspace: t.workspace,
             workspace_title: t.workspace_title,
@@ -191,6 +195,7 @@ export function useSurvey() {
             project_description: t.project_description || "",
             project_status: t.project_status || "",
             version: t.version || 1,
+            replaces: t.replaces || [],
             target_category: t.target_category || "Survey",
             workspace: t.workspace,
             workspace_title: t.workspace_title,
@@ -263,6 +268,8 @@ export function useSurvey() {
         // get_schema sends no project status either; the header shows the cached one offline (#16)
         project_status: schema.project_status || (payload && payload.project_status) || (cached && cached.project_status) || "",
         version: schema.version || (payload && payload.version) || 1,
+        // get_schema does not send it, only the lists do
+        replaces: (cached && cached.replaces) || [],
         target_category: schema.target_category || (payload && payload.target_category) || "Survey",
         workspace: schema.workspace || (payload && payload.workspace) || "",
         workspace_title: schema.workspace_title || (payload && payload.workspace_title) || "",
@@ -350,10 +357,17 @@ export function useSurvey() {
     }
   }
 
-  // Resolves once the survey is open: at once from the copy on this device, which the server's then
-  // refreshes, or when the server answers if that copy has no questions or there is none. Null when this device cannot get it, or undefined
-  // when the surveyor left or opened another survey meanwhile: a late answer then changes nothing
-  // on the page.
+  // The version in use, for a link to one it replaced; the survey itself when nothing replaced it
+  function versionInUse(surveyId) {
+    const newer = availableTemplates.value.filter((t) => t.replaces?.includes(surveyId));
+    return newer.sort((a, b) => b.version - a.version)[0]?.name || surveyId;
+  }
+
+  // A new interview starts on the version in use. Resolves once the survey is open: at once from
+  // the copy on this device, which the server's then refreshes, or when the server answers if that
+  // copy has no questions or there is none. Null when this device cannot get it, or undefined when
+  // the surveyor left or opened another survey meanwhile: a late answer then changes nothing on
+  // the page.
   async function loadTemplate(surveyId, options = {}) {
     if (!surveyId) return null;
     const load = ++latestLoad;
@@ -362,7 +376,14 @@ export function useSurvey() {
     const targetDraftId = typeof options === "object" ? options.draftId : null;
 
     // a new survey leaves the saved drafts as they are
-    const [cached, draft] = await Promise.all([getCachedTemplate(surveyId), isStartNew ? null : draftToResume(surveyId, targetDraftId, options?.leftDraftId)]);
+    let draft = isStartNew ? null : await draftToResume(surveyId, targetDraftId, options?.leftDraftId);
+    const inUse = versionInUse(surveyId);
+    // answers begun on an earlier version are finished on it
+    if (!draft && inUse !== surveyId) {
+      surveyId = inUse;
+      if (!isStartNew) draft = await draftToResume(surveyId);
+    }
+    const cached = await getCachedTemplate(surveyId);
     if (abandoned()) return undefined;
 
     if (cached) showSurvey(cached, draft);
@@ -658,6 +679,7 @@ export function useSurvey() {
     loadActiveDrafts,
     loadAvailableTemplates,
     loadTemplate,
+    versionInUse,
     cancelLoad,
     saveDraftLocally,
     discardDraft,
