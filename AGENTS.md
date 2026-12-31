@@ -668,6 +668,10 @@ Nothing reaches `develop` without a passing retest.
 - **Rows are saved in `display_order`.** A row moved on screen goes back unless the move also sets it.
 - **Frappe allows one amendment per record,** so a survey's versions form one line, never branches.
 - **Frappe bug, not fixed upstream (seen in 16.60.2): form tabs never move `aria-selected` or the Tab stop.** `Tab.set_active()` in `form/tab.js` adds the `active` class first, so Bootstrap's own handler sees an active tab and returns early. After any click a screen reader still hears the first tab as the selected one. The fix belongs in OmniDesk or Frappe, for every form. Until then a test asks what the tab shows, not `aria-selected`.
+- **Library questions are added in the draft survey, never from the Questions list.** Only a draft can take them. Both the picker and a question row search through `api/question_library.search_questions`, so the rule for what is offered lives in one place.
+- **Frappe's `MultiSelectDialog` uses `columns` only when `get_query()` returns a `query`.** It cuts every cell short with `.ellipsis`, and has no option for the search label or placeholder: set them on `dialog.fields_dict.search_term` once the dialog is drawn.
+- **`hidden-xs` hides at every width inside a Frappe 16 dialog.** Use `d-none d-sm-flex`.
+- **Switching a test site to an older branch does not bring its older sidebar back.** Migrate skips a sidebar file older than the site's row, so `test_workspace_fixtures` fails until that file is imported with `import_file_by_path(path, force=True)`.
 
 ## Frappe gotchas from the October test pass
 
