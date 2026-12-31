@@ -48,15 +48,15 @@ doctype_js = {
 	"OmniQuery Workspace": "public/js/omniquery_team.js",
 	"OmniQuery Project": ["public/js/omniquery_team.js", "public/js/omniquery_own_workspace.js", "public/js/omniquery_languages.js"],
 	"OmniQuery Template": ["public/js/omniquery_translate.js", "public/js/omniquery_versions.js", "public/js/omniquery_languages.js"],
-	"OmniQuery Question": ["public/js/omniquery_translate.js", "public/js/omniquery_versions.js", "public/js/omniquery_own_workspace.js"],
-	"OmniQuery Option Set": ["public/js/omniquery_translate.js", "public/js/omniquery_own_workspace.js"],
+	"OmniQuery Question": ["public/js/omniquery_translate.js", "public/js/omniquery_versions.js", "public/js/omniquery_library.js", "public/js/omniquery_own_workspace.js"],
+	"OmniQuery Option Set": ["public/js/omniquery_translate.js", "public/js/omniquery_library.js", "public/js/omniquery_own_workspace.js"],
 }
 doctype_list_js = {
 	"OmniQuery Workspace": "public/js/omniquery_lists.js",
 	"OmniQuery Project": "public/js/omniquery_lists.js",
 	"OmniQuery Template": "public/js/omniquery_lists.js",
 	"OmniQuery Response": "public/js/omniquery_lists.js",
-	"OmniQuery Question": "public/js/omniquery_lists.js",
+	"OmniQuery Question": ["public/js/omniquery_translate.js", "public/js/omniquery_lists.js"],
 	"OmniQuery Option Set": "public/js/omniquery_lists.js",
 	"OmniQuery Supervisor Audit": "public/js/omniquery_lists.js",
 	"Dashboard": "public/js/omniquery_dashboard_list.js",

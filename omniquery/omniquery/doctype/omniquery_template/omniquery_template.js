@@ -2,9 +2,8 @@ frappe.ui.form.on("OmniQuery Template", {
 	setup(frm) {
 		// Frappe's "Submit this document to confirm" says nothing about a survey: offer_to_publish does
 		frm.show_submit_message = () => {};
-		// a question that a newer version replaced is offered no more; a row that asks it already may keep it
 		frm.set_query("question", "questions", (_doc, doctype, name) =>
-			frappe.get_doc(doctype, name)?.question ? {} : { filters: { status: ["!=", "Inactive"] } });
+			library_query(frm, { current: frappe.get_doc(doctype, name)?.question }));
 	},
 
 	onload(frm) {
@@ -24,6 +23,9 @@ frappe.ui.form.on("OmniQuery Template", {
 
 	refresh(frm) {
 		offer_sections(frm);
+		if (frm.doc.docstatus === 0 && frm.perm[0]?.write) {
+			frm.add_custom_button(__("Add From Library"), () => choose_from_library(frm));
+		}
 		if (frm.is_new()) return;
 		frm.writing_tab?.set_active();
 		frm.writing_tab = null;
@@ -74,9 +76,7 @@ frappe.ui.form.on("OmniQuery Template Question Reference", {
 	questions_add(frm, doctype, name) {
 		const row = locals[doctype][name];
 		if (row.section_code) return;
-		const last = (frm.doc.questions || []).filter((other) => other.name !== name && other.section_code).pop();
-		const first = (frm.doc.sections || []).find((section) => section.section_title);
-		row.section_code = last?.section_code || first?.section_code || first?.section_title;
+		row.section_code = last_section(frm);
 	},
 	form_render: (frm, doctype, name) =>
 		shape_question_form(frm, locals[doctype][name], frm.fields_dict.questions.grid.grid_rows_by_docname[name]?.grid_form),
@@ -133,6 +133,89 @@ function offer_sections(frm) {
 	frm.fields_dict.questions.grid.update_docfield_property("section_code", "options", sections);
 	// the questions stand under their sections
 	frm.refresh_field("questions");
+}
+
+// Only published questions that this survey may ask
+const library_query = (frm, filters) => ({
+	query: "omniquery.api.question_library.search_questions",
+	filters: { project: frm.doc.project || "", survey: frm.is_new() ? "" : frm.doc.name, ...filters },
+});
+
+// Frappe's picker for many records at once, with the questions in words instead of codes
+async function choose_from_library(frm) {
+	await new Promise((ready) => frappe.model.with_doctype("OmniQuery Question", ready));
+	const asked = (frm.doc.questions || []).map((row) => row.question).filter(Boolean);
+	const sections = frm.fields_dict.questions.grid.get_docfield("section_code").options || [];
+
+	class LibraryPicker extends frappe.ui.form.MultiSelectDialog {
+		async get_results() {
+			await super.get_results();
+			this.$results.find(".library-empty").remove();
+			if (this.results.length) return;
+			const searched = this.dialog.get_value("search_term");
+			const message = searched
+				? __("No question matches “{0}”.", [searched])
+				: __("There is no other published question this survey can use. Write one in the survey, or publish one under Questions.");
+			$('<p class="library-empty text-muted p-3" role="status">').text(message).appendTo(this.$results);
+		}
+		make_list_row(result = {}) {
+			const row = super.make_list_row(result);
+			row.find(":checkbox").attr("aria-label", result.question || __("All questions"));
+			// a question is picked by its words, so they are never cut short
+			const [, question, , choices] = row.find(".list-item__content").toArray();
+			$(question).addClass("list-item__content--flex-2");
+			$(choices).addClass("d-none d-sm-flex");
+			row.find(".ellipsis").removeClass("ellipsis");
+			return row;
+		}
+	}
+
+	const picker = new LibraryPicker({
+		doctype: "OmniQuery Question",
+		size: "large",
+		setters: {},
+		columns: ["question", "kind_of_answer", "choices"],
+		get_query: () => library_query(frm, asked.length ? { already_asked: ["in", asked] } : {}),
+		data_fields: sections.length
+			? [{ fieldtype: "Select", fieldname: "section_code", label: __("Add to Section"), options: sections, default: last_section(frm) }]
+			: [],
+		primary_action_label: __("Add to Survey"),
+		async action(names, { section_code }) {
+			if (!names.length) {
+				frappe.show_alert({ message: __("Tick the questions to add."), indicator: "orange" });
+				return;
+			}
+			picker.dialog.hide();
+			await add_library_questions(frm, names, section_code);
+		},
+	});
+	picker.dialog.set_title(__("Add Questions From the Library"));
+	picker.dialog.set_df_property("search_term", "label", __("Search"));
+	picker.dialog.fields_dict.search_term.$input.attr("placeholder", __("Question, choice or kind"));
+	picker.dialog.get_secondary_btn().addClass("hide");
+}
+
+async function add_library_questions(frm, names, section_code) {
+	const { doctype } = frm.fields_dict.questions.grid;
+	for (const question of names) {
+		const rows = frm.doc.questions || [];
+		const after = section_code && rows.filter((row) => row.section_code === section_code).pop();
+		const row = frappe.model.add_child(frm.doc, doctype, "questions", after ? after.idx + 1 : undefined);
+		row.section_code = section_code;
+		await frm.script_manager.trigger("questions_add", doctype, row.name);
+		await frappe.model.set_value(doctype, row.name, "question", question);
+	}
+	keep_dragged_order(frm, "questions");
+	frm.refresh_field("questions");
+	frm.scroll_to_field("questions");
+	const message = names.length === 1 ? __("1 question added. Save the survey to keep it.") : __("{0} questions added. Save the survey to keep them.", [names.length]);
+	frappe.show_alert({ message, indicator: "green" });
+}
+
+function last_section(frm) {
+	const last = (frm.doc.questions || []).filter((row) => row.section_code).pop();
+	const first = (frm.doc.sections || []).find((section) => section.section_title);
+	return last?.section_code || first?.section_code || first?.section_title;
 }
 
 const CHOICE_TYPES = ["Single Choice (Radio)", "Single Choice (Dropdown)", "Multiple Choice (Checkbox)"];

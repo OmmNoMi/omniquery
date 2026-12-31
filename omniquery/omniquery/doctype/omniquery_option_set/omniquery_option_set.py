@@ -36,11 +36,11 @@ class OmniQueryOptionSet(Document):
 
 	def _validate_scope_constraints(self):
 		if self.scope == "Workspace" and not self.workspace:
-			frappe.throw(frappe._("Workspace is required when Scope is Workspace"))
+			frappe.throw(frappe._("Choose the workspace that can use this choice list."))
 		if self.scope == "Project" and not self.project:
-			frappe.throw(frappe._("Project is required when Scope is Project"))
+			frappe.throw(frappe._("Choose the project that can use this choice list."))
 		if self.scope == "Survey" and not self.survey_template:
-			frappe.throw(frappe._("Survey Template is required when Scope is Survey"))
+			frappe.throw(frappe._("Choose the survey that can use this choice list."))
 
 	def _validate_parent_options(self):
 		# a set grouped by parent option (Block under District, #24) is read as a dict of parent ->

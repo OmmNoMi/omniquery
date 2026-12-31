@@ -124,15 +124,15 @@ class OmniQueryQuestion(Document):
 
 	def _validate_immutability(self):
 		if self.docstatus == 1 and not self.flags.in_submit:
-			frappe.throw(frappe._("Cannot modify active submitted question. Create a new version via Amend."))
+			frappe.throw(frappe._("A published question does not change. Use Edit as New Version."))
 
 	def _validate_scope_relations(self):
 		if self.scope == "Workspace" and not self.workspace:
-			frappe.throw(frappe._("Workspace is required when Scope is Workspace"))
+			frappe.throw(frappe._("Choose the workspace that can use this question."))
 		if self.scope == "Project" and not self.project:
-			frappe.throw(frappe._("Project is required when Scope is Project"))
+			frappe.throw(frappe._("Choose the project that can use this question."))
 		if self.scope == "Survey" and not self.survey_template:
-			frappe.throw(frappe._("Survey Template is required when Scope is Survey"))
+			frappe.throw(frappe._("Choose the survey that can use this question."))
 
 
 
@@ -237,6 +237,18 @@ def branch_or_amend_question(
 
 	# Already in draft at authorized scope -> return existing
 	return source_doc
+
+
+@frappe.whitelist()
+def set_in_use(question_name: str, in_use: bool):
+	"""Offers a published question for new surveys, or no longer. Surveys that ask it keep it."""
+	question = frappe.get_doc("OmniQuery Question", question_name)
+	question.check_permission("submit")
+	if question.docstatus != 1:
+		frappe.throw(frappe._("Only a published question can be taken out of use or used again."))
+	if in_use and frappe.db.exists(question.doctype, {"amended_from": question.name, "status": "Active"}):
+		frappe.throw(frappe._("A newer version of this question is in use."))
+	question.db_set("status", "Active" if in_use else "Inactive")
 
 
 @frappe.whitelist()
