@@ -266,8 +266,8 @@ const preferenceRows = computed(() => [
     options: languageOptions(appLanguages),
   },
   // the open survey's questions and choices, in the languages it is offered in. Not tied to the
-  // app's, so a surveyor who reads Hindi buttons can ask in English
-  ...(supportedLanguages.value.length
+  // app's, so a surveyor who reads Hindi buttons can ask in English. Nothing to choose with one language
+  ...(supportedLanguages.value.length > 1
     ? [
         {
           id: "oq_settings_survey_language",

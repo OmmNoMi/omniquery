@@ -395,7 +395,7 @@ export function useSurveyApp() {
       return;
     }
     // the languages this survey is offered in, its template's or its project's (a template compiled
-    // before they existed carries none, and keeps English and Hindi)
+    // before they existed carries none, and is in English)
     setSupportedLanguages(tmpl.supported_languages, tmpl.default_language);
     // loadTemplate shows the cached copy and then the server's: that refresh of the open survey keeps
     // the surveyor's place and settings, and is not announced a second time

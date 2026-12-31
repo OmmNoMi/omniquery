@@ -62,7 +62,8 @@
    "in_list_view": 1,
    "label": "Kind of Answer",
    "options": "Choice (Single)\nChoice (Multi)\nNumerical\nTemporal\nDuration\nGeographic\nText Input\nSubTable\nMedia",
-   "reqd": 1
+   "reqd": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "temporal_granularity",
@@ -113,7 +114,8 @@
    "label": "Workspace",
    "options": "OmniQuery Workspace",
    "depends_on": "eval:doc.scope=='Workspace'",
-   "mandatory_depends_on": "eval:doc.scope=='Workspace'"
+   "mandatory_depends_on": "eval:doc.scope=='Workspace'",
+   "in_standard_filter": 1
   },
   {
    "fieldname": "project",
@@ -332,7 +334,7 @@
  "index_web_pages_for_search": 0,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-31 20:30:00.000000",
+ "modified": "2026-12-31 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Question",

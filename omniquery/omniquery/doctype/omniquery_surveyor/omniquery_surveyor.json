@@ -49,7 +49,8 @@
    "fieldname": "assigned_cluster",
    "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Assigned Cluster / Blocks"
+   "label": "Assigned Cluster / Blocks",
+   "in_standard_filter": 1
   },
   {
    "fieldname": "device_uuid",
@@ -65,7 +66,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-29 18:00:00.000000",
+ "modified": "2026-12-31 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Surveyor",

@@ -22,42 +22,31 @@ def calculate_schema_hash(schema_json):
 	return hashlib.sha256(schema_json.encode("utf-8")).hexdigest()
 
 
+ENGLISH = {"code": "en", "label": "English", "is_default": False}
+
+
 def get_effective_template_languages(template_document):
 	"""
-	Returns the scoped languages for this template.
-	Cascades: Template supported_languages -> Project supported_languages -> Default ['en', 'hi'].
+	The languages a survey can be asked in, and the one it opens in: its own, else its project's.
+	Surveys are written in English, so English is always one of them and the only one until more are chosen.
 	"""
-	langs = []
-	if getattr(template_document, "supported_languages", None):
-		for row in template_document.supported_languages:
-			if row.language and row.language not in [l["code"] for l in langs]:
-				langs.append({
-					"code": row.language,
-					"label": row.language_name or row.language,
-					"is_default": bool(row.is_default),
-				})
-	elif getattr(template_document, "project", None):
-		proj_langs = frappe.get_all(
+	rows = getattr(template_document, "supported_languages", None)
+	if not rows and getattr(template_document, "project", None):
+		rows = frappe.get_all(
 			"OmniQuery Supported Language",
 			filters={"parent": template_document.project, "parenttype": "OmniQuery Project"},
 			fields=["language", "language_name", "is_default"],
 			order_by="idx asc",
 		)
-		for row in proj_langs:
-			if row.language and row.language not in [l["code"] for l in langs]:
-				langs.append({
-					"code": row.language,
-					"label": row.language_name or row.language,
-					"is_default": bool(row.is_default),
-				})
-
-	if not langs:
-		langs = [
-			{"code": "en", "label": "English", "is_default": False},
-			{"code": "hi", "label": "हिन्दी", "is_default": True},
-		]
-
-	default_code = next((l["code"] for l in langs if l.get("is_default")), langs[0]["code"])
+	chosen = {}
+	for row in rows or []:
+		if row.language:
+			chosen.setdefault(
+				row.language,
+				{"code": row.language, "label": row.language_name or row.language, "is_default": bool(row.is_default)},
+			)
+	langs = list(chosen.values()) if "en" in chosen else [dict(ENGLISH), *chosen.values()]
+	default_code = next((l["code"] for l in langs if l["is_default"]), langs[0]["code"])
 	return langs, default_code
 
 

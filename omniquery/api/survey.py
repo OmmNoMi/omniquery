@@ -510,7 +510,7 @@ def save_template_field_translations(template_name, language_code, translations)
 def get_available_languages(template_name=None):
 	"""
 	Returns languages scoped to the specified template and its parent project.
-	If template_name is given, cascades: Template languages -> Project languages -> Default ['en', 'hi'].
+	If template_name is given, cascades: Template languages -> Project languages -> English.
 	If template_name is not provided, returns all enabled languages in Frappe master table.
 	"""
 	if template_name:
@@ -545,10 +545,7 @@ def get_available_languages(template_name=None):
 			"label": l.language_name or l.name,
 		})
 	if not result:
-		return [
-			{"name": "en", "code": "en", "language_name": "English", "label": "English"},
-			{"name": "hi", "code": "hi", "language_name": "हिन्दी (Hindi)", "label": "हिन्दी (Hindi)"},
-		]
+		return [{"name": "en", "code": "en", "language_name": "English", "label": "English"}]
 	return result
 
 

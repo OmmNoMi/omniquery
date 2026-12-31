@@ -104,11 +104,22 @@ function next_part({ parts = [], part, had_gaps }) {
 	return gap ?? (had_gaps || part + 1 >= parts.length ? undefined : part + 1);
 }
 
+// English alone is a finished survey; whoever wants another language is taken to where it is added
+function offer_languages(frm) {
+	if (frm.doc.docstatus !== 0) {
+		frappe.msgprint(__("This survey is in English only. Add another language in a new version, or in its project."));
+		return;
+	}
+	frappe.confirm(__("This survey is in English only. Do you want to ask it in another language too?"), () => {
+		frm.scroll_to_field("supported_languages");
+	});
+}
+
 function open_translation_dialog(frm, available, wording, start = {}) {
 	// surveys are written in English, so there is nothing to translate into it
 	const languages = available.filter((l) => l.code !== "en");
 	if (!languages.length) {
-		frappe.msgprint(__("Add a language to this survey or its project first."));
+		offer_languages(frm);
 		return;
 	}
 	const dialog = new frappe.ui.Dialog({

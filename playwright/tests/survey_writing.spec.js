@@ -110,6 +110,30 @@ test("each question is translated from its own button, on to the next that needs
   expect(wording[1]).toMatchObject({ translated_label: "घर लाया पानी", translated_unit: "लीटर" });
 });
 
+test("a library question is found and added with the keyboard, with its kind of answer", async ({ page }) => {
+  await openQuestions(page);
+  // saved nowhere: the page is left with the change unsaved
+  const before = await questions(page);
+  await page.locator("[data-fieldname=questions]").getByRole("button", { name: "Add From Library" }).press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Add Questions From the Library" });
+  await expect(dialog.getByRole("combobox", { name: "Belongs To" })).toBeVisible();
+  await dialog.getByRole("combobox", { name: "Belongs To" }).selectOption({ label: "Platform" });
+  await dialog.getByRole("combobox", { name: "Kind of Answer" }).selectOption("Choice (Single)");
+  const found = dialog.getByRole("checkbox", { name: /Pick one: .*Platform/ });
+  await expect(found.first()).toBeVisible();
+  const asked = (await found.first().getAttribute("aria-label")) || "";
+
+  await dialog.getByRole("textbox", { name: "Search" }).press("Enter");
+  await expect(found.first()).toBeFocused();
+  await page.keyboard.press("Space");
+  await dialog.getByRole("button", { name: "Add 1 Question" }).press("Enter");
+  await expect(dialog).toBeHidden();
+  await page.waitForFunction((count) => cur_frm.doc.questions.length === count + 1, before.length);
+  const added = await page.evaluate(() => cur_frm.doc.questions.find((q) => q.question));
+  expect(added.field_type).toBe("Single Choice (Radio)");
+  expect(asked).toContain(added.label_en);
+});
+
 test("a published survey is changed in a new version that keeps its translations", async ({ page }) => {
   await openQuestions(page);
   await page.getByRole("button", { name: "Publish" }).click();
@@ -117,7 +141,7 @@ test("a published survey is changed in a new version that keeps its translations
   const check = page.getByRole("dialog", { name: "Publish This Survey?" });
   await expect(check).toContainText("texts are still in English");
   await expect(check).toContainText("no surveyors yet");
-  await check.getByRole("button", { name: "Publish Anyway" }).click();
+  await check.getByRole("button", { name: "Publish", exact: true }).click();
   await page.waitForFunction(() => cur_frm.doc.docstatus === 1);
   await page.getByRole("button", { name: "Edit as New Version" }).click();
   await page.waitForFunction(() => cur_frm.is_new() && cur_frm.doc.amended_from);

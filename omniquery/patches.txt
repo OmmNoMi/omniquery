@@ -17,3 +17,5 @@ omniquery.patches.v1_0.fill_workspace_titles
 omniquery.patches.v1_0.settings_that_work
 omniquery.patches.v1_0.plain_question_rules
 omniquery.patches.v1_0.translations_stay_with_their_survey
+omniquery.patches.v1_0.hindi_only_where_it_is_written
+omniquery.patches.v1_0.limit_ticked_where_people_are_listed
