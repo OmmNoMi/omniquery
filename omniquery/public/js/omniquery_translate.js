@@ -25,29 +25,13 @@ omniquery.translate_record = (frm) => {
 	});
 };
 
-for (const doctype of ["OmniQuery Question", "OmniQuery Option Set"]) {
-	frappe.ui.form.on(doctype, {
-		refresh(frm) {
-			if (frm.is_new()) return;
-			// the form only knows the role's rights; the server also knows whose record this is
-			if (!frm.get_docinfo()?.permissions?.write) {
-				frm.disable_form();
-				frm.set_intro(__("This is shared with every workspace. You can use it in your surveys, but not change it."), "blue");
-				return;
-			}
-			frm.add_custom_button(__("Translate"), () => omniquery.translate_record(frm));
-		},
-		// saving sorts the rows by display_order, which would undo a drag
-		options_move: keep_dragged_choices,
-	});
-}
-
-frappe.ui.form.on("OmniQuery Option Item", { options_move: keep_dragged_choices });
-
-function keep_dragged_choices(frm) {
-	(frm.doc.options || []).forEach((row) => (row.display_order = row.idx));
-	frm.dirty();
-}
+// The Translate button of a question's card. The list stays where it was and shows what is still missing.
+omniquery.translate_card = (list, doc) => omniquery.translate_record({
+	doctype: list.doctype,
+	doc,
+	meta: frappe.get_meta(list.doctype),
+	reload_doc: () => list.refresh(),
+});
 
 // How each kind of record reads and keeps its translations. What is translated comes as parts, shown and
 // saved one at a time: a survey's section titles, then each question with its choices.

@@ -8,6 +8,7 @@
  "field_order": [
   "label_en",
   "field_category",
+  "temporal_granularity",
   "options_set",
   "options_json",
   "renamed_choices",
@@ -17,36 +18,33 @@
   "project",
   "survey_template",
   "status",
-  "question_tab",
+  "shown_section",
   "control_variant",
   "allow_user_toggle",
+  "column_break_rating",
   "rating_icon",
   "rating_max",
   "rating_step",
-  "column_break_rating",
-  "audio_prompt",
+  "advanced_section",
+  "question_code",
+  "question_version",
+  "amended_from",
+  "version_notes",
+  "column_break_advanced",
   "group_title",
   "group_code",
-  "section_break_granularity",
-  "temporal_granularity",
+  "depends_on_field",
+  "validation_rules_json",
+  "behaviour_script",
   "anchor_date_rule",
-  "column_break_geo",
-  "geographic_granularity",
   "enable_reverse_geocoding",
   "auto_fetch_administrative_fields",
   "allow_manual_override",
   "require_gps_accuracy_meters",
   "geo_hierarchy_target_fields",
-  "behaviour_tab",
-  "depends_on_field",
-  "behaviour_script",
   "conditional_logic_json",
-  "validation_rules_json",
-  "options_tab",
-  "question_code",
-  "question_version",
-  "amended_from",
-  "version_notes"
+  "audio_prompt",
+  "geographic_granularity"
  ],
  "fields": [
   {
@@ -54,7 +52,8 @@
    "fieldtype": "Small Text",
    "in_list_view": 1,
    "label": "Question",
-   "reqd": 1
+   "reqd": 1,
+   "description": "Write it the way the interviewer reads it out."
   },
   {
    "default": "Text Input",
@@ -64,6 +63,13 @@
    "label": "Kind of Answer",
    "options": "Choice (Single)\nChoice (Multi)\nNumerical\nTemporal\nDuration\nGeographic\nText Input\nSubTable\nMedia",
    "reqd": 1
+  },
+  {
+   "fieldname": "temporal_granularity",
+   "fieldtype": "Select",
+   "label": "What Is Asked For",
+   "options": "Date\nTime\nDateTime\nMonth-Year\nYear Only\nDay Only",
+   "depends_on": "eval:doc.field_category=='Temporal'"
   },
   {
    "fieldname": "options_set",
@@ -99,8 +105,7 @@
    "in_standard_filter": 1,
    "label": "Who Can Use It",
    "options": "Platform\nWorkspace\nProject\nSurvey",
-   "reqd": 1,
-   "description": "Platform: every workspace."
+   "reqd": 1
   },
   {
    "fieldname": "workspace",
@@ -134,11 +139,12 @@
    "in_standard_filter": 1,
    "label": "Status",
    "options": "Active\nInactive\nDraft",
-   "reqd": 1
+   "reqd": 1,
+   "read_only": 1
   },
   {
-   "fieldname": "question_tab",
-   "fieldtype": "Tab Break",
+   "fieldname": "shown_section",
+   "fieldtype": "Section Break",
    "label": "How It Is Shown"
   },
   {
@@ -146,7 +152,7 @@
    "fieldname": "control_variant",
    "fieldtype": "Select",
    "in_list_view": 1,
-   "label": "How It Is Shown",
+   "label": "Shown As",
    "options": "Auto\nRadio\nButtons\nSwitch\nChips\nRating\nCombobox\nSlider\nGrid\nMatrix\nText\nNumber\nCurrency\nDate\nGPS Capture\nPinpoint Map\nPolygon\nCascaded Admin Hierarchy"
   },
   {
@@ -154,6 +160,10 @@
    "fieldname": "allow_user_toggle",
    "fieldtype": "Check",
    "label": "Interviewer Can Change How It Is Shown"
+  },
+  {
+   "fieldname": "column_break_rating",
+   "fieldtype": "Column Break"
   },
   {
    "default": "Star",
@@ -178,123 +188,9 @@
    "depends_on": "eval:doc.control_variant=='Rating'"
   },
   {
-   "fieldname": "column_break_rating",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "audio_prompt",
-   "fieldtype": "Attach",
-   "label": "Audio of the Question"
-  },
-  {
-   "fieldname": "group_title",
-   "fieldtype": "Data",
-   "label": "Group Title"
-  },
-  {
-   "fieldname": "group_code",
-   "fieldtype": "Data",
-   "label": "Group Code"
-  },
-  {
-   "fieldname": "section_break_granularity",
-   "fieldtype": "Section Break",
-   "label": "Dates and Places",
    "collapsible": 1,
-   "depends_on": "eval:['Temporal','Geographic'].includes(doc.field_category)"
-  },
-  {
-   "fieldname": "temporal_granularity",
-   "fieldtype": "Select",
-   "label": "Temporal Granularity",
-   "options": "Date\nTime\nDateTime\nMonth-Year\nYear Only\nDay Only",
-   "depends_on": "eval:doc.field_category=='Temporal'"
-  },
-  {
-   "default": "First Day",
-   "fieldname": "anchor_date_rule",
-   "fieldtype": "Select",
-   "label": "Anchor Date Rule (Time-Series Plotting)",
-   "options": "First Day\nLast Day",
-   "depends_on": "eval:doc.field_category=='Temporal'"
-  },
-  {
-   "fieldname": "column_break_geo",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "geographic_granularity",
-   "fieldtype": "Select",
-   "label": "Geographic Granularity",
-   "options": "GPS Coordinates (Lat/Long)\nPinpoint Map\nPolygon Boundary\nCountry\nState / Province\nDistrict\nBlock / Tehsil\nCity / Village / Gram Panchayat\nPostal Code / PIN",
-   "depends_on": "eval:doc.field_category=='Geographic'"
-  },
-  {
-   "default": "0",
-   "fieldname": "enable_reverse_geocoding",
-   "fieldtype": "Check",
-   "label": "Enable Reverse Geocoding from Lat/Long",
-   "depends_on": "eval:doc.field_category=='Geographic'"
-  },
-  {
-   "default": "0",
-   "fieldname": "auto_fetch_administrative_fields",
-   "fieldtype": "Check",
-   "label": "Auto-Fetch Administrative Fields on GPS Capture",
-   "depends_on": "eval:doc.field_category=='Geographic' && doc.enable_reverse_geocoding"
-  },
-  {
-   "default": "1",
-   "fieldname": "allow_manual_override",
-   "fieldtype": "Check",
-   "label": "Allow Manual Override of Administrative Hierarchy",
-   "depends_on": "eval:doc.field_category=='Geographic'"
-  },
-  {
-   "default": "15.0",
-   "fieldname": "require_gps_accuracy_meters",
-   "fieldtype": "Float",
-   "label": "Required GPS Accuracy (Meters)",
-   "depends_on": "eval:doc.field_category=='Geographic'"
-  },
-  {
-   "fieldname": "geo_hierarchy_target_fields",
-   "fieldtype": "Code",
-   "label": "Hierarchy Target Fields Mapping (JSON)",
-   "options": "JSON",
-   "depends_on": "eval:doc.field_category=='Geographic' && doc.enable_reverse_geocoding"
-  },
-  {
-   "fieldname": "behaviour_tab",
-   "fieldtype": "Tab Break",
-   "label": "Rules"
-  },
-  {
-   "fieldname": "depends_on_field",
-   "fieldtype": "Data",
-   "label": "Choices Depend On (Question Code)"
-  },
-  {
-   "fieldname": "behaviour_script",
-   "fieldtype": "Code",
-   "label": "Behaviour Script (JavaScript)",
-   "options": "JS"
-  },
-  {
-   "fieldname": "conditional_logic_json",
-   "fieldtype": "Code",
-   "label": "Conditional Logic (JSON)",
-   "options": "JSON"
-  },
-  {
-   "fieldname": "validation_rules_json",
-   "fieldtype": "Code",
-   "label": "Validation Rules (JSON)",
-   "options": "JSON"
-  },
-  {
-   "fieldname": "options_tab",
-   "fieldtype": "Tab Break",
+   "fieldname": "advanced_section",
+   "fieldtype": "Section Break",
    "label": "Advanced"
   },
   {
@@ -326,13 +222,117 @@
   {
    "fieldname": "version_notes",
    "fieldtype": "Small Text",
-   "label": "Notes"
+   "label": "What Changed",
+   "description": "For your team. Interviewers do not see it."
+  },
+  {
+   "fieldname": "column_break_advanced",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "group_title",
+   "fieldtype": "Data",
+   "label": "Group Title"
+  },
+  {
+   "fieldname": "group_code",
+   "fieldtype": "Data",
+   "label": "Group Code"
+  },
+  {
+   "fieldname": "depends_on_field",
+   "fieldtype": "Data",
+   "label": "Choices Depend On",
+   "description": "The code of the question whose answer decides the choices."
+  },
+  {
+   "fieldname": "validation_rules_json",
+   "fieldtype": "Code",
+   "label": "Limits (JSON)",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "behaviour_script",
+   "fieldtype": "Code",
+   "label": "Behaviour Script (JavaScript)",
+   "options": "JS",
+   "hidden": 1
+  },
+  {
+   "default": "First Day",
+   "fieldname": "anchor_date_rule",
+   "fieldtype": "Select",
+   "label": "Anchor Date Rule (Time-Series Plotting)",
+   "options": "First Day\nLast Day",
+   "depends_on": "eval:doc.field_category=='Temporal'",
+   "hidden": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_reverse_geocoding",
+   "fieldtype": "Check",
+   "label": "Enable Reverse Geocoding from Lat/Long",
+   "depends_on": "eval:doc.field_category=='Geographic'",
+   "hidden": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "auto_fetch_administrative_fields",
+   "fieldtype": "Check",
+   "label": "Auto-Fetch Administrative Fields on GPS Capture",
+   "depends_on": "eval:doc.field_category=='Geographic' && doc.enable_reverse_geocoding",
+   "hidden": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "allow_manual_override",
+   "fieldtype": "Check",
+   "label": "Allow Manual Override of Administrative Hierarchy",
+   "depends_on": "eval:doc.field_category=='Geographic'",
+   "hidden": 1
+  },
+  {
+   "default": "15.0",
+   "fieldname": "require_gps_accuracy_meters",
+   "fieldtype": "Float",
+   "label": "Required GPS Accuracy (Meters)",
+   "depends_on": "eval:doc.field_category=='Geographic'",
+   "hidden": 1
+  },
+  {
+   "fieldname": "geo_hierarchy_target_fields",
+   "fieldtype": "Code",
+   "label": "Hierarchy Target Fields Mapping (JSON)",
+   "options": "JSON",
+   "depends_on": "eval:doc.field_category=='Geographic' && doc.enable_reverse_geocoding",
+   "hidden": 1
+  },
+  {
+   "fieldname": "conditional_logic_json",
+   "fieldtype": "Code",
+   "label": "Conditional Logic (JSON)",
+   "options": "JSON",
+   "hidden": 1
+  },
+  {
+   "fieldname": "audio_prompt",
+   "fieldtype": "Attach",
+   "label": "Audio of the Question",
+   "hidden": 1
+  },
+  {
+   "fieldname": "geographic_granularity",
+   "fieldtype": "Select",
+   "label": "Geographic Granularity",
+   "options": "GPS Coordinates (Lat/Long)\nPinpoint Map\nPolygon Boundary\nCountry\nState / Province\nDistrict\nBlock / Tehsil\nCity / Village / Gram Panchayat\nPostal Code / PIN",
+   "depends_on": "eval:doc.field_category=='Geographic'",
+   "hidden": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-30 20:00:00.000000",
+ "modified": "2026-12-31 20:30:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Question",
@@ -426,5 +426,6 @@
    "custom": 0,
    "title": "Inactive"
   }
- ]
+ ],
+ "description": "Questions you want to ask in more than one survey, with their choices and translations. A question for one survey only is quicker to write in that survey."
 }

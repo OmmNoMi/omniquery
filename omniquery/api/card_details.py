@@ -9,9 +9,9 @@ from frappe.utils import add_days, date_diff, formatdate, getdate, now_datetime,
 
 from omniquery.api.survey import user_can_fill_in
 from omniquery.permissions import (
-	DESK_APP_ROLES, READ_PROJECT_ROLES, get_managed_projects, get_member_projects, get_reachable_projects, is_site_wide_reviewer, is_super_user,
+	DESK_APP_ROLES, READ_PROJECT_ROLES, get_managed_projects, get_managed_workspaces, get_member_projects, get_reachable_projects, is_site_wide_reviewer, is_super_user,
 )
-from omniquery.services.schema_compiler import choice_wording
+from omniquery.services.schema_compiler import choice_wording, library_context
 
 RESPONSE, TEMPLATE, PROJECT, WORKSPACE, SURVEYOR, QUESTION, OPTION_SET, AUDIT = (
 	f"OmniQuery {kind}"
@@ -510,17 +510,210 @@ def _workspace_details(names):
 	}
 
 
+# What a person gives as an answer, in place of the names the kinds are stored under
+KINDS = {
+	"Choice (Single)": "Pick one", "Choice (Multi)": "Pick several", "Numerical": "Number", "Temporal": "Date",
+	"Geographic": "Place (GPS)", "Text Input": "Words", "Duration": "Length of time", "SubTable": "Table",
+	"Media": "Photo or recording",
+}
+CHOICE_KINDS = ("Choice (Single)", "Choice (Multi)")
+# a number shown in a way of its own is better known by it
+SHOWN_AS = {"Rating": "Rating", "Currency": "Amount of money", "Slider": "Number on a slider"}
+
+
 def _question_details(names):
-	questions = frappe.get_all(QUESTION, filters={"name": ["in", names]}, fields=["name", "options_json", "options_set"])
+	"""What someone looks for in the library: is it the question I need, where is it asked, and is it ready."""
+	fields = [
+		"name", "docstatus", "status", "scope", "workspace", "field_category", "control_variant", "temporal_granularity",
+		"question_version", "label_en", "options_json", "options_set", "validation_rules_json",
+	]
+	questions = frappe.get_all(QUESTION, filters={"name": ["in", names]}, fields=fields)
 	readable = _readable(OPTION_SET, {q.options_set for q in questions if q.options_set})
-	return {
-		q.name: _choices(choice_wording(q.options_json, q.options_set if q.options_set in readable else None))
-		for q in questions
-	}
+	surveys, languages = _asked_in(names), _question_languages(questions)
+	open_to, writes = _library_open_to(QUESTION, names), _writes_library(QUESTION)
+	publishes = frappe.has_permission(QUESTION, "submit")
+	newer = {row.amended_from: row for row in frappe.get_list(
+		QUESTION, filters={"amended_from": ["in", names], "docstatus": ["<", 2]},
+		fields=["amended_from", "question_version as version", "docstatus"], limit=0,
+	)}
+	details = {}
+	for q in questions:
+		used, (ready, missing) = surveys.get(q.name, []), languages[q.name]
+		missing = [language for language in _needed(used) if language in missing] if used else []
+		choices = choice_wording(q.options_json, q.options_set if q.options_set in readable else None)
+		names_of = _language_names([*ready, *missing])
+		step = _question_step(
+			draft=q.status == "Draft", published=q.status == "Active",
+			choices=bool(choices or q.options_set) or q.field_category not in CHOICE_KINDS,
+			missing=bool(missing), writes=writes(q), publishes=publishes,
+		)
+		details[q.name] = {
+			**_choices(choices),
+			"kind": _kind(q),
+			"used": _("In {0}").format(_surveys(len(used))) if used else _("Not in your surveys yet"),
+			"used_in": _first_few([survey.title for survey in used], SHOWN_PLACES),
+			"surveys": [survey.name for survey in used],  # the "Surveys" button opens these
+			"languages": _first_few([names_of[code] for code in ready], SHOWN_PLACES),
+			"untranslated": _("{0} missing").format(_first_few([names_of[code] for code in missing], SHOWN_PLACES)) if missing else "",
+			"open_to": open_to[q.name],
+			"version_text": _("Version {0}").format(q.question_version or 1),
+			"newer": _newer(newer.get(q.name)),
+			"next_step": step,
+			# the icon buttons: none leads nowhere, and none repeats the next step
+			"can_translate": "Yes" if writes(q) and q.status != "Inactive" and step != "Translate" else "",
+			"can_browse": "Yes" if used else "",
+		}
+	return details
+
+
+def _question_step(*, draft, published, choices, missing, writes, publishes) -> str:
+	"""The one thing to do now, as the label of its button in card_layouts.py; empty when it is ready. A survey takes it in the
+	survey's own form, while it is a draft."""
+	if draft and writes:
+		if not choices:
+			return "Write the choices"
+		return "Check and publish" if publishes else ""
+	return "Translate" if published and missing and writes else ""
+
+
+def _kind(question) -> str:
+	if question.field_category == "Numerical" and question.control_variant in SHOWN_AS:
+		return _(SHOWN_AS[question.control_variant])
+	if question.field_category == "Temporal" and question.temporal_granularity == "Time":
+		return _("Time")
+	return _(KINDS.get(question.field_category, question.field_category))
+
+
+def _asked_in(names) -> dict:
+	"""{question: its surveys}, only those still in use and in the user's own list: whether another
+	workspace asks a shared question is nobody's business here."""
+	rows = frappe.get_all(
+		"OmniQuery Template Question Reference", filters={"parenttype": TEMPLATE, "question": ["in", names]},
+		fields=["question", "parent"], distinct=True, order_by=None,
+	)
+	if not rows or not frappe.has_permission(TEMPLATE, "read"):
+		return {}
+	surveys = frappe.get_list(
+		TEMPLATE, filters={"name": ["in", list({row.parent for row in rows})], "status": ["!=", "Deprecated"]},
+		fields=["name", "title", "project"], order_by="title", limit=0,
+	)
+	asked = {}
+	for survey in surveys:
+		for question in {row.question for row in rows if row.parent == survey.name}:
+			asked.setdefault(question, []).append(survey)
+	return asked
+
+
+def _question_languages(questions) -> dict:
+	"""{question: (languages it can be asked in, languages it cannot)}, by its own wording. The words of a
+	choice list are translated on the list."""
+	texts = {q.name: _own_texts(q) for q in questions}
+	rows = frappe.get_all(
+		"Translation", filters={"source_text": ["in", list({t for own in texts.values() for t in own}) or [""]]},
+		fields=["language", "source_text", "context"],
+	)
+	translated = {(row.language, row.source_text, row.context or "") for row in rows}
+	languages = sorted({row.language for row in rows} | set(_survey_languages()))
+	found = {}
+	for name, own in texts.items():
+		context = library_context(name)
+		ready = [
+			code for code in languages
+			if all((code, text, context) in translated or (code, text, "") in translated for text in own)
+		]
+		found[name] = (ready, [code for code in languages if code not in ready])
+	return found
+
+
+def _own_texts(question) -> list[str]:
+	unit = (frappe.parse_json(question.validation_rules_json) or {}).get("unit")
+	texts = [question.label_en, *choice_wording(question.options_json, None), unit]
+	return [str(text) for text in texts if text not in (None, "")]
+
+
+def _survey_languages() -> list[str]:
+	return frappe.get_all("OmniQuery Supported Language", filters={"language": ["!=", "en"]}, pluck="language", distinct=True, order_by=None)
+
+
+def _needed(surveys) -> list[str]:
+	"""The languages these surveys are asked in: a survey's own, else its project's."""
+	own, projects = (
+		_group_by_parent(doctype, [survey[field] for survey in surveys if survey[field]])
+		for doctype, field in ((TEMPLATE, "name"), (PROJECT, "project"))
+	)
+	return sorted({code for survey in surveys for code in own.get(survey.name) or projects.get(survey.project) or [] if code != "en"})
+
+
+def _group_by_parent(doctype, parents) -> dict:
+	found = {}
+	filters = {"parenttype": doctype, "parent": ["in", parents]}
+	for row in frappe.get_all("OmniQuery Supported Language", filters=filters, fields=["parent", "language"]):
+		found.setdefault(row.parent, []).append(row.language)
+	return found
+
+
+def _language_names(codes) -> dict:
+	rows = frappe.get_all("Language", filters={"name": ["in", codes]}, fields=["name", "language_name"])
+	return {**{code: code for code in codes}, **{row.name: _(row.language_name) for row in rows}}
+
+
+def _library_open_to(doctype, names) -> dict:
+	"""Who can use each question or choice list, by name instead of by level."""
+	fields = {"Workspace": ("workspace", WORKSPACE, "workspace_title"), "Project": ("project", PROJECT, "project_name"), "Survey": ("survey_template", TEMPLATE, "title")}
+	scopes = dict(frappe.get_all(doctype, filters={"name": ["in", names]}, fields=["name", "scope"], as_list=True))
+	open_to = {}
+	for scope, link in fields.items():
+		of_scope = [n for n in names if scopes[n] == scope]
+		if of_scope:
+			open_to.update(_titles_of(doctype, of_scope, *link))
+	return {n: _("Every workspace") if scopes[n] == "Platform" else open_to.get(n, "") for n in names}
+
+
+def _writes_library(doctype):
+	"""Who may change it: the platform's team everything, a workspace's manager what belongs to that workspace (_can_library)."""
+	user = frappe.session.user
+	if not frappe.has_permission(doctype, "write"):
+		return lambda record: False
+	everywhere, own = is_super_user(user), set(get_managed_workspaces(user))
+	return lambda record: everywhere or (record.scope != "Platform" and record.workspace in own)
+
+
+@frappe.whitelist()
+def get_question_filters() -> list[dict]:
+	details = _question_details(frappe.get_list(QUESTION, filters={"status": ["!=", "Inactive"]}, pluck="name", limit=0))
+	unused, untranslated = (
+		sorted(name for name, card in details.items() if is_open(card))
+		for is_open in (lambda card: not card["surveys"], lambda card: card["untranslated"])
+	)
+	return _offer(QUESTION, [
+		(_("In use"), {"status": ["!=", "Inactive"]}),  # how the list opens (omniquery_lists.js)
+		(_("Draft"), {"status": "Draft"}),
+		(_("Not in a survey"), {"name": ["in", unused]}),
+		(_("Needs translation"), {"name": ["in", untranslated]}),
+		(_("Not in use"), {"status": "Inactive"}),
+	])
 
 
 def _option_set_details(names):
-	return {name: _choices(choice_wording(None, name)) for name in names}
+	questions = {}
+	for row in frappe.get_list(QUESTION, filters={"options_set": ["in", names], "status": ["!=", "Inactive"]}, fields=["name", "options_set"], limit=0):
+		questions[row.options_set] = questions.get(row.options_set, 0) + 1
+	open_to = _library_open_to(OPTION_SET, names)
+	return {
+		name: {
+			**_choices(choice_wording(None, name)),
+			"used": _in_questions(questions.get(name, 0)),
+			"open_to": open_to[name],
+			"can_browse": "Yes" if questions.get(name) else "",
+		}
+		for name in names
+	}
+
+
+def _in_questions(n) -> str:
+	if not n:
+		return _("Not in your questions yet")
+	return _("In 1 question") if n == 1 else _("In {0} questions").format(n)
 
 
 def _audit_details(names):

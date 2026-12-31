@@ -29,19 +29,23 @@ from omniquery.api.card_details import (
 	_places,
 	_progress,
 	_project_progress,
+	_question_step,
 	_shared,
 	_team_roles,
 	_time_left,
 	get_card_details,
 	get_project_filters,
+	get_question_filters,
 	get_survey_filters,
 )
-from omniquery.card_layouts import LAYOUTS, PROJECT_STEPS, SURVEY_STEPS, field_rows, sync_card_layouts
+from omniquery.card_layouts import LAYOUTS, PROJECT_STEPS, QUESTION_STEPS, SURVEY_STEPS, field_rows, sync_card_layouts
+from omniquery.omniquery.doctype.omniquery_question.omniquery_question import set_in_use
 from omniquery.patches.v1_0 import fill_workspace_titles
 from omniquery.tests.test_workspace_access import DUAL, MANAGER, NEWCOMER, RESPONSE, SITE, TwoWorkspaces
 from omniquery.tests.utils import delete_test_docs
 
 PROJECT, TEMPLATE, WORKSPACE = "OmniQuery Project", "OmniQuery Template", "OmniQuery Workspace"
+QUESTION, OPTION_SET = "OmniQuery Question", "OmniQuery Option Set"
 STATUS_FIELDS = {
 	PROJECT: "status", TEMPLATE: "status", RESPONSE: "survey_status", "OmniQuery Question": "status",
 	"OmniQuery Option Set": "status", "OmniQuery Surveyor": "status", "OmniQuery Supervisor Audit": "audit_verdict",
@@ -146,6 +150,28 @@ class TestCardLayouts(FrappeTestCase):
 			for rule in LAYOUTS[doctype]["format_rules"] if rule["fieldname"] == "next_step" and rule["operator"] == "Is Not"
 		}
 		self.assertEqual(hidden, {label: label for label in labels})
+
+	def test_a_question_shows_one_next_step(self):
+		ready = {
+			"draft": False, "published": True, "choices": True, "missing": False, "writes": True, "publishes": True,
+		}
+		draft = {"draft": True, "published": False}
+		reader = dict.fromkeys(("writes", "publishes"), False)
+		cases = [
+			({**draft, "choices": False}, "Write the choices"),
+			(draft, "Check and publish"),
+			({**draft, "publishes": False}, ""),
+			({"missing": True}, "Translate"),
+			({"missing": True, "writes": False}, ""),
+			({}, ""),
+			({"published": False, "missing": True}, ""),
+			({**draft, "choices": False, **reader}, ""),
+			({"missing": True, **reader}, ""),
+		]
+		for change, step in cases:
+			with self.subTest(change):
+				self.assertEqual(_question_step(**{**ready, **change}), step)
+		self.assert_each_step_has_its_button(QUESTION, QUESTION_STEPS, cases)
 
 	def test_a_survey_shows_one_next_step(self):
 		facts = {
@@ -333,8 +359,9 @@ class TestCardDetails(TwoWorkspaces):
 
 	def test_every_value_a_computed_card_names_is_filled(self):
 		self.as_user(MANAGER)
-		for doctype in (PROJECT, TEMPLATE):
-			name, layout = self.names(doctype)["A"], LAYOUTS[doctype]
+		for doctype in (PROJECT, TEMPLATE, QUESTION, OPTION_SET):
+			name = self.names(doctype)["A"] if doctype != OPTION_SET else self.choice_list()
+			layout = LAYOUTS[doctype]
 			filled = set(get_card_details(doctype, [name])[name])
 			named = {row["fieldname"] for row in field_rows(layout["columns"]) if row.get("fieldname")}
 			named |= {rule["fieldname"] for rule in layout["format_rules"]}
@@ -440,9 +467,52 @@ class TestCardDetails(TwoWorkspaces):
 		self.assertIn(names["A"], waiting)
 		self.assertNotIn(names["B"], waiting, "another workspace's survey is never named")
 
+	def choice_list(self):
+		return frappe.get_doc({
+			"doctype": OPTION_SET, "set_code": "WSACC_LIST", "set_name": "WsAccess list", "scope": "Workspace",
+			"workspace": self.records["A"][WORKSPACE], "options": [{"option_code": "y", "label_text": "Yes"}],
+		}).insert(ignore_permissions=True).name
+
+	def ask_in(self, key, question):
+		"""Puts a library question into a workspace's survey."""
+		frappe.get_doc({
+			"doctype": "OmniQuery Template Question Reference", "parenttype": TEMPLATE, "parentfield": "questions",
+			"parent": self.names(TEMPLATE)[key], "question": question, "label_en": "WsAccess asked",
+		}).db_insert()
+
+	def test_a_questions_quick_filter_counts_what_it_shows(self):
+		names = self.names(QUESTION)
+		self.ask_in("A", names["A"])
+		self.as_user(MANAGER)
+		offered = {f["label"]: f for f in get_question_filters()}
+		for f in offered.values():
+			self.assertEqual(len(frappe.get_list(QUESTION, filters=f["filters"], pluck="name", limit=0)), f["count"], f)
+		self.assertNotIn(names["A"], offered["Not in a survey"]["filters"]["name"][1])
+
+	def test_a_shared_question_never_tells_of_another_workspaces_survey(self):
+		self.ask_in("A", self.platform_question)
+		self.ask_in("B", self.platform_question)
+		titles = {key: frappe.db.get_value(TEMPLATE, name, "title") for key, name in self.names(TEMPLATE).items()}
+		self.as_user(MANAGER)
+		card = get_card_details(QUESTION, [self.platform_question])[self.platform_question]
+		self.assertEqual(card["surveys"], [self.names(TEMPLATE)["A"]])
+		self.assertNotIn(titles["B"], str(card))
+		self.assertEqual(card["can_translate"], "", "the platform's own question is not theirs to change")
+
+	def test_a_question_is_taken_out_of_use_only_by_who_runs_its_workspace(self):
+		question = self.names(QUESTION)["A"]
+		frappe.db.set_value(QUESTION, question, "docstatus", 1)
+		self.as_user(NEWCOMER)
+		self.assertRaises(frappe.PermissionError, set_in_use, question, False)
+		self.as_user(MANAGER)
+		self.assertRaises(frappe.PermissionError, set_in_use, self.names(QUESTION)["B"], False)
+		for in_use, status in ((False, "Inactive"), (True, "Active")):
+			set_in_use(question, in_use)
+			self.assertEqual(frappe.db.get_value(QUESTION, question, "status"), status)
+
 	def test_a_workspace_manager_gets_nothing_of_another_workspace(self):
 		self.as_user(MANAGER)
-		for doctype in (WORKSPACE, PROJECT, TEMPLATE):
+		for doctype in (WORKSPACE, PROJECT, TEMPLATE, QUESTION):
 			names = self.names(doctype)
 			self.assertEqual(set(get_card_details(doctype, list(names.values()))), {names["A"]}, doctype)
 

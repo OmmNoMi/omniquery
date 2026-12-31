@@ -26,9 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Choice That Stands Alone": ticking a choice such as "None" clears the others.
 - Results and their export can read a survey together with the versions it replaced.
 - The Languages tab and the publish check say how many texts are still in English. After publishing, the survey says if its project has no surveyors yet.
+- The Questions list shows each question's words, choices, kind of answer, version, who can use it and which surveys ask it, with quick filters above it and one next step for the person looking.
+- "Add From Library" in a survey that is still being written: search the published questions, tick several and choose their section.
 
 ### Changed
 - Workspace managers and OmniQuery Managers can create choice lists.
+- A library question's form is one page: the question, who can use it and how it is shown. Settings that nothing reads are hidden.
+- A survey offers published library questions only, and not one it already asks.
 - The sidebar and the setup forms use plain words and are grouped by task.
 - The survey form asks in the order the work is done: Details, Sections, Questions, Languages, Access. Technical fields come last.
 - A question's form names the answer types in words people know and offers only the ways to show them that fit. One question can follow another without leaving the window.

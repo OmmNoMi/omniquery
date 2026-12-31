@@ -40,10 +40,28 @@
 		formatters: { status: (value) => (value === "Deprecated" ? __("Not in use") : __(value)) },
 	});
 
+	const library_status = { Active: __("Published"), Inactive: __("Not in use") };
+	add("OmniQuery Question", {
+		list_title: __("Questions"),
+		hide_name_filter: true,
+		quick_filters: filters_from("get_question_filters"),
+		filters: [["status", "!=", "Inactive"]], // opens on "In use", like the surveys
+		formatters: { status: (value) => library_status[value] || __(value) },
+	});
+	add("OmniQuery Option Set", {
+		list_title: __("Choice Lists"),
+		hide_name_filter: true,
+		formatters: { status: (value) => (value === "Active" ? __("In use") : library_status[value] || __(value)) },
+	});
+
 	// Buttons of a survey's card and form
 	frappe.provide("omniquery");
 	const survey_path = (survey) => `/omniquery/${encodeURIComponent(survey.name)}`;
 	omniquery.open_survey = (survey) => window.open(survey_path(survey), "_blank");
 	omniquery.copy_survey_link = (survey) =>
 		frappe.utils.copy_to_clipboard(window.location.origin + survey_path(survey), __("Link copied. Send it to the people who should answer."));
+
+	// Buttons of a question's card
+	omniquery.show_surveys_of = (question) =>
+		frappe.set_route("List", "OmniQuery Template", { name: ["in", question.surveys] });
 })();

@@ -123,6 +123,14 @@ SURVEY_STEPS = [
 	_step(_("See results"), "chart-column", "omniquery-analytics?survey_template={name}"),
 ]
 
+TRANSLATE = "omniquery.translate_card(cur_list, doc)"
+# api/card_details.py (_question_step) picks one of these for each question
+QUESTION_STEPS = [
+	_step(_("Write the choices"), "pencil", "omniquery-question/{name}"),
+	_step(_("Check and publish"), "send", "omniquery-question/{name}"),
+	_script(_("Translate"), "languages", TRANSLATE),
+]
+
 LAYOUTS = {
 	"OmniQuery Workspace": {
 		"view_name": "Workspaces",
@@ -283,33 +291,75 @@ LAYOUTS["OmniQuery Project Member"] = _team(
 
 
 CHOICES = _computed("choices", _("Choices"))
+USED = _computed("used", _("Used in"))
+OPEN_TO = _computed("open_to", _("Who can use it"))
 IN_USE = {"Draft": "muted", "Active": "success", "Inactive": "muted"}
+OUT_OF_USE = {"fieldname": "status", "operator": "Is", "value": "Inactive", "target": "card", "style": "Dim"}
 
 LAYOUTS |= {
 	"OmniQuery Question": {
 		"view_name": "Questions",
 		"icon": "circle-question-mark",
-		"description": "The question library: each question with its choices and who can use it.",
-		"formulas": [CHOICES],
-		"columns": [
-			(_("Question"), None, [("label_en", {"css_classes": TITLE}), ("choices", {"css_classes": MUTED})]),
-			(_("Kind of answer"), None, [("field_category", {})]),
-			(_("Used by"), WIDEST, [("scope", {"css_classes": MUTED})]),
-			(_("Status"), None, [("status", {})]),
+		"description": "The question library: each question with its choices, the surveys that ask it and what to do next.",
+		"formulas": [
+			CHOICES, USED, OPEN_TO,
+			_computed("kind", _("Kind of answer")),
+			_computed("languages", _("Languages")),
+			_computed("untranslated", _("Not translated")),
+			_computed("used_in", _("Surveys")),
+			_computed("version_text", _("Version")),
+			_computed("newer", _("Newer version")),
+			_computed("next_step", _("Next step")),
+			_computed("can_translate", _("Can be translated")),
+			_computed("can_browse", _("Has surveys")),
 		],
-		"format_rules": _badges("status", IN_USE),
+		"columns": [
+			(_("Question"), None, [
+				("label_en", {"css_classes": TITLE}),
+				("choices", {"css_classes": f"omnidesk-fx-clamp {MUTED}"}),
+				("kind", {"icon": "message-circle-question-mark", "css_classes": MUTED}),
+				("languages", {"icon": "languages", "new_line": 0, "css_classes": MUTED}),
+			]),
+			(_("Used in"), WIDE, [("used", {}), ("used_in", {"css_classes": f"omnidesk-fx-clamp {MUTED}"}), ("untranslated", {"icon": "languages"})]),
+			(_("Version and access"), None, [
+				("version_text", {}),
+				("status", {"new_line": 0}),
+				("newer", {"css_classes": MUTED}),
+				("open_to", {"icon": "users", "css_classes": MUTED}),
+			]),
+		],
+		"format_rules": [
+			*_badges("status", IN_USE),
+			OUT_OF_USE,
+			{"fieldname": "untranslated", "operator": "Is Set", "target": "untranslated", "colour": "warning", "style": "Badge"},
+			*_step_rules(QUESTION_STEPS),
+			*(
+				{"fieldname": key, "operator": "Is Empty", "target": f"action:{label}", "style": "Hide"}
+				for key, label in (("can_translate", _("Translations")), ("can_browse", _("Its surveys")))
+			),
+		],
+		"actions": [
+			*QUESTION_STEPS,
+			_icon(_script(_("Translations"), "languages", TRANSLATE)),
+			_icon(_script(_("Its surveys"), "clipboard-list", "omniquery.show_surveys_of(doc)")),
+		],
 	},
 	"OmniQuery Option Set": {
 		"view_name": "Choice Lists",
 		"icon": "list",
 		"description": "Every list of choices that questions share, with the choices in it.",
-		"formulas": [CHOICES],
+		"formulas": [CHOICES, USED, OPEN_TO, _computed("can_browse", _("Has questions"))],
 		"columns": [
-			(_("Choice list"), None, [("set_name", {"css_classes": TITLE}), ("choices", {"css_classes": MUTED})]),
-			(_("Used by"), WIDEST, [("scope", {"css_classes": MUTED})]),
-			(_("Status"), None, [("status", {})]),
+			(_("Choice list"), None, [("set_name", {"css_classes": TITLE}), ("choices", {"css_classes": f"omnidesk-fx-clamp {MUTED}"})]),
+			(_("Used in"), WIDE, [("used", {})]),
+			(_("Access"), None, [("status", {}), ("open_to", {"icon": "users", "css_classes": MUTED})]),
 		],
-		"format_rules": _badges("status", IN_USE),
+		"format_rules": [
+			*_badges("status", IN_USE),
+			OUT_OF_USE,
+			{"fieldname": "can_browse", "operator": "Is Empty", "target": f"action:{_('Its questions')}", "style": "Hide"},
+		],
+		"actions": [_icon(_open(_("Its questions"), "circle-question-mark", "omniquery-question", "options_set"))],
 	},
 	"OmniQuery Surveyor": {
 		"view_name": "Surveyors",

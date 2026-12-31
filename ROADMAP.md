@@ -221,8 +221,11 @@ Done on the test site as three people: an NGO lead writing a first survey, a res
 - [ ] **Photo and Signature** cannot be answered in the app yet.
 - [ ] A question's card says "Only if" with a stored code when the choices come from the library, and does not name the other question.
 - [ ] A library question's card shows neither its choices, nor that it comes from the library, nor that a newer version exists.
-- [ ] A library question that is still a draft is offered without saying so. Its button says "Submit" where a survey says "Publish".
-- [ ] The library question form still has technical tabs, and does not show its version first.
+- [x] A library question's button said "Submit" where a survey says "Publish". Fixed 31 Dec 2026, with the redesign of the question list and form.
+- [x] A library question that is still a draft was offered in a survey without saying so. Since 31 Dec 2026 a survey offers published questions only, and they are picked inside the survey, never from the question list.
+- [x] The library question form had technical tabs. Since 31 Dec 2026 it is one page: the question, who can use it and how it is shown. Codes, versions and JSON are under Advanced, and settings that nothing reads are hidden.
+- [ ] The settings hidden on the question form (behaviour script, anchor date, the GPS details, conditional logic, audio prompt) do nothing in the app yet. Build them or remove them.
+- [ ] The words on the question cards and form have no Hindi yet.
 - [ ] Comparing two answers, and "ask only if" with several answers, can only be written as JSON.
 - [x] Saving a new survey jumped back to the first tab.
 - [ ] Interviews of a survey without a ticked question all have the same name.
