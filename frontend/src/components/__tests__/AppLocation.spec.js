@@ -21,6 +21,7 @@ import App from "../../App.vue";
 import { db } from "../../services/db";
 import { useTranslation } from "../../composables/useTranslation";
 import { fakeGeolocation, positionError } from "../../test/geolocation";
+import { closeApp } from "../../test/closeApp";
 import { setLanguages } from "../../../test/support/languages";
 
 const template = {
@@ -66,7 +67,7 @@ describe("the location of an interview (#27)", () => {
   });
   afterEach(() => {
     restore?.();
-    wrapper?.unmount();
+    closeApp(wrapper);
     document.body.innerHTML = "";
     vi.restoreAllMocks();
   });

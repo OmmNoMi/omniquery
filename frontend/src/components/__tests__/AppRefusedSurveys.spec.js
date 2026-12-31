@@ -14,6 +14,7 @@ import { toast } from "frappe-ui";
 import App from "../../App.vue";
 import { db } from "../../services/db";
 import { useTranslation } from "../../composables/useTranslation";
+import { closeApp } from "../../test/closeApp";
 import { setLanguages } from "../../../test/support/languages";
 
 const NAME = "TMPL-SAVED";
@@ -52,7 +53,7 @@ beforeEach(async () => {
   for (const fn of [toast.warning, toast.error]) fn.mockClear();
 });
 afterEach(() => {
-  wrapper?.unmount();
+  closeApp(wrapper);
   document.body.innerHTML = "";
   setCookie(SURVEYOR);
   vi.restoreAllMocks();

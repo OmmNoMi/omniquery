@@ -92,6 +92,7 @@ import { useTranslation } from "../composables/useTranslation";
 import { useAudioRecorder } from "../composables/useAudioRecorder";
 import { fakeMicrophone, micError } from "../test/microphone";
 import { fakeScreen } from "../test/matchMedia";
+import { closeApp } from "../test/closeApp";
 import { setLanguages } from "../../test/support/languages";
 import { hindiMessages } from "../../test/support/poMessages";
 
@@ -119,7 +120,7 @@ describe("App shell (#46)", () => {
     window.scrollTo = vi.fn();
   });
   afterEach(() => {
-    wrapper?.unmount();
+    closeApp(wrapper);
     document.body.innerHTML = "";
     delete window.frappe;
   });
@@ -266,7 +267,7 @@ describe("Back and Forward show the page each entry was (#38)", () => {
     recordHistory();
   });
   afterEach(() => {
-    wrapper?.unmount();
+    closeApp(wrapper);
     document.body.innerHTML = "";
     delete window.frappe;
     vi.restoreAllMocks();
@@ -354,7 +355,7 @@ describe("a survey left before the server answers stays closed", () => {
   });
   afterEach(() => {
     delete slowSchema["OQS-WATER"];
-    wrapper?.unmount();
+    closeApp(wrapper);
     document.body.innerHTML = "";
     delete window.frappe;
     vi.restoreAllMocks();
@@ -448,7 +449,7 @@ describe("the microphone records for the draft being filled (#37)", () => {
     await settle();
   });
   afterEach(() => {
-    wrapper?.unmount();
+    closeApp(wrapper);
     useAudioRecorder().discardAudio();
     document.body.innerHTML = "";
     delete window.frappe;
@@ -569,8 +570,7 @@ describe("an opened survey starts at the top, with focus where the work is (#20)
   let wrapper;
   const heading = () => document.getElementById("section_heading");
   const cardHasFocus = (code) => document.getElementById("qc_" + code)?.contains(document.activeElement);
-  // a draft of OQS-INTAKE with these answers, as the device keeps one. Each has its own name: the save an
-  // earlier test left waiting would write its answers over a shared one.
+  // a draft of OQS-INTAKE with these answers, as the device keeps one
   let draftId, drafts = 0;
   const saveDraft = (responses) =>
     db.responses.put({ response_uid: (draftId = `OQS-DRAFT-${++drafts}`), template_name: "OQS-INTAKE", status: "Draft", responses, active_section_index: 0, updated_at: new Date().toISOString() });
@@ -584,7 +584,7 @@ describe("an opened survey starts at the top, with focus where the work is (#20)
     recordHistory();
   });
   afterEach(() => {
-    wrapper?.unmount();
+    closeApp(wrapper);
     document.body.innerHTML = "";
     delete window.frappe;
     vi.restoreAllMocks();
@@ -643,9 +643,20 @@ describe("an opened survey starts at the top, with focus where the work is (#20)
     scrolledToTop();
   });
 
+  // the next test would open that draft as its own (#156)
+  it("a test's app saves no draft once it is closed", async () => {
+    await openCatalog();
+    await wrapper.vm.s.selectSurvey("OQS-INTAKE", { startNew: true });
+    wrapper.vm.s.setResponse("q_name", "Sunita Dairy");
+    await flushPromises();
+    closeApp(wrapper);
+    wrapper = null;
+    await new Promise((resolve) => setTimeout(resolve, 400)); // past the 300 ms a save waits
+    expect(await db.responses.count()).toBe(0);
+  });
+
   it("resets scroll and focus when Back returns to a survey", async () => {
     await openCatalog();
-    // a survey no test here answers, so no draft an earlier test's debounced save left can resume
     await wrapper.vm.s.selectSurvey("OQS-WATER");
     await settle();
     await wrapper.vm.s.goHome();
@@ -709,7 +720,7 @@ describe("moving between a survey's sections", () => {
     s().setResponse("q_person", "Asha");
   });
   afterEach(() => {
-    wrapper?.unmount();
+    closeApp(wrapper);
     document.body.innerHTML = "";
     delete window.frappe;
     vi.restoreAllMocks();
@@ -802,7 +813,7 @@ describe("moving between a survey's sections", () => {
     await s().goHome(); // saves the draft
     await settle();
     await goBack();
-    wrapper.unmount();
+    closeApp(wrapper);
     window.frappe = { user: "surveyor@ommnomi.test", initial_survey_id: "OQS-SECTIONS" };
     wrapper = mount(App, { attachTo: document.body });
     await vi.waitFor(() => expect(heading()).toBe("Work"));
@@ -856,7 +867,7 @@ describe("a survey with no questions says so", () => {
     recordHistory();
   });
   afterEach(() => {
-    wrapper?.unmount();
+    closeApp(wrapper);
     document.body.innerHTML = "";
     delete schemas["OQS-EMPTY"];
     delete window.frappe;
@@ -940,7 +951,7 @@ describe("a range question answered 0 counts as answered (#21)", () => {
     await settle();
   });
   afterEach(() => {
-    wrapper?.unmount();
+    closeApp(wrapper);
     document.body.innerHTML = "";
     delete window.frappe;
     vi.restoreAllMocks();

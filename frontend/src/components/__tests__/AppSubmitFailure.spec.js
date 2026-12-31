@@ -24,6 +24,7 @@ import App from "../../App.vue";
 import { db, SYNCED, NOT_SYNCED } from "../../services/db";
 import { useTranslation } from "../../composables/useTranslation";
 import { useWAL } from "../../composables/useWAL";
+import { closeApp } from "../../test/closeApp";
 import { setLanguages } from "../../../test/support/languages";
 
 const template = {
@@ -57,7 +58,7 @@ describe("App alerts for an interview that did not get through", () => {
     await settle();
   });
   afterEach(() => {
-    wrapper?.unmount();
+    closeApp(wrapper);
     document.body.innerHTML = "";
     vi.restoreAllMocks();
   });
