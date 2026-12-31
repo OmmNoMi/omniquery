@@ -378,6 +378,9 @@ def sync_draft(data=None):
 		resp_doc = frappe.get_doc("OmniQuery Response", doc_name)
 		if resp_doc.survey_status != "Draft":
 			return {"status": "ALREADY_SUBMITTED", "doc_name": resp_doc.name}
+		if not frappe.db.exists("OmniQuery Surveyor", resp_doc.surveyor):
+			# deleted since: Frappe refuses to save a dead link, and the device would try again for ever (#163)
+			resp_doc.surveyor = resolve_surveyor(resp_doc.owner)
 	elif not sub.get("items"):
 		# answered and cleared before it was ever sent: there is nothing here to clear (#128)
 		return {"status": "SUCCESS", "doc_name": None, "survey_status": "Draft"}

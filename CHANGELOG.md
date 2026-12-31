@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Publishing names every question that is not ready, such as a choice question without choices.
 
 ### Fixed
+- A draft is saved again after its surveyor's record was deleted. Before, every save failed and the phone kept trying without saying so (#163).
 - An interview is credited to the person who sent it, or waits on the device. It could be credited to the Administrator.
 - A surveyor taken off a project is told why an interview was not accepted and whom to ask.
 - The home page says when an interview was not accepted and opens it. It used to say "All synced".

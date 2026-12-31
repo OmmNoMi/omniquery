@@ -101,6 +101,36 @@ class TestDraftAndSubmitAttribution(FrappeTestCase):
 			self.assertEqual(resolve_surveyor(MEMBER), surveyor)
 		self.assertEqual(looked, [1])
 
+	def test_a_draft_whose_surveyor_was_deleted_is_credited_to_its_owner_again(self):
+		"""#163: every later save failed on the dead link, and the device tried again for ever. Whoever
+		saves it, a manager included, the draft stays its owner's."""
+		for sender in (MEMBER, "Administrator"):
+			with self.subTest(sender):
+				_sign_in(MEMBER)
+				payload = self._payload()
+				name = sync_draft(data={"draft": payload})["doc_name"]
+				frappe.db.set_value("OmniQuery Response", name, "surveyor", "SURV-Deleted Issue35")
+				_sign_in(sender)
+				self.assertEqual(sync_draft(data={"draft": payload})["status"], "SUCCESS")
+				self.assertEqual(_surveyor_user(frappe.db.get_value("OmniQuery Response", name, "surveyor")), MEMBER)
+
+	def test_a_draft_keeps_the_surveyor_it_has(self):
+		"""Only a surveyor who is gone is replaced: a manager may have given the draft to someone else."""
+		_sign_in(MEMBER)
+		payload = self._payload()
+		name = sync_draft(data={"draft": payload})["doc_name"]
+		frappe.db.set_value("OmniQuery Response", name, "surveyor", f"SURV-{MEMBER}")
+		self.assertEqual(sync_draft(data={"draft": payload})["status"], "SUCCESS")
+		self.assertEqual(frappe.db.get_value("OmniQuery Response", name, "surveyor"), f"SURV-{MEMBER}")
+
+	def test_cleaning_up_never_leaves_an_answer_with_a_dead_surveyor(self):
+		"""#163 began in a test's own clean-up, which removed the Surveyor of a real draft."""
+		_sign_in(MEMBER)
+		surveyor = frappe.db.get_value("OmniQuery Response", sync_draft(data={"draft": self._payload()})["doc_name"], "surveyor")
+		_sign_in("Administrator")
+		with self.assertRaises(frappe.LinkExistsError):
+			delete_test_docs([("OmniQuery Surveyor", {"name": surveyor})])
+
 	def test_an_unknown_surveyor_name_creates_no_surveyor(self):
 		_sign_in(MEMBER)
 		before = frappe.db.count("OmniQuery Surveyor")
