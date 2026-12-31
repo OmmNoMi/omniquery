@@ -37,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Publishing names every question that is not ready, such as a choice question without choices.
 
 ### Fixed
+- An interview is credited to the person who sent it, or waits on the device. It could be credited to the Administrator.
+- A surveyor taken off a project is told why an interview was not accepted and whom to ask.
+- The home page says when an interview was not accepted and opens it. It used to say "All synced".
 - An interview's location, or the reason there is none, is kept when the page reloads or the draft is opened again, and goes out with drafts sent in the background (#133).
 - When the server refuses the surveys, breaks or ends the session, the app says which one it was. It used to look like a missing connection.
 - An update no longer replaces the first workspace, project and survey with the app's own copies. A site's changes to them stay.

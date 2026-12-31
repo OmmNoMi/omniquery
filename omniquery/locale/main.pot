@@ -5322,6 +5322,18 @@ msgstr ""
 msgid "Yesterday"
 msgstr ""
 
+#: frontend/src/components/dashboard/SurveyorDashboard.vue
+msgid "1 interview was not accepted. Its answers are still on this device."
+msgstr ""
+
+#: frontend/src/components/dashboard/SurveyorDashboard.vue
+msgid "{0} interviews were not accepted. Their answers are still on this device."
+msgstr ""
+
+#: frontend/src/components/dashboard/SurveyorDashboard.vue
+msgid "See why"
+msgstr ""
+
 #: frontend/src/components/dashboard/SurveyorDashboard.vue:59
 msgid "You are not assigned to a project yet. Ask your supervisor."
 msgstr ""
@@ -5336,6 +5348,10 @@ msgstr ""
 
 #: frontend/src/composables/useSurveyApp.js:1006
 msgid "You do not have access to OmniQuery surveys"
+msgstr ""
+
+#: omniquery/api/sync.py:475
+msgid "You do not have access to this survey now, so the server cannot accept this interview from you. Your answers are kept on this device. Ask your manager for help."
 msgstr ""
 
 #: frontend/src/composables/useSurveyApp.js:135

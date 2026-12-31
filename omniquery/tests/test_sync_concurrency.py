@@ -2,7 +2,7 @@ import unittest.mock
 import uuid
 import frappe
 from frappe.tests.utils import FrappeTestCase
-from omniquery.api.sync import batch_push, sync_draft
+from omniquery.api.sync import NO_ACCESS, batch_push, sync_draft
 from omniquery.tests.utils import delete_test_docs, sync_records_of
 
 
@@ -233,8 +233,8 @@ class TestSyncConcurrency(FrappeTestCase):
 			results = batch_push([self.guest_submission()])["results"]
 			draft = sync_draft(self.guest_submission())
 		self.assertEqual(results[0]["status"], "REJECTED")
-		self.assertIn("Permission denied for template", results[0]["error"])
-		self.assertEqual(draft["status"], "REJECTED")
+		self.assertEqual(results[0]["error"], NO_ACCESS)
+		self.assertEqual(draft, {"status": "REJECTED", "error": NO_ACCESS})
 
 	def test_xss_payload_is_stripped(self):
 		idempotency_key = str(uuid.uuid4())

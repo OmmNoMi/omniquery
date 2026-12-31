@@ -6,6 +6,7 @@ that matches no one, neither reattributes the work nor creates Surveyor records.
 """
 
 import uuid
+from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
@@ -73,6 +74,32 @@ class TestDraftAndSubmitAttribution(FrappeTestCase):
 	def test_a_namesake_surveyor_is_never_matched(self):
 		_sign_in(MEMBER)
 		self.assertEqual(_surveyor_user(resolve_surveyor()), MEMBER)
+
+	def test_work_is_never_credited_to_someone_else_when_the_surveyor_cannot_be_found(self):
+		"""Whatever breaks, a refusal included, the interview waits on the device: it is not filed, and not refused."""
+		_sign_in(MEMBER)
+		for error in (frappe.ValidationError("Surveyor Name is wrong"), frappe.QueryDeadlockError("Deadlock found")):
+			payload = self._payload()
+			with self.subTest(type(error).__name__), patch("omniquery.api.sync.ensure_surveyor_for_user", side_effect=error):
+				result = batch_push(submissions=[payload])["results"]
+				self.assertEqual(result, [{"idempotency_key": payload["idempotency_key"], "status": "SERVER_ERROR"}])
+				self.assertRaises(type(error), sync_draft, data={"draft": payload})
+			self.assertFalse(frappe.db.exists("OmniQuery Response", {"idempotency_key": payload["idempotency_key"]}))
+			self.assertEqual(batch_push(submissions=[payload])["results"][0]["status"], "SUCCESS")
+
+	def test_two_first_requests_at_once_share_one_surveyor(self):
+		"""The second request looked before the first one saved, so its insert finds the record taken."""
+		surveyor = resolve_surveyor(MEMBER)
+		real, looked = frappe.db.get_value, []
+
+		def not_there_yet(doctype, *args, **kwargs):
+			if doctype == "OmniQuery Surveyor" and not looked:
+				return looked.append(1)
+			return real(doctype, *args, **kwargs)
+
+		with patch.object(frappe.db, "get_value", side_effect=not_there_yet):
+			self.assertEqual(resolve_surveyor(MEMBER), surveyor)
+		self.assertEqual(looked, [1])
 
 	def test_an_unknown_surveyor_name_creates_no_surveyor(self):
 		_sign_in(MEMBER)

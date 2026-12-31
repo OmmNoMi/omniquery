@@ -19,4 +19,12 @@ def ensure_surveyor_for_user(user: str) -> str:
 	if frappe.db.exists("OmniQuery Surveyor", f"SURV-{name}"):
 		name = f"{name} ({user})"
 	doc = frappe.get_doc({"doctype": "OmniQuery Surveyor", "surveyor_name": name, "user": user, "status": "Active"})
-	return doc.insert(ignore_permissions=True).name
+	try:
+		return doc.insert(ignore_permissions=True).name
+	except (frappe.DuplicateEntryError, frappe.UniqueValidationError):
+		# a phone's first draft and first submission can arrive together, and the other request made it
+		existing = frappe.db.get_value("OmniQuery Surveyor", {"user": user}, "name", for_update=True)
+		if not existing:
+			raise
+		frappe.clear_last_message()
+		return existing

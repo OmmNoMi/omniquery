@@ -5293,6 +5293,18 @@ msgstr ""
 msgid "Yesterday"
 msgstr "कल"
 
+#: frontend/src/components/dashboard/SurveyorDashboard.vue
+msgid "1 interview was not accepted. Its answers are still on this device."
+msgstr "1 साक्षात्कार स्वीकार नहीं हुआ। उसके उत्तर अभी भी इस डिवाइस पर हैं।"
+
+#: frontend/src/components/dashboard/SurveyorDashboard.vue
+msgid "{0} interviews were not accepted. Their answers are still on this device."
+msgstr "{0} साक्षात्कार स्वीकार नहीं हुए। उनके उत्तर अभी भी इस डिवाइस पर हैं।"
+
+#: frontend/src/components/dashboard/SurveyorDashboard.vue
+msgid "See why"
+msgstr "कारण देखें"
+
 #: frontend/src/components/dashboard/SurveyorDashboard.vue:59
 msgid "You are not assigned to a project yet. Ask your supervisor."
 msgstr "आपको अभी किसी परियोजना में नहीं जोड़ा गया है। अपने पर्यवेक्षक से पूछें।"
@@ -5308,6 +5320,10 @@ msgstr "आप इस डिवाइस पर सहेजे गए सर्
 #: frontend/src/composables/useSurveyApp.js:1006
 msgid "You do not have access to OmniQuery surveys"
 msgstr "आपको OmniQuery सर्वेक्षणों की अनुमति नहीं है"
+
+#: omniquery/api/sync.py:475
+msgid "You do not have access to this survey now, so the server cannot accept this interview from you. Your answers are kept on this device. Ask your manager for help."
+msgstr "अब आपको इस सर्वेक्षण की अनुमति नहीं है, इसलिए सर्वर यह साक्षात्कार आपसे स्वीकार नहीं कर सकता। आपके उत्तर इस डिवाइस पर सुरक्षित हैं। अपने प्रबंधक से मदद लें।"
 
 #: frontend/src/composables/useSurveyApp.js:135
 msgid "This survey is not open to everyone. Sign in to open it."
