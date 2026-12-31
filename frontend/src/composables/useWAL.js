@@ -306,7 +306,6 @@ export function createWAL() {
           responseId: draft.response_uid,
           capturedAt: draft.updated_at || draft.created_at || new Date().toISOString(),
         });
-        if (payload.items.length === 0) continue;
         try {
           const res = await syncCall("omniquery.api.sync.sync_draft", { draft: payload });
           if (draftStored(res)) {

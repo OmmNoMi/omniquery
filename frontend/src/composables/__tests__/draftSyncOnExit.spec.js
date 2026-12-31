@@ -98,6 +98,28 @@ describe("leaving a survey (#35)", () => {
   });
 });
 
+describe("a draft whose answers were all removed (#128)", () => {
+  it("goes to the server empty, so the removed answers go there too", async () => {
+    const app = mountApp();
+    await openSurvey(app, { q_name: "Ramesh Sharma" });
+    await vi.waitFor(async () => expect(await stored()).toBeTruthy());
+
+    app.responses.value = { q_name: "" };
+    await app.goHome();
+
+    const last = draftCalls().at(-1);
+    expect(last).toMatchObject({ idempotency_key: "OQS-TEST-001-abc123", items: [] });
+    expect((await stored()).synced).toBe(SYNCED);
+  });
+
+  it("an untouched survey sends nothing", async () => {
+    const app = mountApp();
+    await openSurvey(app, {});
+    await app.goHome();
+    expect(draftCalls()).toHaveLength(0);
+  });
+});
+
 describe("syncAllDrafts", () => {
   const putDraft = (uid, answers, synced = NOT_SYNCED) =>
     db.responses.put({ response_uid: uid, template_name: "TMPL-TEST-001", status: "Draft", responses: answers, synced, created_at: "2026-11-14T00:00:00Z" });
@@ -115,9 +137,9 @@ describe("syncAllDrafts", () => {
 
     const { syncAllDrafts } = useWAL();
     // D-FAIL fails first and does not hold back D-OK
-    expect(await syncAllDrafts()).toBe(1);
+    expect(await syncAllDrafts()).toBe(2);
 
-    expect(draftCalls().map((d) => d.idempotency_key).sort()).toEqual(["D-FAIL", "D-OK"]);
+    expect(draftCalls().map((d) => d.idempotency_key).sort()).toEqual(["D-EMPTY", "D-FAIL", "D-OK"]);
     expect(draftCalls().every((d) => !("surveyor" in d))).toBe(true);
     expect((await db.responses.get("D-OK")).synced).toBe(SYNCED);
     expect((await db.responses.get("D-FAIL")).synced).toBe(NOT_SYNCED);
@@ -148,6 +170,16 @@ describe("buildResponsePayload", () => {
         { question_code: "q_other", question_label: "q_other", value: 0 },
       ],
     });
+  });
+
+  it("a table with every cell emptied is no answer, one filled cell is", () => {
+    const sent = (value) => buildResponsePayload({ template, responses: { q_grid: value }, responseId: "OQS-1" }).items.length;
+    expect(sent({ peak__sales: "", lean__sales: null, average__sales: " " })).toBe(0);
+    expect(sent({})).toBe(0);
+    expect(sent({ peak__sales: "", lean__sales: 0 })).toBe(1);
+    expect(sent({ latitude: 0, longitude: 0, accuracy: 0 })).toBe(1);
+    expect(sent([])).toBe(0);
+    expect(sent(["Yes"])).toBe(1);
   });
 
   it("keeps a 0 coordinate and a 0 accuracy, and says why there is no location (#27)", () => {

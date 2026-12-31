@@ -94,19 +94,19 @@ class TestIdempotencyKey(FrappeTestCase):
 			self.assertEqual((result["status"], result["doc_name"]), ("SUCCESS", key), result)
 		draft = f"OQS-{TAG}-draft"
 		self.keys.append(draft)
-		reply = sync_draft({"idempotency_key": draft, "survey_template": self.template, "items": []})
+		reply = sync_draft({"idempotency_key": draft, "survey_template": self.template, "items": [{"question_code": "q1", "value": "Sunita"}]})
 		self.assertEqual((reply["status"], reply["doc_name"]), ("SUCCESS", draft), reply)
 
 	def test_sync_draft_checks_the_key(self):
 		bad = f"DRAFT-{TAG}"
-		reply = sync_draft({"idempotency_key": bad, "survey_template": self.template, "items": []})
+		reply = sync_draft({"idempotency_key": bad, "survey_template": self.template, "items": [{"question_code": "q1", "value": "Sunita"}]})
 		self.assertEqual(reply["status"], "REJECTED")
 		self.assertFalse(frappe.db.exists(RESPONSE, bad))
 
 		key = str(uuid.uuid4())
 		self.keys.append(key)
 		for spelling in (key.upper(), key):
-			reply = sync_draft({"idempotency_key": spelling, "survey_template": self.template, "items": []})
+			reply = sync_draft({"idempotency_key": spelling, "survey_template": self.template, "items": [{"question_code": "q1", "value": "Sunita"}]})
 			self.assertEqual((reply["status"], reply["doc_name"]), ("SUCCESS", key), reply)
 		self.assertEqual(frappe.db.count(RESPONSE, {"idempotency_key": key}), 1, "the second spelling updates the draft")
 

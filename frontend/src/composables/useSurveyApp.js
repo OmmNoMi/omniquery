@@ -582,10 +582,12 @@ export function useSurveyApp() {
   async function syncDraftToServer(draft = openDraft()) {
     const { template, responses: answers, responseId } = draft;
     if (!isOnline.value || !template || !responseId) return false;
-    if (surveyorAnswers(answers, template.questions).length === 0) return false;
     const payload = buildResponsePayload({ template, responses: answers, responseId, gps: gpsReport.value });
+    const untouched = surveyorAnswers(answers, template.questions).length === 0;
 
     try {
+      // a saved draft had answers once: it goes even with none left, or the server keeps the old ones (#128)
+      if (untouched && !(await db.responses.get(responseId))) return false;
       isSyncingDraft.value = true;
       const res = await syncCall("omniquery.api.sync.sync_draft", { draft: payload });
       noteDraftReply(responseId, res);

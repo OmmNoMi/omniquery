@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import QuestionCard from "../survey/QuestionCard.vue";
 import GroupedQuestionCard from "../survey/GroupedQuestionCard.vue";
+import MatrixQuestionCard from "../survey/MatrixQuestionCard.vue";
 import { useTranslation } from "../../composables/useTranslation";
 import { REQUIRED_ERROR } from "../../utils/requiredMessage";
 import { PHONE_ERROR } from "../../utils/phone";
@@ -82,5 +83,43 @@ describe("Question card status and error copy (#23)", () => {
     expect(wrapper.find("#sub_err_q_district").text()).toBe("Choose District");
     expect(wrapper.find("#sub_err_q_entrepreneur").text()).toBe("Enter Entrepreneur Name");
     expect(wrapper.find("#sub_err_respondent_phone").text()).toBe("Enter a 10-digit mobile number");
+  });
+});
+
+describe("A table says it is filled only when it is", () => {
+  const rows = [{ id: "r1", label: "Rice" }, { id: "r2", label: "Wheat" }];
+  const columns = [{ key: "kg", label: "Quantity", type: "number" }, { key: "price", label: "Price", type: "number" }];
+  const crops = { question_code: "q_crops", label_en: "Crops", field_type: "Table", rows, columns };
+  const grid = (modelValue, question = crops) => mount(MatrixQuestionCard, { props: { question, modelValue } }).text();
+  const full = { r1__kg: 5, r1__price: 0, r2__kg: 3, r2__price: 40 };
+
+  it("counts a row once every cell in it has an answer, 0 included", () => {
+    expect(grid(full)).toContain(`2 / 2 ${__("filled")}`);
+    expect(grid({ ...full, r2__price: "" })).toContain(`1 / 2 ${__("filled")}`);
+  });
+
+  it("says All items filled only for the whole table", () => {
+    expect(grid(full)).toContain(__("All items filled"));
+    expect(grid({ ...full, r2__price: "" })).not.toContain(__("All items filled"));
+    expect(grid({ r1__kg: 5 })).not.toContain(__("All items filled"));
+  });
+
+  it("waits for every year of a table that repeats", () => {
+    const yearly = { ...crops, enable_4d: true };
+    const years = ["Year 1 (Current)", "Year 2 (Last Year)", "Year 3 (Prior Year)"];
+    const filled = (some) => Object.fromEntries(some.flatMap((year) => Object.entries(full).map(([key, v]) => [`${year}__${key}`, v])));
+    expect(grid(filled(years.slice(0, 1)), yearly)).toContain(`2 / 2 ${__("filled")}`);
+    expect(grid(filled(years.slice(0, 1)), yearly)).not.toContain(__("All items filled"));
+    expect(grid(filled(years), yearly)).toContain(__("All items filled"));
+  });
+
+  it("shows a year the surveyor added when they come back to the table", async () => {
+    const yearly = { ...crops, enable_4d: true };
+    const wrapper = mount(MatrixQuestionCard, { props: { question: yearly, modelValue: { "Year 5__r1__kg": 7 } } });
+    const years = () => wrapper.findAll('[role="radio"]').map((year) => year.text());
+    expect(years()).toHaveLength(4);
+    expect(years()[3]).toBe("Year 5");
+    await wrapper.find("[data-add-instance]").trigger("click");
+    expect(years().slice(3)).toEqual(["Year 5", "Year 6"]);
   });
 });

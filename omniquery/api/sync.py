@@ -381,6 +381,9 @@ def sync_draft(data=None):
 		resp_doc = frappe.get_doc("OmniQuery Response", doc_name)
 		if resp_doc.survey_status != "Draft":
 			return {"status": "ALREADY_SUBMITTED", "doc_name": resp_doc.name}
+	elif not sub.get("items"):
+		# answered and cleared before it was ever sent: there is nothing here to clear (#128)
+		return {"status": "SUCCESS", "doc_name": None, "survey_status": "Draft"}
 	else:
 		resp_doc = frappe.new_doc("OmniQuery Response")
 		resp_doc.idempotency_key = idempotency_key
