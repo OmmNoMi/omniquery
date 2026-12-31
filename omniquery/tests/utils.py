@@ -6,6 +6,9 @@ def delete_test_docs(specs):
 
 	Errors are not swallowed: a record that cannot be removed should fail the test that
 	made it, not surface later as an orphan row nobody can trace.
+
+	A Surveyor is never forced: a person's record can be on answers the test did not make, and
+	Frappe's link check then refuses instead of leaving those answers with a dead link (#163).
 	"""
 	for doctype, filters in specs:
 		filters = _without_empty_matches(filters)
@@ -15,7 +18,7 @@ def delete_test_docs(specs):
 			doc = frappe.get_doc(doctype, name)
 			if doc.docstatus == 1:
 				doc.cancel()
-			frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
+			frappe.delete_doc(doctype, name, force=doctype != "OmniQuery Surveyor", ignore_permissions=True)
 
 
 def _without_empty_matches(filters):

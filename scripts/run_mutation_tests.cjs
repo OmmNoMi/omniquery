@@ -1229,6 +1229,22 @@ const MUTANTS = [
     benchTest("omniquery.tests.test_in_flight_and_submit"),
   ],
   [
+    "attribution",
+    "a draft whose Surveyor was deleted is never saved again",
+    src("omniquery/api/sync.py"),
+    '		if not frappe.db.exists("OmniQuery Surveyor", resp_doc.surveyor):\n',
+    "		if False:\n",
+    benchTest("omniquery.tests.test_in_flight_and_submit"),
+  ],
+  [
+    "attribution",
+    "a draft is credited to the manager who saved it, not to its owner",
+    src("omniquery/api/sync.py"),
+    "resp_doc.surveyor = resolve_surveyor(resp_doc.owner)",
+    "resp_doc.surveyor = resolve_surveyor()",
+    benchTest("omniquery.tests.test_in_flight_and_submit"),
+  ],
+  [
     "refusal-reason",
     "a submission refused for access shows the technical text",
     src("omniquery/api/sync.py"),
