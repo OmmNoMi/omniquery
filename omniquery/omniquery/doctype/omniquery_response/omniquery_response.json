@@ -31,6 +31,8 @@
   "amended_from",
   "items_tab",
   "items",
+  "pictures_section",
+  "pictures",
   "raw_payload_tab",
   "response_payload"
  ],
@@ -184,6 +186,16 @@
    "options": "OmniQuery Response Item"
   },
   {
+   "fieldname": "pictures_section",
+   "fieldtype": "Section Break",
+   "hidden": 1,
+   "label": "Photos and Signatures"
+  },
+  {
+   "fieldname": "pictures",
+   "fieldtype": "HTML"
+  },
+  {
    "fieldname": "raw_payload_tab",
    "fieldtype": "Tab Break",
    "label": "Raw Backup Snapshot"
@@ -239,7 +251,7 @@
  "index_web_pages_for_search": 0,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-28 12:45:00.000000",
+ "modified": "2027-01-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Response",

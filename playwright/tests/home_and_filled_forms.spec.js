@@ -63,6 +63,15 @@ test("Filled Forms opens on the tile's filter, changes it with the arrow keys an
 
   const chosen = page.getByRole("radio", { checked: true });
   await expect(chosen).toHaveText(/^Drafts/);
+  const discard = page.getByRole("button", { name: /^Discard/ }).first();
+  await discard.focus();
+  await page.keyboard.press("Enter");
+  // by role: a screen reader has to reach the question too
+  const confirm = page.getByRole("dialog", { name: "Discard saved draft?" });
+  await expect(confirm.getByRole("button", { name: "Discard draft" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(confirm).toHaveCount(0);
+  await expect(discard).toBeFocused();
   await chosen.focus();
   await page.keyboard.press("ArrowRight");
   await expect(chosen).not.toHaveText(/^Drafts/);

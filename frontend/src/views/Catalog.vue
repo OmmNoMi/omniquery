@@ -12,6 +12,7 @@
 
     <SurveyorDashboard
       :pendingWALCount="s.pendingWALCount"
+      :unsentFileCount="s.unsentFileCount"
       :refusedCount="s.quarantinedWALCount"
       :isOnline="s.isOnline"
       :activeDrafts="s.activeDrafts"

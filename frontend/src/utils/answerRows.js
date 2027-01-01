@@ -1,5 +1,6 @@
 // A saved interview as a person reads it back: every answer under its question, in the survey's order.
 import { answerChoice, byQuestionCode } from "./cascadingOptions";
+import { isFileAnswer } from "./fileAnswer";
 import { formatFix, isFix } from "./location";
 import { matrixCellKey, matrixLayout } from "./matrixLayout";
 import { inDisplayOrder, isMatrixQuestion, layoutQuestions } from "./questionLayout";
@@ -33,15 +34,16 @@ function gridLines(question, value, __) {
 export function answerLines(question, value, { __, getOptionLabel }) {
   if (Array.isArray(value)) return value.flatMap((one) => answerLines(question, one, { __, getOptionLabel }));
   if (isFix(value)) return [formatFix(value)];
+  if (isFileAnswer(value)) return [question?.field_type === "Digital Signature" ? __("Signature") : __("Photo")];
   if (isObject(value)) return gridLines(isMatrixQuestion(question) ? question : { rows: [], columns: [] }, value, __);
   if (!isAnswered(value)) return [];
   if (typeof value === "boolean") return [value ? __("Yes") : __("No")];
   return [getOptionLabel(answerChoice(question, value))];
 }
 
-// [{ code, label, group, lines, known }] for the answered questions. group is the heading of a run of lettered
+// [{ code, label, group, lines, known, file }] for the answered questions. group is the heading of a run of lettered
 // questions ("a. Online"), on the first of them, unless the row above already says it. An answer whose
-// question the survey on this device does not have comes last, under its code. translate is
+// question the survey on this device does not have comes last, under its code. file is a photo's or signature's. translate is
 // useTranslation's { getQuestionLabel, getOptionLabel } and, as __, its surveyText.
 export function answerRows(schema, responses, translate) {
   const { sections = [], questions = [] } = inDisplayOrder(schema) || {};
@@ -56,7 +58,7 @@ export function answerRows(schema, responses, translate) {
     const lines = answerLines(question, responses[code], translate);
     if (!lines.length) return false;
     const above = rows[rows.length - 1]?.label;
-    rows.push({ code, label: question ? translate.getQuestionLabel(question) : code, group: group === above ? "" : group, lines, known: Boolean(question) });
+    rows.push({ code, label: question ? translate.getQuestionLabel(question) : code, group: group === above ? "" : group, lines, known: Boolean(question), file: isFileAnswer(responses[code]) ? responses[code].file : "" });
     return true;
   }
 

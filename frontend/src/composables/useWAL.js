@@ -2,6 +2,7 @@ import { ref, getCurrentScope, onScopeDispose } from "vue";
 import { createSharedComposable } from "@vueuse/core";
 import { call } from "frappe-ui";
 import { db, audioRecordingsFor, interviewOwner, mine, recordingResponse, SYNCED } from "../services/db";
+import { answerFilesToSend } from "../services/answerFiles";
 import { buildResponsePayload, draftStored } from "../utils/responsePayload";
 import { fileToBase64 } from "../utils/fileToBase64";
 import { uuidv4 } from "../utils/uuid";
@@ -76,6 +77,8 @@ export function createWAL() {
   const isOnline = ref(typeof navigator !== "undefined" ? navigator.onLine : true);
   const pendingWALCount = ref(0);
   const quarantinedWALCount = ref(0);
+  // photos and signatures whose interview is on the server while they are not
+  const unsentFileCount = ref(0);
   const isSyncing = ref(false);
   const lastSyncResult = ref(null);
   // the server answered 401/403: queued interviews wait until the surveyor signs in again
@@ -86,9 +89,11 @@ export function createWAL() {
     try {
       pendingWALCount.value = await db.wal.where("status").equals("pending").filter(mine).count();
       quarantinedWALCount.value = await db.wal.where("status").equals("quarantined").filter(mine).count();
+      unsentFileCount.value = (await answerFilesToSend()).length;
     } catch (e) {
       pendingWALCount.value = 0;
       quarantinedWALCount.value = 0;
+      unsentFileCount.value = 0;
     }
   }
 
@@ -287,6 +292,7 @@ export function createWAL() {
       const { synced, results } = await pushPendingChunks();
       // syncPendingAudio logs its own failures and leaves the audio queued
       await syncPendingAudio();
+      await syncAnswerFiles({ asked });
       return { syncedCount: synced, results };
     } catch (err) {
       console.warn("syncWAL error:", err);
@@ -391,6 +397,44 @@ export function createWAL() {
     return uploadedCount;
   }
 
+  // Sends the photos and signatures of interviews the server has. One it refuses is tried five times,
+  // then waits for someone to press Sync; a lost connection, session or server counts for nothing.
+  // Returns how many are left.
+  async function syncAnswerFiles({ asked = false } = {}) {
+    let left = 0;
+    try {
+      const files = await answerFilesToSend({ asked });
+      left = files.length;
+      if (!isOnline.value || Date.now() < serverBackoffUntil) return left;
+      for (const { file, response_uid, blob, attempts } of files) {
+        try {
+          const data = await syncCall("omniquery.api.sync.upload_answer_file", {
+            response_name: response_uid,
+            file_name: file,
+            file_base64: await fileToBase64(blob),
+          });
+          const { file_url } = data.message || data;
+          await db.answer_files.update(file, { status: "synced", file_url, synced_at: new Date().toISOString() });
+          left--;
+        } catch (err) {
+          console.warn(`Could not send ${file}:`, err);
+          // a citizen has no session to sign in to, so a refusal is about this file
+          const kind = failureKind(err) === "auth" && booted("user") === "Guest" ? "client" : failureKind(err);
+          if (kind === "client") {
+            await db.answer_files.update(file, { attempts: (attempts || 0) + 1 });
+            continue;
+          }
+          if (kind === "auth") needsLogin.value = true;
+          if (kind === "server") serverBackoffUntil = Date.now() + SERVER_BACKOFF_MS;
+          break;
+        }
+      }
+    } catch (e) {
+      console.warn("syncAnswerFiles error:", e);
+    }
+    return left;
+  }
+
   async function forceSyncAll() {
     if (isSyncing.value) return { status: "IN_PROGRESS", message: __("Sync already in progress") };
     isSyncing.value = true;
@@ -402,6 +446,7 @@ export function createWAL() {
       walErrors: 0,
       draftsSynced: 0,
       audioSynced: 0,
+      filesWaiting: 0,
       totalSynced: 0,
       message: "",
     };
@@ -414,10 +459,13 @@ export function createWAL() {
 
       summary.draftsSynced = await syncAllDrafts();
       summary.audioSynced = await syncPendingAudio();
+      summary.filesWaiting = await syncAnswerFiles({ asked: true });
       summary.totalSynced = summary.walSynced + summary.draftsSynced;
 
       if (summary.walErrors > 0) {
         summary.message = __("Interviews sent: {0}, drafts sent: {1}. Not sent because of errors: {2}.", [summary.walSynced, summary.draftsSynced, summary.walErrors]);
+      } else if (summary.filesWaiting > 0) {
+        summary.message = __("Interviews sent: {0}. Photos and signatures not sent yet: {1}.", [summary.walSynced, summary.filesWaiting]);
       } else {
         summary.message = __("Everything is sent. Interviews: {0}, drafts: {1}.", [summary.walSynced, summary.draftsSynced]);
       }
@@ -472,6 +520,7 @@ export function createWAL() {
   }
 
   let syncInterval = null;
+  const hasWork = () => isOnline.value && !isSyncing.value && pendingWALCount.value + unsentFileCount.value > 0;
 
   function handleOnline() {
     isOnline.value = true;
@@ -487,7 +536,7 @@ export function createWAL() {
   function handleVisibilityChange() {
     if (typeof document !== "undefined" && document.visibilityState === "visible") {
       updatePendingCount().then(() => {
-        if (isOnline.value && pendingWALCount.value > 0 && !isSyncing.value) {
+        if (hasWork()) {
           syncWAL();
         }
       });
@@ -502,14 +551,14 @@ export function createWAL() {
       document.addEventListener("visibilitychange", handleVisibilityChange);
     }
     updatePendingCount().then(() => {
-      if (isOnline.value && pendingWALCount.value > 0 && !isSyncing.value) {
+      if (hasWork()) {
         syncWAL();
       }
     });
     if (isOnline.value) syncAllDrafts();
 
     syncInterval = setInterval(() => {
-      if (isOnline.value && pendingWALCount.value > 0 && !isSyncing.value) {
+      if (hasWork()) {
         syncWAL();
       }
     }, 15000);
@@ -528,6 +577,7 @@ export function createWAL() {
     isOnline,
     pendingWALCount,
     quarantinedWALCount,
+    unsentFileCount,
     isSyncing,
     lastSyncResult,
     needsLogin,

@@ -101,7 +101,7 @@ class TestSecurityGates(FrappeTestCase):
 		with self.assertRaises(frappe.PermissionError) as cm:
 			upload_response_audio(response_name=test_name)
 
-		self.assertIn("Unauthorized audio upload on private survey", str(cm.exception))
+		self.assertIn("do not have permission to add files to this response", str(cm.exception))
 
 	def test_audio_upload_rejects_invalid_file_extension(self):
 		"""Security Gate: Rejects executable and non-audio extensions (.py, .sh, .html, etc.)."""

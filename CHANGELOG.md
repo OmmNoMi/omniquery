@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Photo and signature questions are answered in the app: a picture from the phone's camera or its pictures, and a signature drawn on the screen or typed. Pictures are kept on the device and sent after the interview. The response form and View Answers show them.
 - Share results: tick questions on the Results page to put them on the project's dashboard, which everyone in the project can open, with a client report to print and an Excel file.
 - A project's Sharing tab sets which answers are shared and the smallest group to show. Smaller groups are hidden on the dashboard, in the report and in the Excel file.
 - The Surveys list shows each survey's answers, version, languages and who may answer, with one next step for the person looking and quick filters above it. The survey form starts with the same numbers.
@@ -45,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Publishing names every question that is not ready, such as a choice question without choices.
 
 ### Fixed
+- Screen readers can read View Answers and the question before a draft is discarded.
 - A draft is saved again after its surveyor's record was deleted. Before, every save failed and the phone kept trying without saying so (#163).
 - An interview is credited to the person who sent it, or waits on the device. It could be credited to the Administrator.
 - A surveyor taken off a project is told why an interview was not accepted and whom to ask.

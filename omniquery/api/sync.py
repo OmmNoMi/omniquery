@@ -1,7 +1,9 @@
 import base64
 import hashlib
+import io
 import json
 import os
+import re
 from logging import LogRecord
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -17,9 +19,11 @@ from frappe.utils import (
 )
 from frappe.utils.data import convert_utc_to_system_timezone
 from frappe.utils.synchronization import filelock
+from PIL import Image
 
 from omniquery.omniquery.doctype.omniquery_surveyor.omniquery_surveyor import ensure_surveyor_for_user
 from omniquery.permissions import template_workspace
+from omniquery.services.answer_files import answer_file_name
 from omniquery.services.idempotency import canonical_key, invalid_key_message, new_key
 from omniquery.services.location import apply_location, located
 from omniquery.site_settings import quality_limits, site_settings
@@ -189,7 +193,8 @@ def sanitize_value_text(val_raw):
 
 def response_items(sub):
 	"""The answers in a payload as Response Item rows. Text is stripped of HTML, because reports and print
-	views show it. A device never names an attachment: the field app sends none, and the payload is kept."""
+	views show it. A device never names an attachment: upload_answer_file
+	sets it once the picture is stored, and the payload is kept."""
 	return [response_item(item) for item in sub.get("items", [])]
 
 
@@ -736,6 +741,33 @@ def read_audio(uploaded_file):
 		frappe.throw(_("Invalid base64 audio content: {0}").format(str(error)))
 
 
+def response_to_attach_to(name):
+	"""The interview a device adds a file to, by its name or its idempotency key, when this user may."""
+	if not frappe.db.exists("OmniQuery Response", name):
+		name = frappe.db.get_value("OmniQuery Response", {"idempotency_key": name}, "name") or name
+	response = frappe.get_doc("OmniQuery Response", name)
+	user = frappe.session.user
+
+	if user == "Guest":
+		survey = frappe.db.get_value(
+			"OmniQuery Template",
+			response.survey_template,
+			["is_public_citizen_link", "is_public"],
+			as_dict=True,
+		)
+		allowed = survey and (survey.is_public_citizen_link or survey.is_public) and response.owner == "Guest"
+	else:
+		allowed = (
+			user == "Administrator"
+			or "System Manager" in frappe.get_roles(user)
+			or user in (response.owner, response.surveyor)
+			or (response.surveyor and frappe.db.get_value("OmniQuery Surveyor", response.surveyor, "user") == user)
+		)
+	if not allowed:
+		frappe.throw(_("You do not have permission to add files to this response"), frappe.PermissionError)
+	return response
+
+
 @frappe.whitelist(allow_guest=True)
 @hourly_limit(UPLOADS)
 def upload_response_audio(response_name=None, idempotency_key=None, filename=None):
@@ -752,38 +784,7 @@ def upload_response_audio(response_name=None, idempotency_key=None, filename=Non
 	if not target_name:
 		frappe.throw(_("Missing response_name or idempotency_key"), frappe.ValidationError)
 
-	# Locate target OmniQuery Response document
-	if not frappe.db.exists("OmniQuery Response", target_name):
-		target_name = frappe.db.get_value("OmniQuery Response", {"idempotency_key": target_name}, "name")
-
-	if not target_name or not frappe.db.exists("OmniQuery Response", target_name):
-		frappe.throw(_("OmniQuery Response {0} not found").format(target_name), frappe.DoesNotExistError)
-
-	resp_doc = frappe.get_doc("OmniQuery Response", target_name)
-	current_user = frappe.session.user
-
-	# Security Gate 1: Authorization & IDOR protection
-	if current_user == "Guest":
-		is_public = frappe.db.get_value(
-			"OmniQuery Template",
-			resp_doc.survey_template,
-			["is_public_citizen_link", "is_public"],
-			as_dict=True,
-		)
-		if not is_public or not (is_public.is_public_citizen_link or is_public.is_public):
-			frappe.throw(_("Unauthorized audio upload on private survey"), frappe.PermissionError)
-		if resp_doc.owner != "Guest":
-			frappe.throw(_("You do not have permission to attach audio to this response"), frappe.PermissionError)
-	else:
-		roles = frappe.get_roles(current_user)
-		is_manager = "System Manager" in roles or current_user == "Administrator"
-		is_owner = resp_doc.owner == current_user
-		is_surveyor = resp_doc.surveyor and (
-			resp_doc.surveyor == current_user
-			or frappe.db.get_value("OmniQuery Surveyor", resp_doc.surveyor, "user") == current_user
-		)
-		if not (is_manager or is_owner or is_surveyor):
-			frappe.throw(_("You do not have permission to attach audio to this response"), frappe.PermissionError)
+	target_name = response_to_attach_to(target_name).name
 
 	uploaded_file = uploaded_audio()
 	file_name = (
@@ -830,3 +831,54 @@ def upload_response_audio(response_name=None, idempotency_key=None, filename=Non
 		"file_url": file_doc.file_url,
 	}
 
+
+# the names the app gives its pictures: one of its own ids, and the kind of picture
+ANSWER_FILE_NAME = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(webp|jpg|png)")
+PICTURE_FORMATS = {"webp": "WEBP", "jpg": "JPEG", "png": "PNG"}
+MAX_PICTURE_SIZE = 10 * 1024 * 1024
+
+
+def read_picture(file_base64, picture_format):
+	"""The picture's bytes, once they are shown to be a picture of that format."""
+	encoded = str(file_base64 or "").split(",", 1)[-1]
+	if len(encoded) > MAX_PICTURE_SIZE * 4 / 3 + 4:
+		frappe.throw(_("The picture is larger than 10 MB"), frappe.ValidationError)
+	try:
+		content = base64.b64decode(encoded, validate=True)
+		with Image.open(io.BytesIO(content), formats=[picture_format]) as picture:
+			picture.verify()
+	except Exception:
+		frappe.throw(_("The file is not a picture that can be read"), frappe.ValidationError)
+	return content
+
+
+@frappe.whitelist(allow_guest=True)
+@hourly_limit(UPLOADS)
+def upload_answer_file(response_name: str, file_name: str, file_base64: str | None = None):
+	"""Puts a photo or signature on the answer that names it, {"file": file_name}. Only a submitted
+	interview takes one, and only a file its own answers name; sending it again changes nothing."""
+	from frappe.utils.file_manager import save_file
+
+	if not ANSWER_FILE_NAME.fullmatch(file_name):
+		frappe.throw(_("Invalid file name"), frappe.ValidationError)
+	response = response_to_attach_to(response_name)
+	if response.docstatus != 1:
+		frappe.throw(_("Photos and signatures are added once the interview is submitted"), frappe.ValidationError)
+	item = next((item for item in response.items if answer_file_name(item.value_json) == file_name), None)
+	if not item:
+		frappe.throw(_("No answer of this interview names this file"), frappe.ValidationError)
+
+	file_url = item.attachment_file
+	if not file_url:
+		file_url = save_file(
+			fname=file_name,
+			content=read_picture(file_base64, PICTURE_FORMATS[file_name.rsplit(".", 1)[-1]]),
+			dt="OmniQuery Response",
+			dn=response.name,
+			folder="Home",
+			decode=False,
+			is_private=1,
+		).file_url
+		frappe.db.set_value("OmniQuery Response Item", item.name, "attachment_file", file_url)
+		frappe.db.commit()
+	return {"status": "SUCCESS", "doc_name": response.name, "file_url": file_url}

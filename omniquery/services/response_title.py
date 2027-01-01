@@ -1,5 +1,7 @@
 import re
 
+from omniquery.services.answer_files import answer_file_name
+
 DEFAULT_RESPONSE_TITLE_FORMAT = "{respondent_name} - {village_gp} ({enterprise_name})"
 
 # a token is a question code, which may be written in Devanagari; a library question's has hyphens
@@ -84,7 +86,7 @@ def answers_from_items(items):
 	"""question_code -> answer from a response's item rows, which sync has already cleaned of HTML."""
 	answers = {}
 	for item in items or []:
-		if not item.question_code or item.question_code in answers:
+		if not item.question_code or item.question_code in answers or answer_file_name(item.value_json):
 			continue
 		for value in (item.value_text, item.value_numeric, item.value_json):
 			if value is not None and value != "":

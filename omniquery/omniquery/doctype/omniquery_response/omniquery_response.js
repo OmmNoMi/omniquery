@@ -5,6 +5,7 @@ frappe.ui.form.on("OmniQuery Response", {
 	refresh(frm) {
 		render_audio_player(frm);
 		render_gps_preview(frm);
+		render_pictures(frm);
 	},
 	before_workflow_action(frm) {
 		const action = frm.selected_workflow_action;
@@ -91,6 +92,26 @@ function render_audio_player(frm) {
 			$(this).removeClass("btn-default").addClass("btn-primary font-weight-bold");
 		});
 	}, 100);
+}
+
+// The photos and signatures under the answers, so a reviewer need not open each row
+function render_pictures(frm) {
+	const pictures = (frm.doc.items || [])
+		// only this site's own files, as for the recording
+		.filter((item) => /^\/(private\/)?files\//.test(item.attachment_file || ""))
+		.map((item) => {
+			const url = frappe.utils.escape_html(item.attachment_file);
+			const label = frappe.utils.escape_html(item.question_label || item.question_code);
+			return `<figure class="mr-4 mb-4">
+				<a href="${url}" target="_blank" rel="noopener noreferrer">
+					<img src="${url}" alt="${label}" class="border rounded" style="max-width: 100%; max-height: 240px;">
+				</a>
+				<figcaption class="mt-1">${label}</figcaption>
+			</figure>`;
+		});
+	// not in the table's own description: OmniDesk hides Frappe's table when it draws the answers as cards
+	frm.get_field("pictures").$wrapper.html(pictures.length ? `<div class="d-flex flex-wrap">${pictures.join("")}</div>` : "");
+	frm.toggle_display("pictures_section", pictures.length > 0);
 }
 
 // The coordinates are the respondent's, so no map loads by itself: that would send them to another

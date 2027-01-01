@@ -130,6 +130,10 @@ class TestResults(ResultsCase):
 			},
 		)
 
+	def test_a_picture_is_counted_as_answered_and_never_averaged(self):
+		for field_type in ("Photo Upload", "Digital Signature"):
+			self.assertEqual(question_kind({"field_type": field_type}), "file")
+
 	def test_questions_come_in_the_order_they_are_asked(self):
 		asked = [q["code"] for q in survey_results(self.survey, SCHEMA)["questions"]]
 		self.assertEqual(asked, ["water", "needs", "treated", "minutes", "happy", "visited", "note"])

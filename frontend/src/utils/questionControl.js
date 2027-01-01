@@ -66,6 +66,8 @@ function isMultiple(question) {
 
 // The first that fits is the question's kind
 const KINDS = [
+  ["photo", (question) => question.field_type === "Photo Upload"],
+  ["signature", (question) => question.field_type === "Digital Signature"],
   ["choice", isYesNo],
   ["range", isRange],
   ["rating", isRating],
@@ -81,7 +83,7 @@ const KINDS = [
 ];
 
 // What a required question left empty asks for, for errorText (#23); any other kind is "enter"
-const ACTIONS = { range: "choose", rating: "choose", choice: "choose", year: "choose", date: "choose", time: "choose", location: "location", phone: "phone" };
+const ACTIONS = { range: "choose", rating: "choose", choice: "choose", year: "choose", date: "choose", time: "choose", location: "location", phone: "phone", photo: "photo", signature: "signature" };
 
 export function questionControl(question) {
   const kind = KINDS.find(([, fits]) => fits(question))?.[0] || "text";
@@ -174,6 +176,8 @@ export function controlTypeLabel(__, control) {
     date: __("Date"),
     time: __("Time"),
     number: __("Number"),
+    photo: __("Photo"),
+    signature: __("Signature"),
   };
   return names[control.kind] || __("Text");
 }

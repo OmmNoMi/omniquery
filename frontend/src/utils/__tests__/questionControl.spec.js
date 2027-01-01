@@ -99,5 +99,7 @@ describe("the choices and how they are shown", () => {
     expect(name({ field_type: "Multiple Choice (Checkbox)", options: ["A"] })).toBe("Multi-select");
     expect(name({ field_type: "Currency (INR)" })).toBe("Currency");
     expect(name({ field_type: "Text" })).toBe("Text");
+    expect(name({ field_type: "Photo Upload" })).toBe("Photo");
+    expect(name({ field_type: "Digital Signature" })).toBe("Signature");
   });
 });
