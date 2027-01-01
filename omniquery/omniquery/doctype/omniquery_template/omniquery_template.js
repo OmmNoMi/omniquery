@@ -373,8 +373,8 @@ const answer_hints = () => ({
 	"Single Choice (Dropdown)": __("Pick one from a list with search, best when it is long."),
 	"Multiple Choice (Checkbox)": __("Pick as many as apply."),
 	"GPS Location": __("Where the interview takes place, read from the phone."),
-	"Photo Upload": __("The app cannot take photos yet. The interviewer gets a text box."),
-	"Digital Signature": __("The app cannot take signatures yet. The interviewer gets a text box."),
+	"Photo Upload": __("Taken with the phone's camera, or chosen from its pictures."),
+	"Digital Signature": __("Signed on the screen, or the name typed."),
 });
 
 // Offers only what fits the question being written: how its answer type can be shown, the questions

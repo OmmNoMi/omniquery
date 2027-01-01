@@ -11,13 +11,15 @@ let handlers;
 function openForm(doc) {
   const descriptions = {};
   const field = (name) => ({
-    $wrapper: { find: () => ({ on: vi.fn() }) },
+    $wrapper: { find: () => ({ on: vi.fn() }), html: (html) => (descriptions[name] = html) },
     set_description: (html) => (descriptions[name] = html),
   });
-  const frm = { doc: { name: "OQS-1", gps_status: "Not captured", ...doc }, get_field: field };
+  const shown = {};
+  const frm = { doc: { name: "OQS-1", gps_status: "Not captured", ...doc }, get_field: field, toggle_display: (name, show) => (shown[name] = show) };
   handlers.refresh(frm);
   const page = document.createElement("div");
   page.innerHTML = Object.values(descriptions).join("");
+  page.shown = shown;
   return page;
 }
 
@@ -50,6 +52,23 @@ describe("the Response form's audio player and location", () => {
     expect(link.href).toBe("https://www.openstreetmap.org/?mlat=26.9124&mlon=75.7873#map=17/26.9124/75.7873");
     expect(link.rel).toBe("noopener noreferrer");
     expect(link.target).toBe("_blank");
+  });
+
+  it("shows this site's pictures, each named after its question", () => {
+    const page = openForm({
+      items: [
+        { question_label: 'Shop "front" <b>', attachment_file: "/private/files/a.webp" },
+        { question_label: "Name", answer_value: "Asha" },
+        { question_label: "Elsewhere", attachment_file: "https://example.com/b.webp" },
+      ],
+    });
+    const pictures = [...page.querySelectorAll("img")];
+    expect(pictures.map((img) => img.getAttribute("src"))).toEqual(["/private/files/a.webp"]);
+    expect(pictures[0].alt).toContain('Shop "front"');
+    expect(page.querySelector("figcaption").textContent).toBe('Shop "front" <b>');
+    expect(page.querySelector("b")).toBeNull();
+    expect(page.shown.pictures_section).toBe(true);
+    expect(openForm({ items: [{ question_label: "Name" }] }).shown.pictures_section).toBe(false);
   });
 
   it("offers no map without a fix", () => {

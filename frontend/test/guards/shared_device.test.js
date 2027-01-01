@@ -6,7 +6,7 @@ import { getSourceFiles } from "./sourceFiles";
 // Surveyors share phones, so a read that lists or counts saved interviews keeps to the signed-in
 // user's own with db.js `mine`. A read by one record's ID is not a list and is not checked.
 const srcDir = path.resolve(__dirname, "../../src");
-const CHAIN = /\bdb\.(?:responses|wal|audio_recordings)\b[^;]*?\.(?:toArray|count|primaryKeys|sortBy|each|first|last)\(/g;
+const CHAIN = /\bdb\.(?:responses|wal|audio_recordings|answer_files)\b[^;]*?\.(?:toArray|count|primaryKeys|sortBy|each|first|last)\(/g;
 
 export const unscopedReads = (source) =>
   [...source.matchAll(CHAIN)].filter(([chain]) => !/\bmine\b/.test(chain)).map((m) => source.slice(0, m.index).split("\n").length);

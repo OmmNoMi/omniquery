@@ -48,6 +48,9 @@ db.version(4)
       })
   );
 
+// The photos and signatures the answers name; the other tables stay as they are
+db.version(5).stores({ answer_files: "file, response_uid, status, created_at" });
+
 // Surveyors share phones, so every interview, queued submission and recording names its owner, the user
 // who saved it first. It is no index, so it needs no new version. A Guest's row, or one from before rows
 // had an owner, goes to the first signed-in user who saves it; nobody else's row changes hands.
@@ -62,7 +65,7 @@ export const interviewOwner = async (responseUid) => (await db.responses.get(res
 // (test/guards/shared_device.test.js).
 export const mine = (row) => !hasOwner(row) || row.owner === deviceUser();
 
-for (const table of [db.responses, db.wal, db.audio_recordings]) {
+for (const table of [db.responses, db.wal, db.audio_recordings, db.answer_files]) {
   table.hook("creating", (key, row) => {
     const owner = ownerOf(row);
     if (owner) row.owner = owner;
@@ -98,7 +101,7 @@ if (typeof window !== "undefined" && window.indexedDB) {
 /**
  * Prunes synced responses older than `retentionDays` (default 30 days) to prevent
  * storage bloat on field devices, while preserving pending WAL items, unsynced drafts,
- * and audio recordings.
+ * audio recordings, and interviews whose photos or signatures are still to be sent.
  */
 export async function compactLocalStorage(retentionDays = 30) {
   try {
@@ -106,11 +109,20 @@ export async function compactLocalStorage(retentionDays = 30) {
     cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
     const cutoffIso = cutoffDate.toISOString();
 
+    // a picture taken for an answer that was never saved
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    await db.answer_files
+      .where("created_at")
+      .below(yesterday)
+      .filter((f) => !f.response_uid)
+      .delete();
+    const unsent = new Set((await db.answer_files.where("status").equals("pending").toArray()).map((f) => f.response_uid));
+
     // submitted interviews only: a synced draft is still the surveyor's work in progress
     const oldSyncedResponses = await db.responses
       .where("status")
       .equals("Submitted")
-      .and((r) => r.synced === SYNCED && r.updated_at && r.updated_at < cutoffIso)
+      .and((r) => r.synced === SYNCED && !unsent.has(r.response_uid) && r.updated_at && r.updated_at < cutoffIso)
       .toArray();
 
     if (oldSyncedResponses.length > 0) {
@@ -122,6 +134,7 @@ export async function compactLocalStorage(retentionDays = 30) {
         .equals("synced")
         .filter((a) => uidsToDelete.includes(recordingResponse(a)))
         .delete();
+      await db.answer_files.where("response_uid").anyOf(uidsToDelete).delete();
       return uidsToDelete.length;
     }
     return 0;

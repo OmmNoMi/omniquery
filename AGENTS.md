@@ -7,6 +7,7 @@ cost real time to learn. Add to it when you learn something new.
 
 - `options` on a layout in `card_layouts.py` may name `group_rows_by`: the survey's questions stand
   under their sections. An OmniDesk without the field ignores it and shows one list.
+- OmniDesk hides all of Frappe's table, its description included. Put anything extra in an HTML field of its own.
 - `grid.update_docfield_property()` does not redraw the table. Call `frm.refresh_field(table)` after it.
 
 ## Frappe 16 Desk sidebar and desktop icon
@@ -266,6 +267,9 @@ after OmniDesk is installed. Without OmniDesk nothing runs and Frappe's lists st
 
 ## frappe-ui Dialog (reka-ui underneath)
 
+- Put a `Dialog` inside another `Dialog` behind `v-if`. A closed one still has a container on the page;
+  the outer one marks it `aria-hidden` when it opens, and it stays hidden after it opens itself, so a
+  screen reader reads nothing in it. `test/guards/dialog_layer.test.js` checks this.
 - Use frappe-ui `Dialog` for anything modal, not `BaseModal`. It traps focus, gives it back to
   the opener, locks scroll, and on Escape closes only the topmost of nested dialogs.
 - It makes the dialog modal by putting `aria-hidden` on the rest of the page. It does not set
@@ -630,7 +634,7 @@ One issue (or a tightly related set) per branch and per PR.
 1. **Branch** from `develop`: `fix/<issue-number>-<short-slug>` (e.g. `fix/48-template-permission-sql`).
 2. **Test first.** Write the test from the issue's "Failing test first" section and run it. It must fail for the reason the issue describes before any fix is written.
    - Server: `omniquery/tests/`, run with `bench --site omniquery-test.localhost run-tests --app omniquery`.
-   - UI: Cypress through `bench --site omniquery-test.localhost run-ui-tests omniquery`.
+   - UI: Playwright through `bench --site omniquery-test.localhost run-ui-tests omniquery`.
    - Test through the real entry points (`frappe.get_list`, `frappe.has_permission`, the whitelisted API, the rendered page), not private helpers. A helper test can pass while the wired-up behaviour is broken (see #62).
    - Write the test as an invariant that also covers future code, not just the one line that broke.
 3. **Fix** using the issue's "Frappe-native fix": frappe-ui components, Frappe Roles, DocPerms, User Permissions, Workflow, Number Cards, Reports. Build custom only when Frappe has nothing for it.

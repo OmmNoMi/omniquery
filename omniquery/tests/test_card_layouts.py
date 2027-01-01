@@ -548,6 +548,13 @@ class TestCardDetails(TwoWorkspaces):
 		self.assertEqual(_progress([], 3, 0)["to_review"], "All reviewed")
 		self.assertEqual(_progress([], 3, 2)["to_review"], "2 to review")
 
+	def test_an_answer_card_shows_no_empty_number(self):
+		"""An empty number reads as 0; `value_text` holds a number's answer too."""
+		columns = LAYOUTS["OmniQuery Response Item"]["columns"]
+		shown = {field for _title, _width, fields in columns for field, _options in fields}
+		self.assertIn("value_text", shown)
+		self.assertNotIn("value_numeric", shown)
+
 	def test_a_workspace_is_never_without_a_title(self):
 		workspace = frappe.get_doc(WORKSPACE, self.records["A"][WORKSPACE])
 		workspace.workspace_title = ""

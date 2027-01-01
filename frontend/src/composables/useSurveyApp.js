@@ -3,6 +3,7 @@ import { useRouter } from "vue-router";
 import { call, toast } from "frappe-ui";
 import { usePreferredReducedMotion, useTimeoutFn, watchDebounced } from "@vueuse/core";
 import { db, mine, SYNCED, NOT_SYNCED } from "../services/db";
+import { claimAnswerFiles } from "../services/answerFiles";
 import { useSurvey } from "./useSurvey";
 import { useWAL, syncCall } from "./useWAL";
 import { useGPS } from "./useGPS";
@@ -72,7 +73,7 @@ export function useSurveyApp() {
 
   const { __, dateLocale, surveyText, getQuestionLabel, getSectionTitle, setSupportedLanguages } = useTranslation();
   const { textSize, cycleTextSize, setTextSize } = useTextScale();
-  const { isOnline, isSyncing, pendingWALCount, quarantinedWALCount, needsLogin, queueWAL, syncWAL, forceSyncAll, syncPendingAudio, getWalQueueItems, retryQuarantinedEntry } = useWAL();
+  const { isOnline, isSyncing, pendingWALCount, unsentFileCount, quarantinedWALCount, needsLogin, queueWAL, syncWAL, forceSyncAll, syncPendingAudio, getWalQueueItems, retryQuarantinedEntry } = useWAL();
   const { gpsStatus, gpsReport, captureGPS, restoreGPS } = useGPS();
   const { state: audioState, isRecording, isPaused: isAudioPaused, toggleAudio, stopRecording, discardAudio, onRecordingLimit, saveAudioForResponse } = useAudioRecorder();
 
@@ -740,6 +741,7 @@ export function useSurveyApp() {
         updated_at: new Date().toISOString(),
         synced: NOT_SYNCED,
       });
+      await claimAnswerFiles(draftKey, responses.value);
       await loadActiveDrafts();
     } catch (e) {
       // the queue entry below still carries the interview
@@ -1085,6 +1087,7 @@ export function useSurveyApp() {
     isOnline,
     pendingWALCount,
     quarantinedWALCount,
+    unsentFileCount,
     captureLocation,
     locationProps,
     isRecording,

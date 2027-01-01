@@ -128,6 +128,11 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
+  // photos and signatures still to be sent, of interviews that are
+  unsentFileCount: {
+    type: Number,
+    default: 0,
+  },
   // interviews the server refused, which stay on this device
   refusedCount: {
     type: Number,
@@ -275,6 +280,12 @@ const TONES = {
   gray: { tint: "inset-box", text: "text-slate-800 dark:text-slate-200" },
 };
 
+const queueNote = computed(() => {
+  if (props.pendingWALCount) return __("Pending sync");
+  if (props.unsentFileCount) return __("Photos to send: {0}", [props.unsentFileCount]);
+  return props.refusedCount ? __("None pending") : __("All synced");
+});
+
 // `filter` is the Filled Forms filter the tile opens. Queue and Drafts are device-wide, as that
 // dialog lists them, so the two agree (#56).
 const tiles = computed(() => [
@@ -283,9 +294,9 @@ const tiles = computed(() => [
     filter: "queue",
     label: __("Queue"),
     icon: Zap,
-    ...TONES[props.pendingWALCount ? "amber" : "gray"],
+    ...TONES[props.pendingWALCount || props.unsentFileCount ? "amber" : "gray"],
     value: props.pendingWALCount,
-    note: props.pendingWALCount ? __("Pending sync") : props.refusedCount ? __("None pending") : __("All synced"),
+    note: queueNote.value,
   },
   {
     filter: "drafts",

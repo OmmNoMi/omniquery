@@ -99,6 +99,14 @@ export async function downloadZip(records) {
     console.warn("Could not bundle audio blobs into ZIP:", e);
   }
 
+  try {
+    const pictures = (await db.answer_files.filter(mine).toArray()).filter((f) => f.blob && f.response_uid);
+    // under the name its answer gives, so a picture can be matched to its question
+    for (const picture of pictures) zip.file(`media/${picture.file}`, picture.blob);
+  } catch (e) {
+    console.warn("Could not bundle the photos and signatures into ZIP:", e);
+  }
+
   zip.file(
     "README.txt",
     `============================================================
@@ -113,7 +121,7 @@ ARCHIVE LAYOUT:
 - all_records.json: Complete raw and parsed IndexedDB snapshot
 - records_summary.csv: Tabular data for Excel / Google Sheets
 - individual_surveys/: Standalone JSON files for each survey response
-- media/: Interview audio recordings (.webm / .mp4)
+- media/: Interview audio recordings (.webm / .mp4), photos and signatures (.webp / .jpg), named as in the answers
 
 RECOVERY NOTE:
 Transfer this ZIP file to your study supervisor or operations lead.

@@ -1,5 +1,6 @@
 import { ref, computed, watch } from "vue";
 import { db, audioRecordingsFor, mine, NOT_SYNCED } from "../services/db";
+import { claimAnswerFiles, deleteAnswerFiles } from "../services/answerFiles";
 import { isAnswered } from "../utils/responsePayload";
 import { PHONE_ERROR, isPhoneQuestion, isValidMobile } from "../utils/phone";
 import { comparisonError } from "../utils/answerComparison";
@@ -437,6 +438,7 @@ export function useSurvey() {
         updated_at: new Date().toISOString(),
         synced: NOT_SYNCED,
       });
+      await claimAnswerFiles(currentDraftId.value, responses.value);
       await loadActiveDrafts();
     } catch (e) {
       console.warn("Failed to save draft locally:", e);
@@ -454,8 +456,11 @@ export function useSurvey() {
             .and((d) => mine(d) && d.status === "Draft")
             .primaryKeys();
       await db.responses.bulkDelete(draftIds);
-      // a draft's recordings go with it, or they would wait to upload for a response that never comes
-      for (const id of draftIds) await audioRecordingsFor(id).delete();
+      // a draft's recordings and pictures go with it, or they would wait for a response that never comes
+      for (const id of draftIds) {
+        await audioRecordingsFor(id).delete();
+        await deleteAnswerFiles(id);
+      }
 
       const tmplName = activeTemplate.value?.name || activeTemplate.value?.template_name;
       if (tmplName === surveyId || currentDraftId.value === draftId) {

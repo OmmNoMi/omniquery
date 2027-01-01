@@ -1,9 +1,14 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { mount } from "@vue/test-utils";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
 import QuestionCard from "../survey/QuestionCard.vue";
 import { useTranslation } from "../../composables/useTranslation";
 import doctype from "../../../../omniquery/omniquery/doctype/omniquery_template_question_reference/omniquery_template_question_reference.json";
 import { setLanguages } from "../../../test/support/languages";
+import { db } from "../../services/db";
+import { hasCamera, pickPicture, shrinkPicture } from "../../utils/picture";
+
+// a browser's file picker, picture decoder and canvas, which the test page has none of
+vi.mock("../../utils/picture", () => ({ hasCamera: vi.fn(() => true), pickPicture: vi.fn(), shrinkPicture: vi.fn(), canvasPicture: vi.fn() }));
 
 beforeEach(() => setLanguages(useTranslation(), "en"));
 
@@ -16,8 +21,6 @@ const button = (w, name) => w.findAll("button").find((b) => (b.attributes("aria-
 // to the plain text box, as Yes/No, Time, Long Text and GPS once did.
 describe("every field type has its own control", () => {
   const types = doctype.fields.find((f) => f.fieldname === "field_type").options.split("\n").filter(Boolean);
-  // on ROADMAP.md: they are features still to build
-  const NOT_BUILT = ["Photo Upload", "Digital Signature"];
   // drawn by MatrixQuestionCard, not this card
   const TABLES = ["Dynamic Grid", "Matrix"];
   const TEXT = ["Text"];
@@ -26,14 +29,14 @@ describe("every field type has its own control", () => {
   const isPlainText = (w) => w.findAll("input[type='text']").length === 1 && w.findAll("[role='radio'],[role='checkbox'],[role='slider'],[role='combobox'],textarea").length === 0 && !w.find("[inputmode='decimal'],[inputmode='numeric']").exists();
 
   it("reads the choices off the doctype", () => {
-    expect(types).toEqual(expect.arrayContaining(["Text", "Long Text", "Time", "GPS Location", ...NOT_BUILT, ...TABLES]));
+    expect(types).toEqual(expect.arrayContaining(["Text", "Long Text", "Time", "GPS Location", "Photo Upload", "Digital Signature", ...TABLES]));
   });
 
-  it.each(types.filter((t) => ![...NOT_BUILT, ...TABLES, ...TEXT].includes(t)))("%s", (field_type) => {
+  it.each(types.filter((t) => ![...TABLES, ...TEXT].includes(t)))("%s", (field_type) => {
     expect(isPlainText(mountCard({ field_type, options })), `${field_type} is a plain text box`).toBe(false);
   });
 
-  it.each([...NOT_BUILT, ...TEXT])("%s is still a plain text box", (field_type) => {
+  it.each(TEXT)("%s is still a plain text box", (field_type) => {
     expect(isPlainText(mountCard({ field_type }))).toBe(true);
   });
 });
@@ -106,5 +109,92 @@ describe("a location question", () => {
   it("shows the location it recorded", () => {
     const w = mountCard(location, { modelValue: { latitude: 26.9124, longitude: 75.7873, accuracy: 8 } });
     expect(w.find("[role='status']").text()).toContain("26.9124, 75.7873");
+  });
+});
+
+describe("a photo question", () => {
+  const photo = { field_type: "Photo Upload" };
+  const taken = new Blob(["small"], { type: "image/webp" });
+  // the picture goes through fake-indexeddb, which answers on timers
+  const settle = async () => {
+    await new Promise((done) => setTimeout(done, 30));
+    await flushPromises();
+  };
+
+  beforeEach(async () => {
+    await db.answer_files.clear();
+    hasCamera.mockReturnValue(true);
+    pickPicture.mockReset().mockResolvedValue(new Blob(["big"], { type: "image/jpeg" }));
+    shrinkPicture.mockReset().mockResolvedValue(taken);
+  });
+
+  it("keeps the smaller picture on the device and answers with its name", async () => {
+    const w = mountCard(photo);
+    await button(w, "Take photo").trigger("click");
+    await settle();
+    expect(pickPicture).toHaveBeenCalledWith({ camera: true });
+    const [answer] = answers(w);
+    expect(answer).toEqual({ file: expect.stringMatching(/^[0-9a-f-]{36}\.webp$/) });
+    expect(await db.answer_files.get(answer.file)).toMatchObject({ status: "pending", kind: "photo" });
+  });
+
+  it("offers the camera only where there is one, and always the pictures", () => {
+    expect(button(mountCard(photo), "Choose a photo")).toBeTruthy();
+    hasCamera.mockReturnValue(false);
+    const w = mountCard(photo);
+    expect(button(w, "Take photo")).toBeUndefined();
+    expect(button(w, "Choose a photo")).toBeTruthy();
+  });
+
+  it("leaves the answer alone when the surveyor closes the camera", async () => {
+    pickPicture.mockResolvedValue(null);
+    const w = mountCard(photo);
+    await button(w, "Take photo").trigger("click");
+    await settle();
+    expect(answers(w)).toBeUndefined();
+    expect(w.find("[role='alert']").exists()).toBe(false);
+  });
+
+  it("says so when the picture cannot be read", async () => {
+    shrinkPicture.mockRejectedValue(new Error("no decoder"));
+    const w = mountCard(photo);
+    await button(w, "Choose a photo").trigger("click");
+    await settle();
+    expect(answers(w)).toBeUndefined();
+    expect(w.find("[role='alert']").text()).toContain("This picture could not be used");
+  });
+
+  it("shows the photo, and takes it away on Remove", async () => {
+    await db.answer_files.add({ file: "a.webp", kind: "photo", blob: taken, status: "pending", created_at: "2027-01-01" });
+    const w = mountCard(photo, { modelValue: { file: "a.webp" } });
+    await settle();
+    expect(w.find("img").attributes("alt")).toBe("Photo: Question");
+    await button(w, "Remove photo").trigger("click");
+    expect(answers(w)).toEqual([""]);
+  });
+
+  it("says when the photo is on another device", async () => {
+    const w = mountCard(photo, { modelValue: { file: "elsewhere.webp" } });
+    await settle();
+    expect(w.text()).toContain("not on this device");
+    expect(button(w, "Retake photo")).toBeTruthy();
+  });
+});
+
+describe("a signature question", () => {
+  const signature = { field_type: "Digital Signature" };
+
+  it("has a pad to sign on and a typed name for anyone who cannot", async () => {
+    const w = mountCard(signature);
+    expect(w.find("canvas").attributes("aria-label")).toContain("Sign here");
+    await button(w, "Type the name instead").trigger("click");
+    await w.find("input[type='text']").setValue("Asha Devi");
+    expect(answers(w).at(-1)).toBe("Asha Devi");
+  });
+
+  it("opens a typed name as text", () => {
+    const w = mountCard(signature, { modelValue: "Asha Devi" });
+    expect(w.find("input[type='text']").element.value).toBe("Asha Devi");
+    expect(w.find("canvas").exists()).toBe(false);
   });
 });

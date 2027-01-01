@@ -34,6 +34,8 @@ def question_kind(question: dict) -> str:
 	field_type, variant = (str(question.get(key) or "").lower() for key in ("field_type", "control_variant"))
 	if field_type in ("matrix", "dynamic grid") or variant == "matrix":
 		return "table"
+	if field_type in ("photo upload", "digital signature"):
+		return "file"
 	if variant == "switch" or field_type == "check":
 		return "choice"
 	if variant == "rating" or field_type.startswith("rating"):

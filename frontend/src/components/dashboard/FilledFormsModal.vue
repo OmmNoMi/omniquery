@@ -129,14 +129,16 @@
         </div>
       </main>
 
-      <!-- View Answers: a nested Dialog, so Escape closes only it (#56) -->
+      <!-- View Answers: a nested Dialog, so Escape closes only it (#56). v-if: one that waits closed on
+           the page is hidden from screen readers with the rest when the outer Dialog opens, and stays so -->
       <Dialog
-        :open="Boolean(selectedInspectResponse)"
+        v-if="selectedInspectResponse"
+        :open="true"
         size="xl"
         bare
         @update:open="(open) => !open && (selectedInspectResponse = null)"
       >
-          <div v-if="selectedInspectResponse" class="max-h-[calc(100dvh-6rem)] flex flex-col">
+          <div class="max-h-[calc(100dvh-6rem)] flex flex-col">
             <div class="px-4 py-3 sm:px-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0">
               <div class="min-w-0">
                 <DialogTitle as="h2" class="text-base-bold text-slate-900 dark:text-white break-words">
@@ -171,6 +173,7 @@
                   >
                     {{ line }}
                   </dd>
+                  <dd v-if="row.file"><AnswerPicture :file="row.file" :alt="`${row.lines[0]}: ${row.label}`" /></dd>
                 </div>
               </dl>
 
@@ -190,8 +193,9 @@
 
       <!-- Discard-draft confirm: frappe-ui Dialog renders the title, message and actions -->
       <Dialog
+        v-if="draftToDiscard"
         v-bind="discardDialogOptions"
-        :open="Boolean(draftToDiscard)"
+        :open="true"
         @update:open="(open) => !open && (draftToDiscard = null)"
       />
     </div>
@@ -203,6 +207,7 @@ import { computed, ref, watch } from "vue";
 import { Badge, Button, Dialog, Dropdown, toast } from "frappe-ui";
 import { DialogDescription, DialogTitle, RadioGroupItem, RadioGroupRoot } from "reka-ui";
 import { ArrowRight, Calendar, ChevronDown, Copy, FileText, Trash2, X, Zap } from "lucide-vue-next";
+import AnswerPicture from "../common/AnswerPicture.vue";
 import { primaryButtonProps } from "../../utils/brandButton";
 import { choiceButtonProps } from "../../utils/choiceButton";
 import { pillProps } from "../../utils/pill";
@@ -213,6 +218,7 @@ import { copyText } from "../../utils/copyText";
 import { backupJson, downloadCsv, downloadJson, downloadZip } from "../../utils/recordExport";
 import { isFromToday, matchesFilter, recordStatus } from "../../utils/recordStatus";
 import { resolveResponseTitle } from "../../utils/responseTitle";
+import { deleteAnswerFiles } from "../../services/answerFiles";
 import { db, audioRecordingsFor, compactLocalStorage, mine } from "../../services/db";
 
 const props = defineProps({
@@ -390,7 +396,7 @@ async function handleForceSync() {
   try {
     const summary = await forceSyncAll();
     await loadResponses();
-    const failed = summary.failed || summary.walErrors > 0;
+    const failed = summary.failed || summary.walErrors > 0 || summary.filesWaiting > 0;
     toast[failed ? "error" : "success"](summary.message || __("Sync completed!"));
     emit("sync-all");
   } catch (e) {
@@ -441,6 +447,7 @@ async function confirmDiscardDraft({ close }) {
   try {
     await db.responses.delete(responseUid);
     await audioRecordingsFor(responseUid).delete(); // its recordings go with it (#37)
+    await deleteAnswerFiles(responseUid);
     await loadResponses();
     emit("drafts-changed");
   } catch (e) {

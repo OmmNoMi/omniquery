@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { appLayerClasses, ruleValue } from "./sourceFiles";
+import { appLayerClasses, getSourceFiles, ruleValue, templateTree } from "./sourceFiles";
 
 // An open frappe-ui Dialog dims and covers the whole page. frappe-ui teleports the Dialog (and
 // Dropdown, Popover) to <body>, after #app, as a fixed layer with no z-index of its own, so any
@@ -31,4 +31,18 @@ describe("Dialogs cover every part of the app", () => {
     expect(appLayerClasses(`<template><div class="isolate"/></template>`)).toEqual([]);
     expect(ruleValue(`#app .x { isolation: isolate } #app { width: 100% }`, "#app", "isolation")).toBeNull();
   });
+});
+
+// frappe-ui keeps a closed Dialog's container on the page. When the outer Dialog opens it hides the rest
+// of the page from screen readers, that container too, and a Dialog opening in it later stays hidden.
+it("puts a Dialog inside another Dialog on the page only while it is open", () => {
+  const src = path.resolve(__dirname, "../../src");
+  const isDialog = (node) => node.tag === "Dialog";
+  const waiting = getSourceFiles(src, [".vue"]).flatMap((file) =>
+    templateTree(fs.readFileSync(file, "utf8"))
+      .filter(({ node, ancestors }) => isDialog(node) && ancestors.some(isDialog))
+      .filter(({ node }) => !node.props.some((prop) => prop.type === 7 && prop.name === "if"))
+      .map(({ node }) => `${path.relative(src, file)}:${node.loc.start.line}`),
+  );
+  expect(waiting, "a nested Dialog needs v-if").toEqual([]);
 });

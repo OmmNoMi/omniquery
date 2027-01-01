@@ -14,10 +14,12 @@ function nameOf(label) {
 }
 
 // `__` is useTranslation's. `action` is what the control asks for: "choose" (choices, switches,
-// ratings, sliders, dates), "phone", "location", or "enter" for anything typed.
+// ratings, sliders, dates), "phone", "location", "photo", "signature", or "enter" for anything typed.
 export function requiredMessage(__, action, label) {
   if (action === "phone") return __(PHONE_ERROR);
   if (action === "location") return __("Capture the location");
+  if (action === "photo") return __("Take or choose a photo");
+  if (action === "signature") return __("Sign, or type the name");
   const name = nameOf(label);
   if (action === "choose") return name ? __("Choose {0}", [name]) : __("Choose an answer");
   return name ? __("Enter {0}", [name]) : __("Enter an answer");

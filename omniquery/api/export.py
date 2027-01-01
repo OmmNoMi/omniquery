@@ -7,6 +7,7 @@ from frappe.utils import cint, create_batch, getdate
 from frappe.utils.csvutils import escape_formula_injection
 
 from omniquery.permissions import EXPORT_PROJECT_ROLES, permitted_projects
+from omniquery.services.answer_files import answer_file_name
 from omniquery.services.location import located
 from omniquery.services.results import choice_words, earlier_versions, questions_in_order
 
@@ -20,7 +21,7 @@ HEADERS = [
 ]
 # blank unless gps_status is Captured: an empty Float column reads 0, which is a real place (#27)
 GPS_FIELDS = ("gps_latitude", "gps_longitude", "gps_accuracy")
-ITEM_FIELDS = ["parent", "question_code", "question_label", "value_text", "value_numeric", "value_json"]
+ITEM_FIELDS = ["parent", "question_code", "question_label", "value_text", "value_numeric", "value_json", "attachment_file"]
 BATCH = 1000
 
 
@@ -126,6 +127,8 @@ def _answer(item, words):
 	"""A list of choices reads as text. value_numeric is 0 for every answer that is not a number, so it comes last."""
 	if item.value_text or not item.value_json:
 		return words.get(item.value_text, item.value_text) or item.value_numeric or ""
+	if answer_file_name(item.value_json):
+		return frappe.utils.get_url(item.attachment_file) if item.attachment_file else _("Not received yet")
 	value = frappe.parse_json(item.value_json)
 	if isinstance(value, list) and not any(isinstance(v, (dict, list)) for v in value):
 		return "; ".join(str(words.get(str(v), v)) for v in value)

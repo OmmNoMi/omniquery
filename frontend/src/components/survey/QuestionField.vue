@@ -83,6 +83,25 @@
     />
   </div>
 
+  <PhotoField
+    v-else-if="control.kind === 'photo'"
+    :modelValue="modelValue"
+    :label="label"
+    :size="size"
+    :describedby="errorId || descriptionId"
+    @update:modelValue="update"
+  />
+
+  <SignatureField
+    v-else-if="control.kind === 'signature'"
+    :modelValue="modelValue"
+    :label="label"
+    :size="size"
+    :inputState="inputState"
+    @update:modelValue="update"
+    @next="onEnter"
+  />
+
   <!-- Money on a card of its own has amounts to add; in a row it is a box with the same ₹ -->
   <FCurrencyInput
     v-else-if="control.kind === 'currency' && !compact"
@@ -202,6 +221,8 @@ import FCurrencyInput from "../common/FCurrencyInput.vue";
 import FRangeSlider from "../common/FRangeSlider.vue";
 import FRating from "../common/FRating.vue";
 import ChoiceField from "./ChoiceField.vue";
+import PhotoField from "./PhotoField.vue";
+import SignatureField from "./SignatureField.vue";
 import { primaryButtonProps } from "../../utils/brandButton";
 import { choicesWaitMessage } from "../../utils/cascadingOptions";
 import { dateLimits } from "../../utils/dateRules";
