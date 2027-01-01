@@ -446,7 +446,7 @@ LAYOUTS |= {
 		"description": "Each question with the answer given.",
 		"columns": [
 			(_("Question"), None, [("question_label", {})]),
-			(_("Answer"), None, [("value_text", {}), ("attachment_file", {})]),
+			(_("Answer"), None, [("answer", {})]),
 		],
 		"options": {**FORM_ROWS, "allow_reorder": 0, "allow_duplicate": 0},
 	},

@@ -20,7 +20,7 @@
    "fieldname": "survey_response",
    "fieldtype": "Link",
    "in_list_view": 1,
-   "label": "Survey Response",
+   "label": "Interview",
    "options": "OmniQuery Response",
    "reqd": 1,
    "unique": 1
@@ -30,7 +30,7 @@
    "fieldname": "supervisor",
    "fieldtype": "Link",
    "in_list_view": 1,
-   "label": "Auditing Supervisor",
+   "label": "Reviewed By",
    "options": "User",
    "read_only": 1,
    "reqd": 1,
@@ -43,7 +43,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "Audit Verdict",
+   "label": "Decision",
    "options": "Verified\nFlagged for Re-Survey\nRejected\nApproved",
    "reqd": 1
   },
@@ -54,29 +54,29 @@
   {
    "fieldname": "gps_distance_variance_meters",
    "fieldtype": "Float",
-   "label": "GPS Variance vs Village Centroid (m)"
+   "label": "Distance from the Respondent (Meters)"
   },
   {
    "fieldname": "time_spent_seconds",
    "fieldtype": "Int",
-   "label": "Time Spent (Seconds)"
+   "label": "Time Taken (Seconds)"
   },
   {
    "default": "0",
    "fieldname": "is_outlier_flagged",
    "fieldtype": "Check",
    "in_list_view": 1,
-   "label": "Outlier Flagged"
+   "label": "Needs a Closer Look"
   },
   {
    "fieldname": "audit_remarks",
    "fieldtype": "Small Text",
-   "label": "Audit Remarks"
+   "label": "Remarks"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-31 12:00:00.000000",
+ "modified": "2027-01-01 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "OmniQuery",
  "name": "OmniQuery Supervisor Audit",

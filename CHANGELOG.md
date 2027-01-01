@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A survey is in English unless a language is added to it or its project. Hindi is no longer offered where nobody wrote it.
 
 ### Changed
+- An interview opens on its questions and answers, in plain words. Ticked choices and tables now read as text there, and a picture says whether it has arrived. IDs and the data as sent are in the last tab, Technical Details.
 - Workspace managers and OmniQuery Managers can create choice lists.
 - A library question's form is one page: the question, who can use it and how it is shown. Settings that nothing reads are hidden.
 - A survey offers published library questions only, and not one it already asks.
