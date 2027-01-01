@@ -61,7 +61,7 @@ function render_audio_player(frm) {
 		<div class="mt-2 p-3 border rounded shadow-xs" style="background-color: var(--fg-color, #f8fafc); border-color: var(--border-color, #e2e8f0); border-radius: 8px;">
 			<div class="d-flex align-items-center justify-content-between mb-2">
 				<div class="text-muted small" style="font-weight: 600;">
-					<i class="fa fa-headphones mr-1 text-primary"></i> ${__("Interview Audio Recording")}
+					<i class="fa fa-headphones mr-1 text-primary"></i> ${__("Recording")}
 				</div>
 				<div class="btn-group btn-group-sm" role="group" aria-label="${__("Playback Speed")}">
 					<button type="button" class="btn btn-default btn-xs speed-btn" data-speed="0.8">0.8x</button>

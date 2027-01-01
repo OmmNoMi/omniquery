@@ -235,7 +235,8 @@ Done on the test site as three people: an NGO lead writing a first survey, a res
 - [x] Results read a survey together with the versions it replaced, and a question counts only the interviews whose version had it.
 - [ ] Results: a question skipped by "ask only if" counts as unanswered, and `?survey=` in the address does nothing.
 - [x] Allowed roles and people are typed as lists with commas. Let them be picked.
-- [ ] The Answer form in Desk shows codes and technical fields.
+- [x] The Answer form in Desk showed codes and technical fields. Since 1 Jan 2027 it opens on the questions and answers, and the technical fields are in the last tab.
+- [ ] Technical words are left on a few other forms: App Errors ("Device & Client Telemetry"), Surveyor ("Registered Device UUID"), Respondent ("Custom Attributes JSON", "GPS Status") and a question's Advanced part ("Limits (JSON)").
 - [ ] Copying a survey with Menu > Duplicate does not bring its questions' translations.
 - [ ] About 550 texts on the desk screens have no Hindi. The interviewers' app is complete.
 

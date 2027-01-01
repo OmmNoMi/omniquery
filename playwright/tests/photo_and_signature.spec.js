@@ -120,7 +120,7 @@ test("a photo and a signature reach the response from a phone that had no signal
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/desk/omniquery-response/${name}`);
-    await page.getByRole("tab", { name: "Normalized Answers" }).click();
+    await expect(page.getByRole("tab", { name: "Answers" })).toHaveAttribute("aria-selected", "true");
     for (const label of ["Front of the shop", "Owner's signature"]) {
       const shown = page.locator('[data-fieldname="pictures"]').getByRole("img", { name: label });
       await expect(shown).toBeVisible();

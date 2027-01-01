@@ -549,10 +549,10 @@ class TestCardDetails(TwoWorkspaces):
 		self.assertEqual(_progress([], 3, 2)["to_review"], "2 to review")
 
 	def test_an_answer_card_shows_no_empty_number(self):
-		"""An empty number reads as 0; `value_text` holds a number's answer too."""
+		"""An empty number is stored as 0; `answer` leaves it out (test_answer_in_words)."""
 		columns = LAYOUTS["OmniQuery Response Item"]["columns"]
 		shown = {field for _title, _width, fields in columns for field, _options in fields}
-		self.assertIn("value_text", shown)
+		self.assertIn("answer", shown)
 		self.assertNotIn("value_numeric", shown)
 
 	def test_a_workspace_is_never_without_a_title(self):
