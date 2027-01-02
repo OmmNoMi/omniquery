@@ -7,6 +7,7 @@ omniquery.translate_row = async (frm, row) => {
 	const { parentfield, idx } = row;
 	// what is translated is the saved wording, and saving replaces the row
 	if (frm.is_dirty()) await frm.save();
+	await omniquery.settle_translations(frm);
 	// a language of the project has no row in the survey
 	row = frm.doc[parentfield][idx - 1] || row;
 
@@ -60,6 +61,80 @@ function record_wording(frm) {
 			translations: Object.fromEntries(translations.map((t) => [t.source_text, t.translated_text])),
 		}).then(({ surveys }) => __("Translations saved. Surveys updated: {0}", [surveys])),
 	};
+}
+
+// A translation is found by the words it was made for, so a question put into other words shows English again.
+// After such a save the author keeps the translation, corrects it, or leaves it for later (services/reworded_texts.py).
+omniquery.settle_translations = (frm) => {
+	const reworded = frm.doc.__onload?.reworded;
+	if (reworded) {
+		delete frm.doc.__onload.reworded;
+		frm.translations_settled = ask_about_translations(frm, reworded);
+	}
+	return frm.translations_settled;
+};
+
+for (const doctype of ["OmniQuery Template", "OmniQuery Question"]) {
+	frappe.ui.form.on(doctype, { after_save: (frm) => void omniquery.settle_translations(frm) });
+}
+
+function ask_about_translations(frm, reworded) {
+	const escape = frappe.utils.escape_html;
+	const wording = frm.doctype === "OmniQuery Template" ? survey_wording(frm) : record_wording(frm);
+	const languages = [...new Set(reworded.map(({ language }) => language))].map((language) => [
+		language,
+		reworded.filter((text) => text.language === language),
+	]);
+	reworded.forEach((text, index) => (text.fieldname = `text_${index}`));
+
+	return new Promise((resolve) => {
+		const dialog = new frappe.ui.Dialog({
+			title: __("Does the Translation Still Fit?"),
+			fields: [
+				{
+					fieldtype: "HTML",
+					options: `<p>${__("You changed the wording. Keep the translation as it is, or correct it here. An empty one shows English.")}</p>`,
+				},
+				...languages.flatMap(([, texts]) => [
+					{ fieldtype: "Section Break", label: escape(texts[0].language_name) },
+					...texts.map(({ fieldname, source_text, earlier, translated_text }) => ({
+						fieldname,
+						fieldtype: "Data",
+						label: escape(source_text),
+						description: __("Before: {0}", [escape(earlier)]),
+						default: translated_text,
+					})),
+				]),
+			],
+			primary_action_label: __("Save Translation"),
+			primary_action: async (values) => {
+				dialog.disable_primary_action();
+				try {
+					for (const [language, texts] of languages) {
+						const kept = texts
+							.map((text) => ({ ...text, translated_text: (values[text.fieldname] || "").trim() }))
+							.filter((text) => text.translated_text);
+						if (kept.length) await wording.save(language, kept);
+					}
+				} catch {
+					// Frappe has already said why; what was typed stays in its box
+					dialog.enable_primary_action();
+					return;
+				}
+				// how much is translated has changed
+				await frm.reload_doc();
+				dialog.hide();
+			},
+			secondary_action_label: __("Translate Later"),
+			secondary_action: () => dialog.hide(),
+			on_hide: resolve,
+			// a box that is filled in already gets no focus by itself
+			on_page_show: () => dialog.get_field(reworded[0].fieldname).$input.trigger("focus"),
+		});
+		// a translation may be longer than the 140 letters of a plain text field
+		reworded.forEach(({ fieldname, language }) => dialog.get_field(fieldname).$input.attr("lang", language).removeAttr("maxlength"));
+		dialog.show();
+	});
 }
 
 const SECTION_TITLES = "section titles";

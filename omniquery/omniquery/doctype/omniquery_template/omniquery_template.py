@@ -9,6 +9,7 @@ from omniquery.services.cascading_options import validate_cascading_questions
 from omniquery.services.question_rules import validate_question_rules
 from omniquery.services.renamed_choices import carry_renamed_translations
 from omniquery.services.response_title import DEFAULT_RESPONSE_TITLE_FORMAT
+from omniquery.services.reworded_texts import note_reworded_texts, tell_form
 from omniquery.services.schema_compiler import compile_template_schema, put_rows_in_display_order, survey_context
 from omniquery.services.survey_codes import fill_in_survey_codes
 
@@ -62,6 +63,12 @@ class OmniQueryTemplate(Document):
 		self._validate_immutability()
 		self._link_unlinked_questions()
 		self._compile_schema()
+
+	def on_update(self):
+		note_reworded_texts(self)
+
+	def onload(self):
+		tell_form(self)
 
 	def _keep_limit_and_lists_together(self):
 		"""Unticking "Only Some of the Project Team" empties its lists. Lists that come from anywhere else tick it."""

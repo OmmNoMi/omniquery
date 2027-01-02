@@ -4,6 +4,7 @@ from frappe.model.document import Document
 from omniquery.api.translations import carry_translations
 from omniquery.permissions import REVIEWER_ROLE, get_managed_workspaces
 from omniquery.services.renamed_choices import carry_renamed_translations, settle_renamed_choices
+from omniquery.services.reworded_texts import note_reworded_texts, tell_form
 from omniquery.services.schema_compiler import library_context
 
 
@@ -94,6 +95,10 @@ class OmniQueryQuestion(Document):
 
 	def on_update(self):
 		carry_renamed_translations({self.question_code: library_context(self.name)}, self)
+		note_reworded_texts(self)
+
+	def onload(self):
+		tell_form(self)
 
 	def after_rename(self, old, new, merge=False):
 		carry_translations({library_context(old): library_context(new)})

@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Publishing names every question that is not ready, such as a choice question without choices.
 
 ### Fixed
+- A question, section or choice put into other words no longer loses its translation in silence. After saving, a window shows the translation it had, to keep, correct or leave for later.
 - Screen readers can read View Answers and the question before a draft is discarded.
 - A draft is saved again after its surveyor's record was deleted. Before, every save failed and the phone kept trying without saying so (#163).
 - An interview is credited to the person who sent it, or waits on the device. It could be credited to the Administrator.

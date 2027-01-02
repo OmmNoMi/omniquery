@@ -2,6 +2,8 @@ import json
 import unittest
 
 import frappe
+from frappe.desk.form.load import run_onload
+
 from omniquery.api.survey import (
 	get_available_languages,
 	get_translations,
@@ -394,6 +396,89 @@ class TestNativeFrappeTranslations(unittest.TestCase):
 			[("OmniQuery Option Set", {"name": name}), ("Translation", {"context": ["like", f"Option Set: {choices.name}%"]})],
 		)
 		self.assertEqual(get_wording("OmniQuery Option Set", name, "mwr")["texts"][0]["translated_text"], "SET-POT")
+
+	def _reworded(self, doc):
+		"""What the form is told after this save: [(language, earlier words, words now, translation)]."""
+		doc.save(ignore_permissions=True)
+		run_onload(doc)
+		rows = doc.get_onload().get("reworded") or []
+		return [(row["language"], row["earlier"], row["source_text"], row["translated_text"]) for row in rows]
+
+	def _translated_draft(self, translations):
+		"""A survey that is still being written, with {(question code, text): its Marwari}."""
+		survey = self._another_survey()
+		rows = [{"context": code, "source_text": text, "translated_text": words} for (code, text), words in translations.items()]
+		save_template_field_translations(survey.name, "mwr", rows)
+		survey.reload()
+		return survey
+
+	def test_a_reworded_text_offers_its_translation_again(self):
+		title = "Artisan Background & Profile"
+		survey = self._translated_draft({
+			("", title): "MW-SECTION", ("Q_CRAFT_CATEGORY", "Primary craft category"): "MW-LABEL",
+		})
+		survey.sections[0].section_title = "About the Artisan"
+		survey.questions[0].label_en = "Years in the craft?"
+		survey.questions[1].label_en = "Main craft"
+		self.assertEqual(
+			self._reworded(survey),
+			[("mwr", title, "About the Artisan", "MW-SECTION"), ("mwr", "Primary craft category", "Main craft", "MW-LABEL")],
+			"a question without a translation is not asked about",
+		)
+		self.assertEqual(self._shown(survey.name)[0], "Main craft", "only the author knows whether it still fits")
+		self.assertEqual(self._reworded(survey), [], "asked once")
+
+	def test_a_translation_made_for_the_new_words_is_left_alone(self):
+		survey = self._translated_draft({("Q_CRAFT_CATEGORY", "Primary craft category"): "MW-LABEL"})
+		frappe.get_doc({
+			"doctype": "Translation", "language": "mwr", "source_text": "Main craft", "translated_text": "MW-MAIN",
+			"context": survey_context(survey.name, "Q_CRAFT_CATEGORY"),
+		}).insert(ignore_permissions=True)
+		survey.questions[1].label_en = "Main craft"
+		self.assertEqual(self._reworded(survey), [])
+		self.assertEqual(self._shown(survey.name)[0], "MW-MAIN")
+
+	def test_a_choice_reworded_in_a_draft_offers_its_translation_but_a_moved_one_does_not(self):
+		survey = self._translated_draft({("Q_CRAFT_CATEGORY", "Pottery"): "MW-POT"})
+		row = survey.questions[1]
+		row.options_json = json.dumps(["Weaving", "Pottery", "Wood carving"])
+		self.assertEqual(self._reworded(survey), [])
+		row = survey.questions[1]
+		row.options_json = json.dumps(["Weaving", "Clay pots", "Wood carving"])
+		self.assertEqual(self._reworded(survey), [("mwr", "Pottery", "Clay pots", "MW-POT")])
+
+	def test_a_question_reworded_before_the_first_save_of_a_new_version_offers_its_translation(self):
+		self._save(("Q_CRAFT_CATEGORY", "Primary craft category", "MW-LABEL"))
+		version = frappe.copy_doc(self.template)
+		version.update({"docstatus": 0, "status": "Draft", "amended_from": self.template.name})
+		version.questions[1].label_en = "Main craft"
+		self.assertEqual(self._reworded(version), [("mwr", "Primary craft category", "Main craft", "MW-LABEL")])
+
+	def test_a_reworded_library_question_offers_its_translation(self):
+		library = self._library_question()
+		save_wording("OmniQuery Question", library.name, "mwr", {"Primary craft category": "LIB-LABEL"})
+		library.label_en = "Main craft"
+		self.assertEqual(self._reworded(library), [("mwr", "Primary craft category", "Main craft", "LIB-LABEL")])
+		library.submit()
+		save_wording("OmniQuery Question", library.name, "mwr", {"Main craft": "LIB-MAIN"})
+		version = frappe.copy_doc(library)
+		version.update({"docstatus": 0, "status": "Draft", "amended_from": library.name, "label_en": "Craft"})
+		self.assertEqual(self._reworded(version), [("mwr", "Main craft", "Craft", "LIB-MAIN")])
+
+	def test_other_wording_for_a_library_question_offers_the_librarys_translation(self):
+		library = self._library_question()
+		save_wording("OmniQuery Question", library.name, "mwr", {"Primary craft category": "LIB-LABEL"})
+		survey = self._another_survey()
+		survey.questions[1].question = library.name
+		survey.save(ignore_permissions=True)
+		survey.questions[1].custom_label_override = "Main craft"
+		self.assertEqual(self._reworded(survey), [("mwr", "Primary craft category", "Main craft", "LIB-LABEL")])
+
+	def test_a_choice_changed_in_a_new_version_is_left_to_the_question_about_its_name(self):
+		self._save(("Q_CRAFT_CATEGORY", "Pottery", "MW-POT"))
+		version = self._another_survey(amended_from=self.template.name)
+		version.questions[1].options_json = json.dumps(["Glass", "Weaving", "Wood carving"])
+		self.assertEqual(self._reworded(version), [])
 
 	def _next_version(self, survey, **renamed):
 		"""A new version whose craft choices are called something else: _next_version(survey, Pottery="Clay Pots")."""
