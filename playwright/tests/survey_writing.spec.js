@@ -134,6 +134,55 @@ test("a library question is found and added with the keyboard, with its kind of 
   expect(asked).toContain(added.label_en);
 });
 
+test("a reworded question offers the translation it had, to keep, correct or leave", async ({ page }) => {
+  await openQuestions(page);
+  const asks = page.getByRole("dialog", { name: "Does the Translation Still Fit?" });
+  const reword = (words) => page.evaluate((label) => {
+    const row = cur_frm.doc.questions[1];
+    return frappe.model.set_value(row.doctype, row.name, "label_en", label);
+  }, words);
+  const save = () => page.evaluate(() => void cur_frm.save());
+  const label = () => page.evaluate(() => JSON.parse(cur_frm.doc.compiled_schema_json).questions[1].label_translations.hi);
+
+  await reword("Water brought home");
+  await save();
+  const box = asks.getByRole("textbox", { name: "Water brought home" });
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue("घर लाया पानी");
+  await expect(box).toHaveAttribute("lang", "hi");
+  await expect(box).not.toHaveAttribute("maxlength");
+  await expect(asks).toContainText("Before: Water carried home");
+  await asks.getByRole("button", { name: "Save Translation" }).click();
+  await expect(asks).toBeHidden();
+  expect(await label()).toBe("घर लाया पानी");
+
+  // left for later: the new words are shown in English, and the old ones still have their translation
+  await reword("Water used in a day");
+  await save();
+  await expect(asks).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(asks).toBeHidden();
+  expect(await label()).not.toBe("घर लाया पानी");
+  await reword("Water brought home");
+  await save();
+  await page.waitForFunction(() => !cur_frm.is_dirty());
+  await expect(asks).toBeHidden();
+  expect(await label()).toBe("घर लाया पानी");
+
+  // Translate saves first, so it asks first and then opens its own window
+  await reword("Water carried home today");
+  await page.locator("[data-fieldname=questions]").getByRole("button", { name: /^Translate/ }).nth(1).click();
+  await asks.getByRole("textbox").fill("आज घर लाया पानी");
+  await asks.getByRole("button", { name: "Save Translation" }).click();
+  await expect(asks).toBeHidden();
+  const translate = page.getByRole("dialog");
+  const today = translate.getByRole("textbox", { name: "Water carried home today", exact: true });
+  await expect(today).toHaveValue("आज घर लाया पानी");
+  await expect(today).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(translate).toBeHidden();
+});
+
 test("a published survey is changed in a new version that keeps its translations", async ({ page }) => {
   await openQuestions(page);
   await page.getByRole("button", { name: "Publish" }).click();
@@ -153,7 +202,7 @@ test("a published survey is changed in a new version that keeps its translations
     await frappe.xcall("omniquery.api.survey.get_translations", { template_name: cur_frm.doc.name, language_code: "hi" }),
   ]);
   expect(version).toBe(2);
-  expect(wording.questions[1].translated_label).toBe("घर लाया पानी");
+  expect(wording.questions[1].translated_label).toBe("आज घर लाया पानी");
 
   // a choice called something else is still the same answer, once the author says so
   await page.evaluate(() => {

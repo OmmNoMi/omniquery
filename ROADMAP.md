@@ -250,7 +250,7 @@ An NGO has one week to ask farming families in Hindi and Bengali what a flood to
 - [ ] A new survey shows five equal tabs, with no hint where to begin, and does not ask for its languages at the start.
 - [ ] A survey can be published while its project is still a draft, without a word about it.
 - [ ] A survey's title cannot be translated, so interviewers read it in the language it was written in.
-- [ ] Rewording a question drops its translation without saying so. Choices already ask.
+- [x] Rewording a question drops its translation without saying so. Choices already ask.
 - [ ] Question cards do not show limits, units or the choice that stands alone.
 - [x] A library question's card says "Short Text" until the survey is saved.
 - [x] The Questions tab without questions says "No rows yet" and does not show the sections.
